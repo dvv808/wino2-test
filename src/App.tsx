@@ -3,7 +3,7 @@ import { StepFade, WaveStepper } from "./stepperOverflow";
 import { AbteilungView } from "./manager/AbteilungView";
 import { useState } from "react";
 import * as a from "./assets/index";
-import { AppsNav, FileTabs, LogoButton, ProfileMenu, WorkflowNav, MeinBereichTab, useFilePerson, useParkedTabClicks } from "./chrome";
+import { AppsNav, FileTabs, LogoButton, ProfileMenu, WorkflowTabNav, MeinBereichTab, useFilePerson, useParkedTabClicks } from "./chrome";
 import { MINDESTBETRAG } from "./lib/maklervereinbarung/zahlweise";
 import { CommentPrompt } from "./CommentPrompt";
 import { WicoDeviationBox } from "./Summary";
@@ -263,7 +263,7 @@ function LeavePrompt() {
 }
 
 function Screen() {
-  const { activeStep, view, workflowPane, setWorkflowPane, isHistorical } = useWorkflow();
+  const { activeStep, view, isHistorical, openVersionHistory } = useWorkflow();
   /* At phone width every URL lands in the mobile version (Kalender + Kontakte); the desktop app is not shown. */
   const mobile = useIsMobile();
   if (mobile) return <MobileApp />;
@@ -394,11 +394,11 @@ function Screen() {
         </header>
 
         <AppsNav />
-        <WorkflowNav active={workflowPane} onSelect={setWorkflowPane} />
+        {/* The third nav of every dock-tab workflow (Figma 20521:223537). */}
+        <WorkflowTabNav onVerlauf={openVersionHistory} />
 
         <div className="content-shell">
-          {workflowPane === "workflow" ? (
-            <>
+          <>
               <Stepper />
 
               <main className={LAYOUT[activeStep]}>
@@ -414,9 +414,6 @@ function Screen() {
 
               <Footer />
             </>
-          ) : (
-            <main className="page single wf-blank" />
-          )}
         </div>
       </div>
       <PdfModal />

@@ -5,8 +5,10 @@ import { ProfileShelfProvider, ShelfBody, ShelfTitle } from "../person/ProfileSh
 import { ContextMenu, Icon, useClickOutside } from "../ui";
 import { useWorkflow } from "../workflow";
 import { setKept } from "../lib/keptState";
-import { FIRMA, TEAM, isEmployee, member } from "./hrmTeam";
-import { FNS, LEVEL_LABEL, ROLE_LABEL, isLead, memberOf, leadsOf, missingFns, org, useOrganigramm, type OrgFn, type OrgGroup, type OrgLevel, type OrgPerson } from "./organigramm";
+import { FIRMA, TEAM, isEmployee, member, slugOf } from "./hrmTeam";
+import { anstellungOf, setNextView } from "./MitarbeiterProfil";
+import { beschaeftigungOf } from "./beschaeftigung";
+import { DIENSTE, FNS, LEVEL_LABEL, ROLE_LABEL, dienstOf, isLead, memberOf, leadsOf, missingFns, org, useOrganigramm, zStatus, zuordnungenOf, type Dienst, type OrgFn, type OrgGroup, type OrgLevel, type OrgPerson } from "./organigramm";
 
 /**
  * HRM → Settings: side nav Organigramm | Regelung / Plausis (im Aufbau).
@@ -15,17 +17,26 @@ import { FNS, LEVEL_LABEL, ROLE_LABEL, isLead, memberOf, leadsOf, missingFns, or
  * is Vorgesetzter / Leiter / Leiter Stv. – those may grant holidays. Data: `organigramm.ts`.
  */
 
-export type SettingsArea = "organigramm" | "regelung";
-export const SETTINGS_TABS: SettingsArea[] = ["organigramm", "regelung"];
+export type SettingsArea = "organigramm" | "organigramm-mitarbeiter" | "organigramm-extern" | "organigramm-bewerber" | "regelung";
+export const SETTINGS_TABS: SettingsArea[] = ["organigramm", "organigramm-mitarbeiter", "organigramm-extern", "organigramm-bewerber", "regelung"];
 
-const AREAS: { id: SettingsArea; label: string; icon: string }[] = [
-  { id: "organigramm", label: "Organigramm", icon: a.mOvGroup },
-  { id: "regelung", label: "Regelung / Plausis", icon: a.plausiCheck },
+/** Organigramm parts (side nav second level): Mitarbeiter = H1 + H2, Extern = H3 without Bewerber, Bewerber = the Bewerber groups. */
+export type OrgScope = "alle" | "mitarbeiter" | "extern" | "bewerber";
+const SUBS: { id: SettingsArea; scope: OrgScope; label: string; icon: string }[] = [
+  { id: "organigramm-mitarbeiter", scope: "mitarbeiter", label: "Mitarbeiter", icon: a.personSmall },
+  { id: "organigramm-extern", scope: "extern", label: "Extern", icon: a.verknuepfung },
+  { id: "organigramm-bewerber", scope: "bewerber", label: "Bewerber", icon: a.bewerberAvatar },
 ];
+const isBewerberGroup = (g: OrgGroup) => g.level === 3 && g.id.startsWith("h3-bewerber");
+const inScope = (scope: OrgScope, g: OrgGroup) =>
+  scope === "alle" ? true : scope === "mitarbeiter" ? g.level !== 3 : scope === "bewerber" ? isBewerberGroup(g) : g.level === 3 && !isBewerberGroup(g);
 
 export function HrmSettings({ area, onArea }: { area: SettingsArea; onArea: (area: SettingsArea) => void }) {
   const { openAdmin } = useWorkflow();
-  const current = AREAS.find((entry) => entry.id === area) ?? AREAS[0];
+  const [orgOpen, setOrgOpen] = useState(true);
+  const sub = SUBS.find((entry) => entry.id === area);
+  const isOrg = area.startsWith("organigramm");
+  const current = area === "regelung" ? { label: "Regelung / Plausis", icon: a.plausiCheck } : { label: sub ? `Organigramm · ${sub.label}` : "Organigramm", icon: sub?.icon ?? a.mOvGroup };
   return (
     <ProfileShelfProvider>
       <ShelfBody>
@@ -43,19 +54,50 @@ export function HrmSettings({ area, onArea }: { area: SettingsArea; onArea: (are
             <Icon src={a.searchDark} size={18} />
             Suchen...
           </div>
-          {AREAS.map((entry) => (
-            <button type="button" key={entry.id} className={entry.id === area ? "pp-area open" : "pp-area"} onClick={() => onArea(entry.id)}>
-              <span className="pp-area-label">
-                <Icon src={entry.icon} size={18} />
-                {entry.label}
-              </span>
-            </button>
-          ))}
+          <button
+            type="button"
+            className={area.startsWith("organigramm") ? "pp-area open" : "pp-area"}
+            aria-expanded={orgOpen}
+            onClick={() => {
+              if (area === "organigramm") setOrgOpen(!orgOpen);
+              else {
+                setOrgOpen(true);
+                onArea("organigramm");
+              }
+            }}
+          >
+            <span className="pp-area-label">
+              <Icon src={a.mOvGroup} size={18} />
+              Organigramm
+            </span>
+            <Icon src={orgOpen ? a.chevronDown : a.chevronDark} size={18} className={orgOpen ? undefined : "caret-side"} />
+          </button>
+          {orgOpen ? (
+            <div className="pp-tree og-side-tree">
+              {SUBS.map((sub) => (
+                <div className={sub.id === area ? "pp-tree-item active" : "pp-tree-item"} key={sub.id}>
+                  <button type="button" className="pp-tree-main" aria-current={sub.id === area ? "page" : undefined} onClick={() => onArea(sub.id)}>
+                    <span className="pp-tree-name">
+                      <Icon src={sub.icon} size={18} />
+                      {sub.label}
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <button type="button" className={area === "regelung" ? "pp-area open" : "pp-area"} onClick={() => onArea("regelung")}>
+            <span className="pp-area-label">
+              <Icon src={a.plausiCheck} size={18} />
+              Regelung / Plausis
+            </span>
+            <Icon src={a.chevronDark} size={18} className="caret-side" />
+          </button>
         </aside>
         <main className="pp-main og-main">
           <header className="fg-head pp-main-head">
             <ShelfTitle icon={current.icon}>{current.label}</ShelfTitle>
-            {area === "organigramm" ? (
+            {isOrg ? (
               <button
                 type="button"
                 className="btn-secondary og-rights"
@@ -70,8 +112,8 @@ export function HrmSettings({ area, onArea }: { area: SettingsArea; onArea: (are
               </button>
             ) : null}
           </header>
-          {area === "organigramm" ? (
-            <Organigramm />
+          {isOrg ? (
+            <Organigramm key={area} scope={sub?.scope ?? "alle"} />
           ) : (
             <section className="mb-empty km-tba">
               <ConstructionArt />
@@ -85,8 +127,8 @@ export function HrmSettings({ area, onArea }: { area: SettingsArea; onArea: (are
   );
 }
 
-function Organigramm() {
-  const groups = useOrganigramm();
+function Organigramm({ scope }: { scope: OrgScope }) {
+  const groups = useOrganigramm().filter((g) => inScope(scope, g));
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const [open, setOpen] = useState<string[]>(() => groups.filter((g) => g.level === 1).map((g) => g.id));
@@ -138,20 +180,28 @@ function Organigramm() {
         {q ? <span className="og-search-count">{hits ? `${hits} ${hits === 1 ? "Treffer" : "Treffer"}` : "Keine Treffer"}</span> : null}
       </div>
 
-      {!q || of(1).length ? (
+      {(!q && scope !== "extern" && scope !== "bewerber") || of(1).length ? (
         <Level level="H1" title="Geschäftsführung" hint="Oberste Ebene des Unternehmens.">
           {of(1).map((x) => card(x, false))}
         </Level>
       ) : null}
 
-      {!q || of(2).length ? (
+      {(!q && scope !== "extern" && scope !== "bewerber") || of(2).length ? (
         <Level level="H2" title="Abteilungen" hint="Alle H2-Gruppen liegen auf derselben Ebene unter der Geschäftsführung. Vorgesetzter und Leiter sind Pflicht, Leiter Stv. optional." onAdd={q ? undefined : () => add(2)} addLabel="H2 hinzufügen">
-          {of(2).map((x) => card(x, true))}
+          {DIENSTE.map((d) => {
+            const list = of(2).filter((x) => dienstOf(x.group) === d);
+            return list.length ? (
+              <div className="og-bereich-block" key={d}>
+                <span className="og-bereich">{d}</span>
+                {list.map((x) => card(x, true))}
+              </div>
+            ) : null;
+          })}
         </Level>
       ) : null}
 
-      {!q || of(3).length ? (
-        <Level level="H3" title="Weitere" hint="Personen, die für das Unternehmen arbeiten, aber nicht im Unternehmen sind. Nur Mitglieder; die fünf Basis-Gruppen bleiben immer bestehen." onAdd={q ? undefined : () => add(3)} addLabel="H3 hinzufügen">
+      {(!q && scope !== "mitarbeiter") || of(3).length ? (
+        <Level level="H3" title="Weitere" hint="Personen, die für das Unternehmen arbeiten, aber nicht im Unternehmen sind. Ohne Status (kein Mitglied, keine Funktion); die fünf Basis-Gruppen bleiben immer bestehen." onAdd={q || scope === "bewerber" ? undefined : () => add(3)} addLabel="H3 hinzufügen">
           {of(3).map((x) => card(x, !x.group.fixed))}
         </Level>
       ) : null}
@@ -161,7 +211,7 @@ function Organigramm() {
 
 /** What the search looks at for a person: name, job, Funktionen ("Leiter", "Mitglied"), Extern info. */
 const personText = (p: OrgPerson) =>
-  [p.name, p.extern ? p.info ?? "Extern" : member(p.name)?.role ?? "", p.fns.map((fn) => ROLE_LABEL[fn]).join(" "), p.fns.length ? "Führung" : "", p.member ? "Mitglied" : "Kein Mitglied"].join(" ").toLowerCase();
+  [p.name, p.extern ? p.info ?? "Extern" : member(p.name)?.role ?? "", p.fns.map((fn) => ROLE_LABEL[fn]).join(" "), p.fns.length ? "Führung" : "", p.extern ? "" : p.member ? "Mitglied" : "Kein Mitglied"].join(" ").toLowerCase();
 
 /** Marks the search text inside a label. */
 function Hl({ text, query }: { text: string; query: string }) {
@@ -248,13 +298,18 @@ function GroupCard({ group, only, query, open, onToggle, removable }: { group: O
       <header className="og-group-head">
         <span className="og-level-tag small">{LEVEL_LABEL[group.level]}</span>
         <input className="og-name" value={group.name} aria-label="Name der Gruppe" onChange={(event) => org.rename(group.id, event.target.value)} />
+        {group.level === 2 ? (
+          <select className="og-select og-dienst" value={dienstOf(group) ?? "Innendienst"} aria-label="Innendienst oder Außendienst" onChange={(event) => org.setDienst(group.id, event.target.value as Dienst)}>
+            {DIENSTE.map((d) => (
+              <option key={d}>{d}</option>
+            ))}
+          </select>
+        ) : null}
         <span className="og-meta">
           <span>
             {group.people.length} {group.people.length === 1 ? "Person" : "Personen"}
           </span>
-          {group.level === 3 ? (
-            <span>nur Mitglieder</span>
-          ) : (
+          {group.level === 3 ? null : (
             <span className="og-meta-lead" title="Führung">
               {leads.map((p) => (
                 <span key={p.name}>
@@ -296,7 +351,7 @@ function GroupCard({ group, only, query, open, onToggle, removable }: { group: O
                     <small>Immer ein Vorgesetzter und ein Leiter, optional Leiter Stv. Mit + bekommt eine Person eine weitere Funktion.</small>
                   </span>
                   {shownLeads.length ? <PeopleList group={group} people={shownLeads} query={query} /> : null}
-                  {only ? null : missing.map((fn) => <EmptySlot key={fn} group={group} fn={fn} />)}
+                  {only ? null : missing.map((fn) => <EmptySlot key={fn} fn={fn} />)}
                 </div>
               ) : null}
               {members.length ? (
@@ -309,40 +364,28 @@ function GroupCard({ group, only, query, open, onToggle, removable }: { group: O
               ) : null}
             </>
           )}
-          {only ? null : <AddPerson group={group} />}
+          {only ? null : group.level === 3 ? (
+            <AddPerson group={group} />
+          ) : (
+            <p className="og-view-hint">Personen und Funktionen änderst du im Mitarbeiter (Profil → Beschäftigung → Organigramm) – über den Stift neben dem Namen.</p>
+          )}
         </div>
       ) : null}
     </article>
   );
 }
 
-/** A required function nobody holds yet: pick a person for it (from the group or anyone else). */
-function EmptySlot({ group, fn }: { group: OrgGroup; fn: OrgFn }) {
-  const [open, setOpen] = useState(false);
-  const ref = useClickOutside<HTMLDivElement>(open, () => setOpen(false));
+/** A required function nobody holds yet (view only: it is given in the Mitarbeiter tab). */
+function EmptySlot({ fn }: { fn: OrgFn }) {
   return (
-    <div className="og-slot" ref={ref}>
+    <div className="og-slot">
       <span className="og-slot-avatar" />
       <span className="og-person-name">
         <strong>{ROLE_LABEL[fn]} nicht besetzt</strong>
         <small>Jede Abteilung braucht {fn === "vorgesetzter" ? "einen Vorgesetzten" : "einen Leiter"}</small>
       </span>
-      <button type="button" className="og-slot-pick" onClick={() => setOpen(!open)}>
-        <Icon src={a.plusCircle} size={16} />
-        {ROLE_LABEL[fn]} wählen
-      </button>
-      {open ? (
-        <PersonPicker
-          group={group}
-          floating
-          includeMembers
-          exclude={group.people.filter((p) => p.fns.includes(fn)).map((p) => p.name)}
-          onPick={(person) => {
-            org.assign(group.id, person, fn);
-            setOpen(false);
-          }}
-        />
-      ) : null}
+      {/* View only: the function is given in the Mitarbeiter tab (Beschäftigung → Organigramm). */}
+      <small className="og-slot-hint">Im Mitarbeiter unter Beschäftigung → Organigramm zuordnen</small>
     </div>
   );
 }
@@ -387,13 +430,14 @@ function PeopleList({ group, people, query }: { group: OrgGroup; people: OrgPers
         </div>
       ) : null}
     <ul className="og-people">
-      {people.map((person) => (
+      {people.map((person) =>
+        group.level !== 3 ? (
+          <ViewRow key={person.name} group={group} person={person} query={query} />
+        ) : (
         <li key={person.name} className="og-person">
           <PersonSwap group={group} person={person} query={query} />
           <span className="og-perm">
-            {group.level === 3 ? (
-              <span className="og-chip">Mitglied</span>
-            ) : (
+            {group.level === 3 ? null : (
               <select
                 className={person.member ? "og-select og-member" : "og-select og-member no"}
                 value={person.member ? "ja" : "nein"}
@@ -412,9 +456,63 @@ function PeopleList({ group, people, query }: { group: OrgGroup; people: OrgPers
             <Icon src={a.iconCloseDark} size={16} />
           </button>
         </li>
-      ))}
+        ),
+      )}
     </ul>
     </>
+  );
+}
+
+/**
+ * H1 / H2 in the HRM Organigramm are view only: Mitgliedschaft and Funktionen with their dates. They are changed in
+ * the Mitarbeiter tab (Profil → Beschäftigung → Organigramm); the pencil next to the name opens it there.
+ */
+function ViewRow({ group, person, query }: { group: OrgGroup; person: OrgPerson; query: string }) {
+  const { openMitarbeiter } = useWorkflow();
+  const m = member(person.name);
+  const eintritt = m ? beschaeftigungOf(m, anstellungOf(m)).eintritt : "";
+  const z = zuordnungenOf(person.name, eintritt).find((x) => x.gruppe === group.id && zStatus(x) === "aktiv");
+  const photo = m?.photo;
+  return (
+    <li className="og-person og-view">
+      <span className="og-view-who">
+        <span className="og-avatar">
+          <img className={photo ? undefined : "blank"} src={photo || a.clientBlank} alt="" />
+        </span>
+        <span className="og-person-name">
+          <strong>
+            <Hl text={person.name} query={query} />
+          </strong>
+          <small>
+            <Hl text={m?.role ?? ""} query={query} />
+          </small>
+        </span>
+      </span>
+      <span className="og-perm">
+        <span className={person.member ? "og-chip" : "og-chip muted"}>{person.member ? "Mitglied" : "Kein Mitglied"}</span>
+        {person.fns.map((fn) => (
+          <span className="og-chip lead" key={fn}>
+            {ROLE_LABEL[fn]}
+          </span>
+        ))}
+        {z?.von ? <small className="og-since">seit {z.von}</small> : null}
+        {z?.bis ? <small className="og-since">bis {z.bis}</small> : null}
+      </span>
+      {m ? (
+        <button
+          type="button"
+          className="og-icon-btn og-edit"
+          aria-label={`${person.name} im Mitarbeiter bearbeiten`}
+          title="Im Mitarbeiter bearbeiten (Beschäftigung → Organigramm)"
+          onClick={() => {
+            setNextView(slugOf(person.name), { page: "Profil", edit: "organigramm" });
+            openMitarbeiter(slugOf(person.name));
+          }}
+        >
+          <Icon src={a.edit} size={18} />
+        </button>
+      ) : null}
+    </li>
   );
 }
 

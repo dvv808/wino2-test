@@ -16,7 +16,19 @@ export type OrgRole = "mitglied" | "vorgesetzter" | "leiter" | "leiterStv";
 /** A Führung function; a person without one is plain Mitglied. */
 export type OrgFn = Exclude<OrgRole, "mitglied">;
 export type OrgPerson = { name: string; fns: OrgFn[]; /** Mitglied of the group; a Vorgesetzter can hold the function without being Mitglied. */ member: boolean; /** Not on the payroll: only in H3 groups. */ extern?: boolean; info?: string };
-export type OrgGroup = { id: string; level: OrgLevel; /** H3 base groups: always there, not deletable. */ fixed?: boolean; name: string; people: OrgPerson[]; /** Admin: Berechtigungen of this group only, on top of its Ebene. */ extras: string[] };
+export type OrgGroup = { id: string; level: OrgLevel; /** H3 base groups: always there, not deletable. */ fixed?: boolean; name: string; people: OrgPerson[]; /** Admin: Berechtigungen of this group only, on top of its Ebene. */ extras: string[]; /** H2 only: Innendienst or Außendienst (umbrella). */ dienst?: Dienst };
+
+/** H2 umbrella: every Abteilung is Innendienst or Außendienst. */
+export type Dienst = "Innendienst" | "Außendienst";
+export const DIENSTE: Dienst[] = ["Innendienst", "Außendienst"];
+export const dienstOf = (group: OrgGroup): Dienst | null => (group.level !== 2 ? null : group.dienst ?? (/Kundenberater/.test(group.name) ? "Außendienst" : "Innendienst"));
+
+/**
+ * A dated place in the Organigramm (Mitarbeiter → Beschäftigung → Organigramm): Mitglied of a group and / or a
+ * Führung function there, from `von` until `bis` (empty = open). Switching Abteilung ends one Zuordnung and starts
+ * the next. The Organigramm shows what is valid today.
+ */
+export type Zuordnung = { id: string; gruppe: string; member: boolean; fns: OrgFn[]; von: string; bis: string };
 
 export const ROLE_LABEL: Record<OrgRole, string> = { mitglied: "Mitglied", vorgesetzter: "Vorgesetzter", leiter: "Leiter", leiterStv: "Leiter Stv." };
 export const ROLES: OrgRole[] = ["mitglied", "vorgesetzter", "leiter", "leiterStv"];
@@ -137,6 +149,8 @@ type OrgStore = {
   levels: Record<OrgLevel, string[]>;
   types: Record<OrgRole, string[]>;
   dms: Record<PermScope, DmsAccess>;
+  /** Per person: their dated Zuordnungen (only once edited; before that they are read from the groups). */
+  zuordnungen?: Record<string, Zuordnung[]>;
   listeners: Set<() => void>;
 };
 /** One store per page, kept on globalThis so a hot reload of this module never splits it (buttons and lists stay in sync). */
@@ -171,24 +185,71 @@ export const useLevelPerms = () => useStore(() => S.levels);
 export const useTypePerms = () => useStore(() => S.types);
 export const useDmsAccess = () => useStore(() => S.dms);
 
+/** dd.mm.yyyy → yyyy-mm-dd (comparable), empty when incomplete. */
+export const isoDate = (date: string) => {
+  const [d, m, y] = date.split(".");
+  return y && m && d && y.length === 4 ? `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}` : "";
+};
+const todayIso = () => new Date().toISOString().slice(0, 10);
+/** Valid today: started (or no start) and not ended yet. */
+export const isActive = (z: Zuordnung, day = todayIso()) => (!isoDate(z.von) || isoDate(z.von) <= day) && (!isoDate(z.bis) || isoDate(z.bis) >= day);
+export const zStatus = (z: Zuordnung, day = todayIso()): "aktiv" | "geplant" | "beendet" =>
+  isoDate(z.von) && isoDate(z.von) > day ? "geplant" : isoDate(z.bis) && isoDate(z.bis) < day ? "beendet" : "aktiv";
+
+/** The person's Zuordnungen: as saved, else today's places in H1 / H2 starting at their Eintritt. */
+export function zuordnungenOf(name: string, eintritt: string): Zuordnung[] {
+  const saved = S.zuordnungen?.[name];
+  if (saved) return saved;
+  return S.groups
+    .filter((g) => g.level !== 3)
+    .flatMap((g) => g.people.filter((p) => p.name === name).map((p) => ({ id: `z-${g.id}`, gruppe: g.id, member: p.member, fns: p.fns, von: eintritt, bis: "" })));
+}
+export const useZuordnungen = (name: string, eintritt: string) => useStore(() => zuordnungenOf(name, eintritt));
+
+/**
+ * Saves the person's Zuordnungen and puts what is valid today into the Organigramm (H1 / H2; H3 is untouched).
+ * Several Zuordnungen in the same group merge (Mitglied plus functions).
+ */
+export function saveZuordnungen(name: string, list: Zuordnung[]) {
+  S.zuordnungen = { ...(S.zuordnungen ?? {}), [name]: list };
+  const active = list.filter((z) => isActive(z));
+  const next = S.groups.map((g) => {
+    if (g.level === 3) return g;
+    const mine = active.filter((z) => z.gruppe === g.id);
+    const others = g.people.filter((p) => p.name !== name);
+    if (!mine.length) return { ...g, people: others };
+    const old = g.people.find((p) => p.name === name);
+    const person: OrgPerson = {
+      ...(old ?? { name }),
+      name,
+      member: mine.some((z) => z.member),
+      fns: FNS.filter((fn) => mine.some((z) => z.fns.includes(fn))),
+    };
+    return { ...g, people: old ? g.people.map((p) => (p.name === name ? person : p)) : [...others, person] };
+  });
+  set(next);
+}
+
 /**
  * Each employee is Mitglied of exactly one group: becoming Mitglied in one group ends the membership everywhere
- * else (they keep their functions there; without a function they leave that group).
+ * else (they keep their functions there; without a function they leave that group). H3 (Extern, Bewerber) has no
+ * status at all, so it is never touched.
  */
 function claimMember(next: OrgGroup[], id: string, name: string): OrgGroup[] {
   return next.map((g) =>
-    g.id === id
+    g.id === id || g.level === 3
       ? g
       : { ...g, people: g.people.map((p) => (p.name === name ? { ...p, member: false } : p)).filter((p) => p.member || p.fns.length) },
   );
 }
 /** The group where someone is Mitglied (other than the given one). */
-export const memberOf = (name: string, except?: string) => S.groups.find((g) => g.id !== except && g.people.some((p) => p.name === name && p.member)) ?? null;
+export const memberOf = (name: string, except?: string) => S.groups.find((g) => g.level !== 3 && g.id !== except && g.people.some((p) => p.name === name && p.member)) ?? null;
 
 const patch = (id: string, change: (group: OrgGroup) => OrgGroup) => set(S.groups.map((group) => (group.id === id ? change(group) : group)));
 
 export const org = {
   rename: (id: string, name: string) => patch(id, (g) => ({ ...g, name })),
+  setDienst: (id: string, dienst: Dienst) => patch(id, (g) => ({ ...g, dienst })),
   addGroup: (level: 2 | 3) => {
     const group: OrgGroup = { id: newId(), level, name: level === 2 ? "Neue Abteilung" : "Neue Gruppe", people: [], extras: [] };
     set([...S.groups, group]);

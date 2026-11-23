@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StepFade, WaveStepper } from "../stepperOverflow";
 import * as a from "../assets/index";
-import { AppsNav, FileIdentity, FileTabs, LogoButton, ProfileMenu, MeinBereichTab } from "../chrome";
+import { AppsNav, FileIdentity, FileTabs, LogoButton, ProfileMenu, MeinBereichTab, WorkflowTabNav } from "../chrome";
 import { Icon, Notice, Snackbar } from "../ui";
 import { WicoDeviationBox } from "../Summary";
 import { channelOwner, useWorkflow } from "../workflow";
@@ -542,6 +542,7 @@ export function StammdatenWorkflow() {
         </header>
 
         <AppsNav />
+        <WorkflowTabNav onVerlauf={openVersionHistory} />
 
         <div className="content-shell">
           <Stepper />

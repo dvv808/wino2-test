@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as a from "./assets/index";
 import { docFilesFor, fileSize, usePdf } from "./pdf";
 import { useFilePerson } from "./chrome";
@@ -7,11 +7,32 @@ import { DOCUMENTS, useWorkflow } from "./workflow";
 
 const PAGES = [a.docPage1, a.docPage2, a.docPage1, a.docPage2, a.docPage1, a.docPage2];
 
+/* The document rail can be folded away with the toggle next to the step heading (DocHeading); shared by every rail. */
+let railOpen = true;
+const railListeners = new Set<() => void>();
+export function toggleDocumentRail() {
+  railOpen = !railOpen;
+  railListeners.forEach((l) => l());
+}
+export function useDocumentRailOpen() {
+  const [open, setOpen] = useState(railOpen);
+  useEffect(() => {
+    const l = () => setOpen(railOpen);
+    railListeners.add(l);
+    l();
+    return () => {
+      railListeners.delete(l);
+    };
+  }, []);
+  return open;
+}
+
 export function DocumentRail({ title }: { title: string }) {
   const { activeDoc, setActiveDoc } = useWorkflow();
+  const open = useDocumentRailOpen();
 
   return (
-    <aside className="doc-rail">
+    <aside className={open ? "doc-rail" : "doc-rail collapsed"} aria-hidden={!open}>
       <div className="doc-rail-head">
         <span className="stack-icon" style={{ width: 42, height: 42 }}>
           <img src={a.docBadgeBg} alt="" width={42} height={42} />
@@ -111,7 +132,13 @@ export function PdfViewer({
 
   function goTo(index: number) {
     setCurrent(index);
-    pageRefs.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" });
+    // Scroll only the pages column (scrollIntoView would also move the window and the header).
+    const page = pageRefs.current[index];
+    const column = page?.parentElement;
+    if (page && column) {
+      const top = page.getBoundingClientRect().top - column.getBoundingClientRect().top + column.scrollTop;
+      column.scrollTo({ top, behavior: "smooth" });
+    }
   }
 
   return (

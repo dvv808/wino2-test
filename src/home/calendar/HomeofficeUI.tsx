@@ -136,11 +136,14 @@ export function HomeofficeModal({
   antraege,
   holidays,
   arbeitszeiten = {},
+  exact = false,
   onClose,
   onSave,
 }: {
   today: string;
   start: string;
+  /** Bearbeiten of an existing request: open on exactly that day, even if it is already past. */
+  exact?: boolean;
   antraege: HomeofficeAntrag[];
   holidays: Set<string>;
   /** Erfasste Arbeitszeit: new Homeoffice times replace it where they overlap (shown before saving). */
@@ -150,6 +153,7 @@ export function HomeofficeModal({
 }) {
   // Opens on the first day Homeoffice can be asked for (not on a weekend or holiday).
   const first = useState(() => {
+    if (exact) return start;
     for (let i = 0; i < 14; i += 1) if (!blockedReason(addDays(start, i), today, holidays)) return addDays(start, i);
     return start;
   })[0];
@@ -170,10 +174,17 @@ export function HomeofficeModal({
   const update = (key: string, patch: Partial<HomeofficeBlock>) => setBlocks((list) => list.map((b) => (b.key === key ? { ...b, ...patch } : b)));
   const blocked = blockedReason(day, today, holidays);
   const errors = validate(blocks);
-  const valid = !blocked && blocks.length > 0 && Object.keys(errors).length === 0;
+  const valid = (!blocked || !blocks.some((b) => !antraege.some((x) => x.id === b.id))) && blocks.length > 0 && Object.keys(errors).length === 0;
   const status = (b: HomeofficeBlock) => antraege.find((x) => x.id === b.id);
-  // An already beantragt or genehmigt time stays as it is (locked). Speichern & Beantragen only once a new time was added.
-  const canApply = blocks.some((b) => !status(b));
+  // A genehmigt time stays as it is (locked). A beantragt time can still be changed: saving sends a new request and
+  // deletes the old one. Speichern & Beantragen once a time was added, changed or removed.
+  const changed = (b: HomeofficeBlock) => {
+    const x = status(b);
+    return Boolean(x && x.status === "offen" && (x.start !== b.start || x.end !== b.end || (x.kommentar ?? "") !== b.kommentar.trim()));
+  };
+  const removed = antraege.some((x) => x.day === day && x.status === "offen" && !blocks.some((b) => b.id === x.id));
+  const added = blocks.some((b) => !status(b));
+  const canApply = added || removed || blocks.some(changed);
   const weekday = WEEKDAYS[parseIso(day).getDay()];
   // Erfasste Arbeitszeit the new (not yet beantragt) times would shorten or remove.
   const replacedAz = arbeitszeitHit(
@@ -244,13 +255,17 @@ export function HomeofficeModal({
             </dl>
 
             {blocked ? (
-              <p className="kal-hom-blocked">{blocked}</p>
-            ) : (
+              <p className="kal-hom-blocked">
+                {blocked}
+                {blocks.some((b) => status(b)?.status === "offen") ? " Beantragte Zeiten können noch geändert werden." : ""}
+              </p>
+            ) : null}
+            {blocked && !blocks.some((b) => status(b)) ? null : (
               <>
-                {blocks.map((b) => {
+                {blocks.filter((b) => !blocked || status(b)).map((b) => {
                   const existing = status(b);
-                  // Once beantragt, a time is locked: no editing, clearing, commenting or removing.
-                  const locked = Boolean(existing);
+                  // Genehmigt is locked; beantragt can still be changed (it is then asked for again).
+                  const locked = Boolean(existing && existing.status !== "offen");
                   const error = tried || (b.start !== null && b.end !== null) ? errors[b.key] : undefined;
                   return (
                     <div key={b.key} className={`kal-hom-block${error ? " invalid" : ""}`}>
@@ -295,6 +310,11 @@ export function HomeofficeModal({
                       </div>
                       <TimeInput label="Beginn" value={b.start} locked={locked} onChange={(v) => update(b.key, { start: v })} />
                       <TimeInput label="Ende" value={b.end} locked={locked} onChange={(v) => update(b.key, { end: v })} />
+                      {existing?.status === "offen" && changed(b) ? (
+                        <p className="kal-hom-changed">
+                          Geändert: wird neu beantragt, der bisherige Antrag ({hhmm(existing.start)}–{hhmm(existing.end)}) wird gelöscht.
+                        </p>
+                      ) : null}
                       {existing?.status === "offen" ? (
                         <div className="kal-hom-status">
                           <img src={a.calUrlaubPending} alt="" width={25} height={19} />
@@ -315,6 +335,7 @@ export function HomeofficeModal({
                     </div>
                   );
                 })}
+                {blocked ? null : (
                 <button
                   type="button"
                   className="kal-hom-add"
@@ -325,6 +346,7 @@ export function HomeofficeModal({
                 >
                   <span aria-hidden>+</span> Zeit hinzufügen
                 </button>
+                )}
                 {tried && blocks.length === 0 ? <p className="kal-hom-error">Bitte mindestens eine Zeit angeben.</p> : null}
               </>
             )}
@@ -344,7 +366,7 @@ export function HomeofficeModal({
           <button
             type="button"
             className="btn-primary"
-            disabled={!!blocked || !canApply}
+            disabled={(!!blocked && added) || !canApply}
             onClick={() => {
               setTried(true);
               if (valid) onSave(day, blocks);

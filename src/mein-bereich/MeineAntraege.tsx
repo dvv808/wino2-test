@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import * as a from "../assets/index";
 import { DmsTable, type DmsColumn } from "../dms/ui";
-import { Icon } from "../ui";
+import { AuthorNote, Icon } from "../ui";
+import { member } from "../manager/hrmTeam";
 import { hhmm, parseIso } from "../home/calendar/calendarData";
 import { GENEHMIGER, focusAntrag, loadAntraege, onAntraegeChange, type HomeofficeAntrag } from "../home/calendar/homeoffice";
 import { useWorkflow } from "../workflow";
@@ -35,6 +36,8 @@ type Antrag = {
   beantragt: { datum: string; zeit: string };
   status: Status;
   kommentar?: string;
+  /** Decided requests: who decided (the comment shows with their photo underneath). */
+  by?: string;
   /** Homeoffice: the request in the Kalender. */
   homeofficeId?: string;
 };
@@ -81,10 +84,8 @@ function homeofficeRows(antraege: HomeofficeAntrag[]): Antrag[] {
     beantragt: stamp(x.beantragt),
     homeofficeId: x.id,
     status: x.status === "offen" ? "beantragt" : x.status,
-    kommentar:
-      x.status === "offen"
-        ? x.kommentar
-        : [`${STATUS_LABEL[x.status]} von ${x.entschiedenVon ?? GENEHMIGER.name}`, x.entscheidNotiz].filter(Boolean).join(": "),
+    kommentar: x.status === "offen" ? x.kommentar : x.entscheidNotiz || "Keine Anmerkungen.",
+    by: x.status === "offen" ? undefined : x.entschiedenVon ?? GENEHMIGER.name,
   }));
 }
 
@@ -108,7 +109,8 @@ const DEMO: Antrag[] = [
     zeit: "10 Tage",
     beantragt: { datum: "02.06.2026", zeit: "09:20" },
     status: "genehmigt",
-    kommentar: "Genehmigt von Thomas Winter",
+    kommentar: "Alles in Ordnung.",
+    by: "Thomas Winter",
   },
   {
     id: "arzt-1",
@@ -118,7 +120,8 @@ const DEMO: Antrag[] = [
     zeit: "14:00 - 16:00 (2h)",
     beantragt: { datum: "15.10.2026", zeit: "11:05" },
     status: "zurueckgesetzt",
-    kommentar: "Zurückgesetzt von Thomas Winter: Bitte die Terminbestätigung als Anhang hinzufügen.",
+    kommentar: "Bitte die Terminbestätigung als Anhang hinzufügen.",
+    by: "Thomas Winter",
   },
 ];
 
@@ -193,8 +196,13 @@ const COLUMNS: DmsColumn<Antrag>[] = [
     key: "kommentar",
     label: "Kommentar",
     width: "minmax(260px, 260fr)",
-    text: (r) => r.kommentar ?? "",
-    render: (r) => <span className="mb-ant-note">{r.kommentar || "-"}</span>,
+    text: (r) => `${r.kommentar ?? ""} ${r.by ?? ""}`,
+    render: (r) =>
+      r.by && r.kommentar ? (
+        <AuthorNote className="mb-ant-note" text={r.kommentar} name={r.by} photo={member(r.by)?.photo} />
+      ) : (
+        <span className="mb-ant-note">{r.kommentar || "-"}</span>
+      ),
   },
 ];
 
@@ -210,7 +218,9 @@ export function MeineListen() {
 
   const all = [...homeofficeRows(homeoffice), ...DEMO].sort((x, y) => y.day.localeCompare(x.day));
   // Only the two status cards filter; the Antragsart is filtered in its table column.
-  const rows = all.filter((r) => !status || r.status === status);
+  // As in Kalender → Beantragungen → Offen: a zurückgesetzt Homeoffice still needs Lucy (neu beantragen), so it stays in
+  // the open view until it is asked for again (saveDay then removes the reset one).
+  const rows = all.filter((r) => !status || r.status === status || (status === "beantragt" && r.homeofficeId !== undefined && r.status === "zurueckgesetzt"));
   const countStatus = (key: StatusFilter) => all.filter((r) => r.status === key).length;
 
   return (

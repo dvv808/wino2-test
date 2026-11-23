@@ -8,6 +8,7 @@ import { DeleteWarning } from "./DeleteWarning";
 import { FreigabenPanel, type BestandListenTab } from "./FreigabenPanel";
 import { FreigabePage } from "./FreigabePage";
 import { HrmListen } from "./HrmListen";
+import { INFRA_TABS, InfraNav, InfrastrukturView, type InfraTab } from "./InfrastrukturView";
 import { HrmSettings, SETTINGS_TABS, type SettingsArea } from "./HrmSettings";
 import { PruefungFreigabe } from "./PruefungFreigabe";
 import { usePruefungen } from "../person/pruefung";
@@ -58,7 +59,8 @@ export function ManagerView() {
   const { state: honorar, decideInvoiceCorrection } = useHonorar();
   // Area (Bestand / HRM) and list tab live in the URL: management/<area>/<tab>.
   const { managerNav, setManagerNav } = useWorkflow();
-  const area = managerNav.area === "hrm" ? "HRM" : "Bestand";
+  const area = managerNav.area === "hrm" ? "HRM" : managerNav.area === "infrastruktur" ? "Infrastruktur" : "Bestand";
+  const infraTab = (INFRA_TABS.some((t) => t.id === managerNav.tab) ? managerNav.tab : "mail") as InfraTab;
   const listenTab = (managerNav.area === "bestand" ? managerNav.tab : "freigaben") as BestandListenTab;
   /** HRM → Settings (management/hrm/organigramm | regelung). */
   const settingsArea = area === "HRM" && (SETTINGS_TABS as string[]).includes(managerNav.tab) ? (managerNav.tab as SettingsArea) : null;
@@ -101,9 +103,17 @@ export function ManagerView() {
     }
     if (reviewing.homeofficeId) {
       /* Homeoffice: the decision goes straight back to the employee's calendar. */
+      const current = loadAntraege();
+      if (!current.some((x) => x.id === reviewing.homeofficeId && x.status === "offen")) {
+        // Changed or withdrawn meanwhile (e.g. in another tab): refresh instead of deciding a request that is gone.
+        setHomeoffice(current);
+        window.alert("Dieser Antrag wurde inzwischen geändert. Die Liste ist jetzt aktuell.");
+        closeFreigabe();
+        return;
+      }
       saveAntraege(
         decideHomeoffice(
-          loadAntraege(),
+          current,
           reviewing.homeofficeId,
           decision === "granted" ? "genehmigt" : "zurueckgesetzt",
           new Date().toISOString(),
@@ -144,8 +154,17 @@ export function ManagerView() {
         <BestandMainNav />
         <BestandAreaNav
           active={area}
-          onArea={(next) => setManagerNav(next === "HRM" ? { area: "hrm", tab: "dashboard" } : { area: "bestand", tab: "freigaben" })}
+          onArea={(next) =>
+            setManagerNav(next === "HRM" ? { area: "hrm", tab: "dashboard" } : next === "Infrastruktur" ? { area: "infrastruktur", tab: "mail" } : { area: "bestand", tab: "freigaben" })
+          }
         />
+        {area === "Infrastruktur" ? (
+          <>
+            <InfraNav tab={infraTab} onTab={(tab) => setManagerNav({ area: "infrastruktur", tab })} />
+            <InfrastrukturView tab={infraTab} />
+          </>
+        ) : (
+        <>
         <BestandModuleNav
           settings={settingsArea !== null}
           onSettings={area === "HRM" ? () => setManagerNav({ area: "hrm", tab: "organigramm" }) : undefined}
@@ -179,6 +198,8 @@ export function ManagerView() {
           )}
         </div>
         </HonorarSideContext.Provider>
+        </>
+        )}
         </>
         )}
       </div>

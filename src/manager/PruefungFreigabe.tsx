@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as a from "../assets/index";
-import { APPS, WorkflowDockTab } from "../chrome";
+import { APPS, WorkflowDockTab, WorkflowTabNav } from "../chrome";
 import { ROLE_USER } from "../mocks/honorar/seed";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
@@ -81,6 +81,7 @@ export function PruefungFreigabe({ id, onClose, onPark }: { id: string; onClose:
             <WorkflowDockTab kicker="Stammdaten-Prüfung" name={entry.partnerName} active onClose={onClose} />
           </div>
         </nav>
+        <WorkflowTabNav />
 
         <div className="content-shell pf-shell">
           <header className="pf-head">

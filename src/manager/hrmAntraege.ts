@@ -31,6 +31,8 @@ export type HrAntrag = {
   statusKommentar?: string;
   vertretung?: Person;
   homeofficeId?: string;
+  /** Homeoffice changed while beantragt: the time it replaced. */
+  vorher?: string;
 };
 
 export const STATUS_LABEL: Record<HrStatus, string> = { beantragt: "Beantragt", zurueckgesetzt: "Zurückgesetzt", genehmigt: "Genehmigt" };
@@ -145,6 +147,7 @@ export function homeofficeRows(antraege: HomeofficeAntrag[]): HrAntrag[] {
     kommentar: x.kommentar,
     statusKommentar: x.entscheidNotiz,
     homeofficeId: x.id,
+    vorher: x.vorher ? `${hhmm(x.vorher.start)} - ${hhmm(x.vorher.end)}` : undefined,
   }));
 }
 

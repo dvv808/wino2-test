@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as a from "../assets/index";
-import { AppsNav, FileIdentity, FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
+import { AppsNav, FileIdentity, FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowTabNav } from "../chrome";
 import { GlobalSearch } from "../search/GlobalSearch";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
@@ -131,7 +131,7 @@ function ChangeLine({
  * is saved here; "Freigabe anfordern" sends the list to the Bestandsmanager, who enters it in the Stammdaten.
  */
 export function PruefModus() {
-  const { filePartnerId, displaySections, personName, closePruefung } = useWorkflow();
+  const { filePartnerId, displaySections, personName, closePruefung, openVersionHistory } = useWorkflow();
   const list = usePruefungen();
   const pending = pendingFor(list, filePartnerId);
   const [draftId, setDraftId] = useState<string | null>(null);
@@ -208,6 +208,7 @@ export function PruefModus() {
           </div>
         </header>
         <AppsNav />
+        <WorkflowTabNav onVerlauf={openVersionHistory} />
 
         <div className="content-shell pm-shell">
           <header className="pm-top">

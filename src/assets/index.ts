@@ -13,6 +13,8 @@ export { default as tabRight } from "./icons/tab-right.svg";
 export { default as workflow } from "./icons/workflow.svg";
 export { default as appTabLeft } from "./icons/app-tab-left.svg";
 export { default as appTabRight } from "./icons/app-tab-right.svg";
+export { default as wfTabLeft } from "./icons/wf-tab-left.svg";
+export { default as wfTabRight } from "./icons/wf-tab-right.svg";
 export { default as onhold } from "./icons/onhold.svg";
 export { default as chevron } from "./icons/chevron.svg";
 export { default as chevronDark } from "./icons/chevron-dark.svg";

@@ -1,0 +1,293 @@
+import { useState } from "react";
+import * as a from "../assets/index";
+import { DmsTable, type DmsColumn } from "../dms/ui";
+import { HnKicker } from "../honorar/ui";
+import { Field, Select, Text } from "../person/forms";
+import { Icon } from "../ui";
+import { useWorkflow } from "../workflow";
+import { TEAM, isEmployee, slugOf, type TeamMember } from "./hrmTeam";
+import { inventarOf, type InvItem } from "./inventar";
+import { setNextView } from "./MitarbeiterProfil";
+import {
+  GERAETE,
+  LIZENZEN,
+  durchwahlOf,
+  nextDurchwahl,
+  postfachOf,
+  saveDurchwahl,
+  savePostfach,
+  sharedMailboxes,
+  suggestMail,
+  useInfra,
+  type Durchwahl,
+  type Postfach,
+} from "./infrastruktur";
+
+export type InfraTab = "mail" | "telefonie" | "tokens" | "hardware";
+export const INFRA_TABS: { id: InfraTab; label: string; icon: string }[] = [
+  { id: "mail", label: "Mail", icon: a.navMail },
+  { id: "telefonie", label: "Telefonie", icon: a.phone },
+  { id: "tokens", label: "Tokens & Schlüssel", icon: a.key },
+  { id: "hardware", label: "Hardware & Software", icon: a.inventory },
+];
+
+/** Management → Infrastruktur: its own pill row (third nav) under the area tabs. */
+export function InfraNav({ tab, onTab }: { tab: InfraTab; onTab: (tab: InfraTab) => void }) {
+  return (
+    <div className="module-nav">
+      {INFRA_TABS.map((t) => (
+        <button type="button" key={t.id} className={t.id === tab ? "module-pill active" : "module-pill"} onClick={() => onTab(t.id)}>
+          <Icon src={t.icon} size={24} />
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const staff = () => TEAM.filter(isEmployee);
+
+function Who({ person }: { person: TeamMember }) {
+  return (
+    <span className="infra-who">
+      <span className="og-avatar">
+        <img className={person.photo ? undefined : "blank"} src={person.photo || a.clientBlank} alt="" />
+      </span>
+      <span className="og-person-name">
+        <strong>{person.name}</strong>
+        <small>{person.role}</small>
+      </span>
+    </span>
+  );
+}
+
+function Status({ ok, text }: { ok: boolean; text: string }) {
+  return <span className={`status-pill ${ok ? "done" : "open"}`}>{text}</span>;
+}
+
+export function InfrastrukturView({ tab }: { tab: InfraTab }) {
+  useInfra();
+  const meta = INFRA_TABS.find((t) => t.id === tab) ?? INFRA_TABS[0];
+  return (
+    <div className="content-shell bestand-body">
+      <section className="freigaben infra">
+        <HnKicker>Infrastruktur · {meta.label}</HnKicker>
+        {tab === "mail" ? <MailTab /> : tab === "telefonie" ? <TelefonTab /> : <InventarTab kind={tab === "tokens" ? "key" : "asset"} />}
+      </section>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Mail */
+
+function MailTab() {
+  const [edit, setEdit] = useState<Postfach | null>(null);
+  type Row = { p: Postfach; person?: TeamMember };
+  const rows: Row[] = [...staff().map((m) => ({ p: postfachOf(m), person: m })), ...sharedMailboxes().map((p) => ({ p }))];
+  const open = rows.filter((r) => r.p.status !== "Aktiv").length;
+  const columns: DmsColumn<Row>[] = [
+    { key: "wer", label: "Mitarbeiter / Postfach", width: "minmax(260px, 260fr)", text: (r) => r.person?.name ?? r.p.anzeigename, render: (r) => (r.person ? <Who person={r.person} /> : <strong>{r.p.anzeigename}</strong>) },
+    { key: "abt", label: "Abteilung", width: "minmax(200px, 200fr)", text: (r) => r.person?.abteilung ?? "–" },
+    { key: "mail", label: "E-Mail-Adresse", width: "minmax(280px, 280fr)", text: (r) => r.p.adresse || "–" },
+    { key: "typ", label: "Typ", width: "minmax(120px, 120fr)", text: (r) => r.p.typ },
+    { key: "lizenz", label: "Lizenz", width: "minmax(230px, 230fr)", text: (r) => r.p.lizenz },
+    { key: "alias", label: "Aliase / Weiterleitung", width: "minmax(220px, 220fr)", text: (r) => [r.p.aliase, r.p.weiterleitung && `→ ${r.p.weiterleitung}`].filter(Boolean).join(" · ") || "–" },
+    { key: "status", label: "Status", width: "minmax(160px, 160fr)", text: (r) => r.p.status, render: (r) => <Status ok={r.p.status === "Aktiv"} text={r.p.status} /> },
+    {
+      key: "aktion",
+      label: "Aktion",
+      width: "minmax(170px, 170fr)",
+      text: () => "",
+      render: (r) => (
+        <button type="button" className={r.p.status === "Aktiv" ? "btn-secondary infra-btn" : "btn-primary infra-btn"} onClick={() => setEdit({ ...r.p, adresse: r.p.adresse || suggestMail(r.p.person) })}>
+          {r.p.status === "Aktiv" ? "Bearbeiten" : "Postfach einrichten"}
+        </button>
+      ),
+    },
+  ];
+  return (
+    <>
+      <div className="infra-head">
+        <p>
+          {rows.length} Postfächer · {open ? <strong>{open} nicht eingerichtet</strong> : "alle eingerichtet"} · Domain @makler-winter.at
+        </p>
+        <button type="button" className="btn-secondary infra-btn" onClick={() => setEdit({ person: "", adresse: "", anzeigename: "", typ: "Gemeinsam", lizenz: LIZENZEN[2], aliase: "", weiterleitung: "", status: "Nicht eingerichtet" })}>
+          <Icon src={a.plusCircle} size={16} />
+          Gemeinsames Postfach anlegen
+        </button>
+      </div>
+      <DmsTable rows={rows} columns={columns} rowKey={(r) => r.p.person || r.p.adresse} label="Postfächer" unit="Postfächer" />
+      {edit ? <PostfachModal value={edit} onClose={() => setEdit(null)} /> : null}
+    </>
+  );
+}
+
+function PostfachModal({ value, onClose }: { value: Postfach; onClose: () => void }) {
+  const [p, setP] = useState(value);
+  const set = (f: Partial<Postfach>) => setP((x) => ({ ...x, ...f }));
+  const valid = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(p.adresse) && (p.person || p.anzeigename.trim());
+  return (
+    <div className="wmodal" role="dialog" aria-label="Postfach">
+      <button type="button" className="wmodal-scrim" aria-label="Schließen" onClick={onClose} />
+      <div className="wmodal-body infra-modal">
+        <button type="button" className="wmodal-close" aria-label="Schließen" onClick={onClose}>
+          <img src={a.iconCloseDark} alt="" width={16} height={16} />
+        </button>
+        <h2>{value.status === "Aktiv" ? "Postfach bearbeiten" : p.person ? `Postfach für ${p.person} einrichten` : "Gemeinsames Postfach anlegen"}</h2>
+        {p.person ? null : (
+          <Field label="Anzeigename">
+            <Text value={p.anzeigename} onChange={(v) => set({ anzeigename: v })} />
+          </Field>
+        )}
+        <Field label="E-Mail-Adresse">
+          <Text value={p.adresse} onChange={(v) => set({ adresse: v.trim() })} />
+        </Field>
+        <Field label="Lizenz">
+          <Select value={p.lizenz} onChange={(v) => set({ lizenz: v })} options={LIZENZEN} />
+        </Field>
+        <Field label="Aliase (optional)">
+          <Text value={p.aliase} onChange={(v) => set({ aliase: v })} />
+        </Field>
+        <Field label="Weiterleitung an (optional)">
+          <Text value={p.weiterleitung} onChange={(v) => set({ weiterleitung: v })} />
+        </Field>
+        <footer className="wmodal-foot centered">
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={!valid}
+            onClick={() => {
+              savePostfach({ ...p, status: "Aktiv" });
+              onClose();
+            }}
+          >
+            {value.status === "Aktiv" ? "Speichern" : "Einrichten"}
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Telefonie */
+
+function TelefonTab() {
+  const [edit, setEdit] = useState<Durchwahl | null>(null);
+  type Row = { d: Durchwahl; person: TeamMember; mobil: string };
+  const rows: Row[] = staff().map((m) => ({ d: durchwahlOf(m), person: m, mobil: inventarOf(m).find((i) => i.kind === "asset" && i.kategorie === "Mobilgerät" && i.status === "Aktiv")?.name ?? "" }));
+  const open = rows.filter((r) => r.d.status !== "Aktiv").length;
+  const columns: DmsColumn<Row>[] = [
+    { key: "wer", label: "Mitarbeiter", width: "minmax(260px, 260fr)", text: (r) => r.person.name, render: (r) => <Who person={r.person} /> },
+    { key: "abt", label: "Abteilung", width: "minmax(200px, 200fr)", text: (r) => r.person.abteilung },
+    { key: "nr", label: "Durchwahl", width: "minmax(200px, 200fr)", text: (r) => r.d.nummer || "–" },
+    { key: "ort", label: "Standort", width: "minmax(140px, 140fr)", text: (r) => r.d.standort },
+    { key: "geraet", label: "Endgerät", width: "minmax(220px, 220fr)", text: (r) => r.d.geraet },
+    { key: "mobil", label: "Firmenhandy", width: "minmax(200px, 200fr)", text: (r) => r.mobil || "–" },
+    { key: "status", label: "Status", width: "minmax(150px, 150fr)", text: (r) => r.d.status, render: (r) => <Status ok={r.d.status === "Aktiv"} text={r.d.status} /> },
+    {
+      key: "aktion",
+      label: "Aktion",
+      width: "minmax(170px, 170fr)",
+      text: () => "",
+      render: (r) => (
+        <button type="button" className={r.d.status === "Aktiv" ? "btn-secondary infra-btn" : "btn-primary infra-btn"} onClick={() => setEdit({ ...r.d, nummer: r.d.nummer || nextDurchwahl() })}>
+          {r.d.status === "Aktiv" ? "Bearbeiten" : "Durchwahl vergeben"}
+        </button>
+      ),
+    },
+  ];
+  return (
+    <>
+      <div className="infra-head">
+        <p>
+          {rows.length} Mitarbeiter · {open ? <strong>{open} ohne Durchwahl</strong> : "alle mit Durchwahl"} · Zentrale +43 3687 23753
+        </p>
+      </div>
+      <DmsTable rows={rows} columns={columns} rowKey={(r) => r.person.name} label="Durchwahlen" unit="Durchwahlen" />
+      {edit ? (
+        <div className="wmodal" role="dialog" aria-label="Durchwahl">
+          <button type="button" className="wmodal-scrim" aria-label="Schließen" onClick={() => setEdit(null)} />
+          <div className="wmodal-body infra-modal">
+            <button type="button" className="wmodal-close" aria-label="Schließen" onClick={() => setEdit(null)}>
+              <img src={a.iconCloseDark} alt="" width={16} height={16} />
+            </button>
+            <h2>Durchwahl für {edit.person}</h2>
+            <Field label="Durchwahl">
+              <Text value={edit.nummer} onChange={(v) => setEdit({ ...edit, nummer: v })} />
+            </Field>
+            <Field label="Standort">
+              <Select value={edit.standort} onChange={(v) => setEdit({ ...edit, standort: v })} options={["Schladming", "Kapfenberg"]} />
+            </Field>
+            <Field label="Endgerät">
+              <Select value={edit.geraet} onChange={(v) => setEdit({ ...edit, geraet: v })} options={GERAETE} />
+            </Field>
+            <footer className="wmodal-foot centered">
+              <button type="button" className="btn-secondary" onClick={() => setEdit(null)}>
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!/\d{3}$/.test(edit.nummer.trim())}
+                onClick={() => {
+                  saveDurchwahl({ ...edit, status: "Aktiv" });
+                  setEdit(null);
+                }}
+              >
+                Speichern
+              </button>
+            </footer>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Tokens & Schlüssel / Hardware & Software */
+
+function InventarTab({ kind }: { kind: "key" | "asset" }) {
+  const { openMitarbeiter } = useWorkflow();
+  type Row = { item: InvItem; person: TeamMember };
+  const rows: Row[] = staff().flatMap((m) => inventarOf(m).filter((i) => i.kind === kind).map((item) => ({ item, person: m })));
+  const area = kind === "key" ? "schluessel" : "inventar";
+  const manage = (person: TeamMember) => {
+    setNextView(slugOf(person.name), { page: "Profil", edit: area });
+    openMitarbeiter(slugOf(person.name));
+  };
+  const columns: DmsColumn<Row>[] = [
+    { key: "wer", label: "Mitarbeiter", width: "minmax(260px, 260fr)", text: (r) => r.person.name, render: (r) => <Who person={r.person} /> },
+    { key: "kat", label: kind === "key" ? "Typ" : "Kategorie", width: "minmax(160px, 160fr)", text: (r) => r.item.kategorie },
+    { key: "name", label: "Bezeichnung", width: "minmax(240px, 240fr)", text: (r) => r.item.name },
+    { key: "nr", label: kind === "key" ? "Nummer" : "Inventar- / Seriennummer", width: "minmax(190px, 190fr)", text: (r) => r.item.nummer || "–" },
+    ...(kind === "key" ? [{ key: "bereich", label: "Gebäude / Bereich", width: "minmax(200px, 200fr)", text: (r: Row) => r.item.beschreibung || "–" }] : []),
+    { key: "seit", label: "Ausgegeben am", width: "minmax(150px, 150fr)", text: (r) => r.item.datum || "–" },
+    { key: "von", label: "Ausgegeben von", width: "minmax(190px, 190fr)", text: (r) => r.item.ausgabe || "–" },
+    { key: "status", label: "Status", width: "minmax(150px, 150fr)", text: (r) => r.item.status, render: (r) => <Status ok={r.item.status === "Aktiv"} text={r.item.status} /> },
+    {
+      key: "aktion",
+      label: "Aktion",
+      width: "minmax(170px, 170fr)",
+      text: () => "",
+      render: (r) => (
+        <button type="button" className="btn-secondary infra-btn" onClick={() => manage(r.person)}>
+          Im Mitarbeiter verwalten
+        </button>
+      ),
+    },
+  ];
+  const active = rows.filter((r) => r.item.status === "Aktiv").length;
+  return (
+    <>
+      <div className="infra-head">
+        <p>
+          {rows.length} {kind === "key" ? "Schlüssel, Badges & Tokens" : "Geräte, Software & Lizenzen"} · {active} aktiv · ausgegeben und zurückgenommen wird im Inventar des Mitarbeiters
+        </p>
+      </div>
+      <DmsTable rows={rows} columns={columns} rowKey={(r) => `${r.person.name}-${r.item.id}`} label={kind === "key" ? "Tokens & Schlüssel" : "Hardware & Software"} unit="Einträge" />
+    </>
+  );
+}

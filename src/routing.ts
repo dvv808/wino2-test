@@ -91,7 +91,7 @@ const FINANZEN_STEP_BY_SLUG = new Map(
 export type NavPlace = { area: string; page: string };
 
 /** Management: area tab and the list tab inside it. */
-export type ManagerNav = { area: "bestand" | "hrm"; tab: string };
+export type ManagerNav = { area: "bestand" | "hrm" | "infrastruktur"; tab: string };
 
 /** Every area / page label that can stand in a URL; the slug is made from the label. */
 const NAV_LABELS = [
@@ -250,8 +250,8 @@ export function hashToRoute(hash: string): Route {
   if (parts[0] === "home") return { view: "home", nav: navOf(parts.slice(1), { area: "Planner", page: "Workflows & To-Dos" }) };
   // Management: management/<area>/<tab>[/<freigabe>]. Older links (bestandsmanager/…) mean the same.
   if (parts[0] === "management" && parts[1] !== "finanzen") {
-    const area = parts[1] === "hrm" ? "hrm" : "bestand";
-    const tab = parts[2] ?? (area === "hrm" ? "dashboard" : "freigaben");
+    const area = parts[1] === "hrm" ? "hrm" : parts[1] === "infrastruktur" ? "infrastruktur" : "bestand";
+    const tab = parts[2] ?? (area === "hrm" ? "dashboard" : area === "infrastruktur" ? "mail" : "freigaben");
     if (area === "bestand" && tab === "freigaben" && parts[3]) return { view: "freigabe", freigabeId: parts[3], managerNav: { area, tab } };
     return { view: "manager", managerNav: { area, tab } };
   }

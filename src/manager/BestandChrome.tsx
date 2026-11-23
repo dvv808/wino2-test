@@ -7,7 +7,7 @@ import { MitarbeiterCreate } from "./MitarbeiterCreate";
 import { useWorkflow } from "../workflow";
 import { GlobalSearch } from "../search/GlobalSearch";
 
-const AREAS = ["Dashboard", "HRM", "Bestand", "Finanzen", "Berichte", "Marketing", "Honorare"];
+const AREAS = ["Dashboard", "HRM", "Bestand", "Finanzen", "Berichte", "Marketing", "Honorare", "Infrastruktur"];
 
 /** Same dark 24px icon set as the other content navs (Figma Content Nav 17685:117826). */
 const MODULES = [
@@ -193,7 +193,7 @@ export function BestandAreaNav({ active: current = "Bestand", onArea }: { active
               className="area-tab-body"
               onClick={() => {
                 if (area === "Finanzen") openFinanzen();
-                else if (area === "HRM" || area === "Bestand") onArea?.(area);
+                else if (area === "HRM" || area === "Bestand" || area === "Infrastruktur") onArea?.(area);
               }}
             >
               {area}

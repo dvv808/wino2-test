@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as a from "../../assets/index";
-import { Icon } from "../../ui";
+import { AuthorNote, Icon } from "../../ui";
+import { member } from "../../manager/hrmTeam";
 import { addDays, hhmm, parseIso } from "./calendarData";
 import { GENEHMIGER, type HomeofficeAntrag } from "./homeoffice";
 
@@ -24,6 +25,8 @@ type Beantragung = {
   antrag?: HomeofficeAntrag;
   /** Info (abgelehnt / Rückfrage): what has to be done, and the link that does it. */
   info?: string;
+  /** Who decided (shown under the info text with their photo). */
+  by?: string;
   action?: string;
 };
 
@@ -41,6 +44,7 @@ function demo(today: string): Beantragung[] {
       lines: [dmy(addDays(today, -6)), "1 Tag"],
       status: "info",
       info: "Der Bericht des DV-Arztes ist nicht aktuell und entspricht nicht dem angegebenen Datum. Bitte aktuellen Bericht nachreichen.",
+      by: GENEHMIGER.name,
       action: "DV Arzt editieren",
     },
     {
@@ -67,10 +71,8 @@ export function beantragungen(antraege: HomeofficeAntrag[], today: string): Bean
       lines: [dmy(x.day), `${hhmm(x.start)} - ${hhmm(x.end)}`],
       status: x.status === "zurueckgesetzt" ? "info" : x.status,
       antrag: x,
-      info:
-        x.status === "zurueckgesetzt"
-          ? `Zurückgesetzt von ${x.entschiedenVon ?? GENEHMIGER.name}${x.entscheidNotiz ? `: „${x.entscheidNotiz}“` : "."} Bitte neu beantragen.`
-          : undefined,
+      info: x.status === "zurueckgesetzt" ? x.entscheidNotiz || "Bitte neu beantragen." : undefined,
+      by: x.status === "zurueckgesetzt" ? x.entschiedenVon ?? GENEHMIGER.name : undefined,
       action: x.status === "zurueckgesetzt" ? "Homeoffice neu beantragen" : undefined,
     }));
   return [...homeoffice, ...demo(today)];
@@ -280,7 +282,7 @@ export function BeantragungenPanel({
             </div>
             {x.info ? (
               <div className="kal-akt-info">
-                <p>{x.info}</p>
+                {x.by ? <AuthorNote className="kal-akt-note" text={x.info} name={x.by} photo={member(x.by)?.photo} /> : <p>{x.info}</p>}
                 <button type="button" onClick={() => (x.antrag ? onEdit(x.antrag) : undefined)}>
                   {x.action}
                 </button>

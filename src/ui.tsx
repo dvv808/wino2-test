@@ -404,3 +404,19 @@ export function ShelveToggleIcon({ collapsed }: { collapsed: boolean }) {
     </span>
   );
 }
+
+/**
+ * A decision comment with its author underneath (Figma: comment text, then small avatar + bold name), e.g. why a
+ * request was zurückgesetzt and who did it. Used in Mein Bereich → Anträge and Kalender → Beantragungen.
+ */
+export function AuthorNote({ text, name, photo, className }: { text: string; name: string; photo?: string; className?: string }) {
+  return (
+    <span className={className ? `author-note ${className}` : "author-note"}>
+      <span className="author-note-text">{text}</span>
+      <span className="author-note-by">
+        <img className={photo ? undefined : "blank"} src={photo || a.clientBlank} alt="" width={20} height={20} />
+        <strong>{name}</strong>
+      </span>
+    </span>
+  );
+}

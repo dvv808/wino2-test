@@ -26,6 +26,8 @@ export type HomeofficeAntrag = {
   entscheidNotiz?: string;
   /** The employee has seen the decision (widget notification). */
   gelesen?: boolean;
+  /** Changed by the employee while still beantragt: the time it replaced (the old request is deleted). */
+  vorher?: { start: number; end: number };
 };
 
 /** One row of the modal while it is edited. `id` is set for a block that already exists. */
@@ -113,7 +115,9 @@ export function saveDay(antraege: HomeofficeAntrag[], day: string, blocks: Homeo
       const old = before.find((x) => x.id === b.id);
       const kommentar = b.kommentar.trim() || undefined;
       if (old && old.start === b.start && old.end === b.end) return { ...old, kommentar };
-      return { id: `ho-${day}-${b.start}-${Date.parse(now) || 0}-${i}`, day, start: b.start!, end: b.end!, kommentar, status: "offen", beantragt: now };
+      // A beantragt time that was changed: a new request replaces the old one (which is deleted), noting the old time.
+      const vorher = old?.status === "offen" ? old.vorher ?? { start: old.start, end: old.end } : undefined;
+      return { id: `ho-${day}-${b.start}-${Date.parse(now) || 0}-${i}`, day, start: b.start!, end: b.end!, kommentar, status: "offen", beantragt: now, ...(vorher ? { vorher } : {}) };
     });
   // A request that was reset is replaced once its time is asked for again.
   const kept = others.filter((x) => !(x.day === day && saved.some((s) => s.start < x.end && x.start < s.end)));
@@ -289,9 +293,19 @@ export function saveAntraege(antraege: HomeofficeAntrag[]) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: antraege }));
 }
 
-/** Calls back with the new list whenever another screen saved the requests. */
+/**
+ * Calls back with the new list whenever another screen saved the requests – in this tab (custom event) or in
+ * another tab or window (storage event), so Lucy's Kalender and the approver's lists never act on a stale request.
+ */
 export function onAntraegeChange(callback: (antraege: HomeofficeAntrag[]) => void) {
   const handler = (event: Event) => callback((event as CustomEvent<HomeofficeAntrag[]>).detail);
+  const fromOtherTab = (event: StorageEvent) => {
+    if (event.key === KEY) callback(loadAntraege());
+  };
   window.addEventListener(EVENT, handler);
-  return () => window.removeEventListener(EVENT, handler);
+  window.addEventListener("storage", fromOtherTab);
+  return () => {
+    window.removeEventListener(EVENT, handler);
+    window.removeEventListener("storage", fromOtherTab);
+  };
 }

@@ -625,7 +625,7 @@ export function liveHomeofficeRows(antraege: HomeofficeAntrag[]): RequestRow[] {
         types: ["Mitarbeiter"],
         art: "Homeoffice",
         schritt: "Homeoffice freigeben",
-        stepLabel: `Homeoffice ${hhmm(x.start)} - ${hhmm(x.end)}`,
+        stepLabel: `Homeoffice ${hhmm(x.start)} - ${hhmm(x.end)}${x.vorher ? ` (geändert, vorher ${hhmm(x.vorher.start)} - ${hhmm(x.vorher.end)})` : ""}`,
         stepPosition: dmy(x.day),
         requester: HOMEOFFICE_REQUESTER,
         reviewer: { name: ROLE_USER.head, role: "Bestandsmanager", photo: a.reqAnna },

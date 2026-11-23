@@ -698,7 +698,8 @@ export function WorkflowDockTab({
 }) {
   return (
     <div className={active ? "workflow-tab" : "workflow-tab idle"}>
-      {active ? <img className="tab-ear left" src={a.appTabLeft} alt="" width={10} height={10} /> : null}
+      {/* Figma 22987:347464: ears in the third nav's grey, so the tab runs straight into it. */}
+      {active ? <img className="tab-ear left" src={a.wfTabLeft} alt="" width={10} height={10} /> : null}
       <button type="button" className="workflow-tab-body" onClick={onActivate}>
         <span className="workflow-main">
           <Icon src={a.workflow} size={24} />
@@ -719,7 +720,7 @@ export function WorkflowDockTab({
           <img src={active ? a.iconCloseDark : a.iconClose} alt="" width={18} height={18} />
         </span>
       </button>
-      {active ? <img className="tab-ear flip" src={a.appTabRight} alt="" width={10} height={10} /> : null}
+      {active ? <img className="tab-ear flip" src={a.wfTabRight} alt="" width={10} height={10} /> : null}
     </div>
   );
 }
@@ -942,6 +943,42 @@ export function AppsNav() {
       </div>
       <WorkflowDock />
     </nav>
+  );
+}
+
+/** The tools of the template (Figma 20521:223537): beside the active Workflow, in one pill group. */
+const WORKFLOW_TOOLS = [
+  { label: "Dokumente", icon: a.navFolder },
+  { label: "Notizen", icon: a.navNotes },
+  { label: "Mail", icon: a.navMail },
+  { label: "Aufgaben Übersicht", icon: a.navTodo },
+];
+
+/**
+ * Third nav of every workflow that runs in a dock tab (Figma 20521:223537, the pattern): Workflow (active), the
+ * tools Dokumente · Notizen · Mail · Aufgaben Übersicht, Verlauf on the right. Freigabe, Maklervereinbarung and
+ * Rechnung workflows have their own third nav with extra panes (Freigabe) in the same place.
+ */
+export function WorkflowTabNav({ onVerlauf }: { onVerlauf?: () => void }) {
+  return (
+    <div className="module-nav wf-tab-nav">
+      <button type="button" className="module-pill active">
+        <Icon src={a.moduleWorkflow} size={24} />
+        Workflow
+      </button>
+      <div className="module-group">
+        {WORKFLOW_TOOLS.map((tool) => (
+          <button type="button" className="module-pill ghost" key={tool.label}>
+            <Icon src={tool.icon} size={24} />
+            {tool.label}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="module-verlauf wf-tab-verlauf" onClick={onVerlauf} disabled={!onVerlauf}>
+        <Icon src={a.navHistory} size={24} />
+        Verlauf
+      </button>
+    </div>
   );
 }
 

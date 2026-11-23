@@ -727,6 +727,8 @@ export function KalenderPage() {
   const [antraege, setAntraegeState] = useState<HomeofficeAntrag[]>(loadAntraege);
   /** The day the Homeoffice modal is open on, or null. */
   const [hoModal, setHoModal] = useState<string | null>(null);
+  /** The modal was opened by Bearbeiten: stay on that day. */
+  const [hoExact, setHoExact] = useState(false);
   /** Arbeitszeit overlay: the day it opens on (its week), or null. Saved days draw the green strokes. */
   const [azModal, setAzModal] = useState<string | null>(null);
   const [arbeitszeiten, setArbeitszeitenState] = useState<Arbeitszeiten>(loadArbeitszeiten);
@@ -766,6 +768,7 @@ export function KalenderPage() {
   };
   const editAntrag = (x: HomeofficeAntrag) => {
     setHoOpen(null);
+    setHoExact(true);
     setHoModal(x.day);
   };
 
@@ -959,11 +962,16 @@ export function KalenderPage() {
         <HomeofficeModal
           today={today}
           start={hoModal}
+          exact={hoExact}
           antraege={antraege}
           holidays={holidays}
           arbeitszeiten={arbeitszeiten}
-          onClose={() => setHoModal(null)}
+          onClose={() => {
+            setHoModal(null);
+            setHoExact(false);
+          }}
           onSave={(d, blocks) => {
+            setHoExact(false);
             const next = saveDay(antraege, d, blocks, new Date().toISOString());
             setAntraege(next);
             setHoModal(null);

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { StepFade, WaveStepper } from "../stepperOverflow";
 import * as a from "../assets/index";
+import { BESCH_AREAS, beschaeftigungOf, dienstCard, dienstDone, entgeltCard, entgeltDone, organigrammCard, type BeschAreaId } from "./beschaeftigung";
+import { useOrganigramm, zuordnungenOf } from "./organigramm";
 import { ContextMenu, DateField, Icon, Snackbar } from "../ui";
 import { DataCard, focusForm } from "../person/cards";
 import { DmsUpload } from "../dms/upload";
@@ -273,40 +275,6 @@ export function areasOf(person: TeamMember): Area[] {
       }
     : null;
 
-  const anstellungCard: Card = {
-    id: "ma-anstellung",
-    icon: a.suitcaseWork,
-    title: "Anstellung",
-    blocks: [
-      {
-        kind: "rows",
-        rows: [
-          { label: "Abteilung", value: person.abteilung || "-" },
-          { label: "Position", value: anstellung.position || "-" },
-          { label: "Vorgesetzte/r", value: anstellung.vorgesetzt || "-" },
-          { label: "Eintrittsdatum", value: `${anstellung.eintrittTag}.${anstellung.eintrittMonat}.${anstellung.eintrittJahr}` },
-          { label: "Standort", value: `Büro ${anstellung.standort}` },
-        ],
-      },
-    ],
-  };
-  const arbeitszeit: Card = {
-    id: "ma-zeit",
-    icon: a.aktClock,
-    title: "Arbeitszeit & Urlaub",
-    blocks: [
-      {
-        kind: "rows",
-        rows: [
-          { label: "Beschäftigungsausmaß", value: anstellung.ausmass },
-          { label: "Wochenstunden", value: `${anstellung.wochenstunden} h` },
-          { label: "Urlaubsanspruch", value: `${anstellung.urlaub} Tage / Jahr` },
-          { label: "Resturlaub", value: `${Math.max(0, person.urlaubAnspruch - person.urlaubVerbraucht)} Tage` },
-        ],
-      },
-    ],
-  };
-
   const system: Card = {
     id: "ma-system-daten",
     title: "Systemdaten",
@@ -342,28 +310,20 @@ export function areasOf(person: TeamMember): Area[] {
     { id: "kontakte", label: `Kontakte (${kontaktCount})`, nav: `Kontakte (${kontaktCount})`, icon: a.contacts, cards: kontaktCards },
     { id: "adressen", label: `Adressen (${adresse ? 1 : 0})`, nav: `Adressen (${adresse ? 1 : 0})`, icon: a.house, cards: adresse ? [adresse] : [empty("ma-adresse-leer", a.house, "Noch keine Adresse angelegt", "neue Adressen hier anlegen")] },
     { id: "bank", label: "Bankverbindungen", nav: "Bankverbindung", icon: a.bank, cards: bank ? [bank] : [empty("ma-bank-leer", a.bank, "Noch keine Bankverbindung angelegt", "neue Bankverbindungen hier anlegen")] },
-    {
-      id: "beschaeftigung",
-      label: "Beschäftigungsdaten",
-      nav: "Beschäftigungsdaten",
-      icon: a.suitcaseWork,
-      cards:
-        employee && hasAnstellung(anstellung)
-          ? [anstellungCard, arbeitszeit]
-          : [empty("ma-beschaeftigung-leer", a.suitcaseWork, "Noch keine Beschäftigungsdaten angelegt", "neue Beschäftigungsdaten hier anlegen")],
-    },
     { id: "systemdaten", label: "Systemdaten", nav: "Systemdaten", icon: a.systemRing, cards: [system] },
   ];
 }
 
 /** What Editieren opens: a Stammdaten, Inventar or Kooperation area (each in its own workflow). */
-export type EditTarget = AreaId | InvAreaId | KoopAreaId;
+export type EditTarget = AreaId | InvAreaId | KoopAreaId | BeschAreaId;
+export const isBeschArea = (target: EditTarget): target is BeschAreaId => BESCH_AREAS.some((area) => area.id === target);
 export const isInvArea = (target: EditTarget): target is InvAreaId => INV_AREAS.some((area) => area.id === target);
 export const isKoopArea = (target: EditTarget): target is KoopAreaId => KOOP_AREAS.some((area) => area.id === target);
 
 /** The Profil's main levels: each is its own page (side nav group → page with its sections). */
-export type ProfilLevel = "stammdaten" | "inventar" | "kooperation";
-export const levelOf = (target: EditTarget): ProfilLevel => (isInvArea(target) ? "inventar" : isKoopArea(target) ? "kooperation" : "stammdaten");
+export type ProfilLevel = "stammdaten" | "beschaeftigung" | "inventar" | "kooperation";
+export const levelOf = (target: EditTarget): ProfilLevel =>
+  isBeschArea(target) || target === "beschaeftigung" ? "beschaeftigung" : isInvArea(target) ? "inventar" : isKoopArea(target) ? "kooperation" : "stammdaten";
 
 const kuerzelOf = (s: MaStamm) => `${s.nachname.replace(/[^A-Za-zÄÖÜäöü]/g, "").slice(0, 2)}${s.vorname.slice(0, 2)}`.toUpperCase();
 
@@ -456,7 +416,25 @@ export function MitarbeiterProfil({
   // Bewerber → Mitarbeiter (as Einfache Person → Interessent in the Maklermandat): card, then a confirm dialog.
   const [converting, setConverting] = useState(false);
   const [, rerender] = useState(0);
-  const [open, setOpen] = useState<Record<ProfilLevel, boolean>>({ stammdaten: true, inventar: true, kooperation: true });
+  const [open, setOpen] = useState<Record<ProfilLevel, boolean>>({ stammdaten: true, beschaeftigung: true, inventar: true, kooperation: true });
+  // Beschäftigung (own level and workflow): Dienstverhältnis, Arbeitszeit & Entgelt, Organigramm.
+  const orgGroups = useOrganigramm();
+  const besch = beschaeftigungOf(person, anstellungOf(person));
+  const zs = zuordnungenOf(person.name, besch.eintritt);
+  const beschAreas = employee
+    ? BESCH_AREAS.map((area) => {
+        const card = area.id === "dienstverhaeltnis" ? dienstCard(besch, person) : area.id === "entgelt" ? entgeltCard(besch) : zs.length ? organigrammCard(zs, orgGroups) : null;
+        const done = area.id === "dienstverhaeltnis" ? dienstDone(besch) : area.id === "entgelt" ? entgeltDone(besch) : zs.some((z) => z.member);
+        return {
+          id: area.id as EditTarget,
+          label: area.label,
+          nav: area.label,
+          icon: area.icon,
+          cards: card ? [card] : [{ id: `ma-${area.id}-leer`, empty: { icon: area.icon, title: area.empty.title, lead: "Du kannst", link: area.empty.link } }],
+          done,
+        };
+      })
+    : [];
   const areas = areasOf(person);
   const s = stammOf(person);
   // Inventar and Kooperation: Mitarbeiter only (a Bewerber gets equipment, access and contract once hired).
@@ -471,6 +449,7 @@ export function MitarbeiterProfil({
     : [];
   const groups: { id: ProfilLevel; label: string; icon: string; areas: { id: EditTarget; label: string; nav: string; icon: string; cards: Card[]; done?: boolean }[] }[] = [
     { id: "stammdaten", label: "Stammdaten", icon: a.stammdaten, areas },
+    { id: "beschaeftigung", label: "Beschäftigung", icon: a.suitcaseWork, areas: beschAreas },
     { id: "inventar", label: "Inventar", icon: a.inventory, areas: invAreas },
     { id: "kooperation", label: "Kooperation", icon: a.docList, areas: koopAreas },
   ];
@@ -485,7 +464,7 @@ export function MitarbeiterProfil({
     { label: "Kontakte", target: "kontakte" as EditTarget, icon: a.contacts, done: s.phones.some((c) => filled(c.value)) || s.mails.some((c) => filled(c.value)) },
     { label: "Adressen", target: "adressen" as EditTarget, icon: a.house, done: done("adressen") },
     { label: "Bankverbindung", target: "bank" as EditTarget, icon: a.bank, done: done("bank") },
-    { label: "Beschäftigungsdaten", target: "beschaeftigung" as EditTarget, icon: a.suitcaseWork, done: done("beschaeftigung") },
+    { label: "Beschäftigungsdaten", target: "dienstverhaeltnis" as EditTarget, icon: a.suitcaseWork, done: employee && dienstDone(besch) && entgeltDone(besch) },
     // Mandatory for a Mitarbeiter: Microsoft 365, an office key or badge, an active Wino Zugang, a signed Dienstvertrag.
     ...(employee
       ? [
@@ -797,8 +776,8 @@ function ConvertDialog({ person, onCancel, onConfirm }: { person: TeamMember; on
 }
 
 /** Where a just-created person's tab opens (Profil, or straight into the Stammdaten Workflow). Read once. */
-const nextViews = new Map<string, { page: "Profil" | "Dashboard"; edit?: AreaId }>();
-export function setNextView(slug: string, view: { page: "Profil" | "Dashboard"; edit?: AreaId }) {
+const nextViews = new Map<string, { page: "Profil" | "Dashboard"; edit?: EditTarget }>();
+export function setNextView(slug: string, view: { page: "Profil" | "Dashboard"; edit?: EditTarget }) {
   nextViews.set(slug, view);
 }
 export function takeNextView(slug: string) {
@@ -812,7 +791,6 @@ const WORKFLOW_STEPS: { id: AreaId; label: string; icon: string }[] = [
   { id: "kontakte", label: "Kontakte", icon: a.contacts },
   { id: "adressen", label: "Adressen", icon: a.house },
   { id: "bank", label: "Bankverbindung", icon: a.bank },
-  { id: "beschaeftigung", label: "Beschäftigungs-\ndaten", icon: a.suitcaseWork },
   { id: "systemdaten", label: "Systemdaten", icon: a.systemRing },
 ];
 

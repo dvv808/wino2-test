@@ -207,7 +207,7 @@ export function HrmListen({ tab, onTab: setTab }: { tab: string; onTab: (tab: st
   /** Decisions on the demo rows stay on this screen. */
   const [demo, setDemo] = useHrDemo();
   const [pending, setPending] = useState<{ row: HrAntrag; next: "zurueckgesetzt" | "genehmigt" } | null>(null);
-  const [snack, setSnack] = useState<{ message: string; undo: () => void } | null>(null);
+  const [snack, setSnack] = useState<{ message: string; undo?: () => void; warn?: boolean } | null>(null);
   const [statusFilter, setStatusFilter] = useState<HrStatus | null>(null);
   /** Bumped by "Alle Filter zurücksetzen" so the table's column filters start empty again. */
   const [tableKey, setTableKey] = useState(0);
@@ -243,6 +243,12 @@ export function HrmListen({ tab, onTab: setTab }: { tab: string; onTab: (tab: st
   function apply(row: HrAntrag, next: "zurueckgesetzt" | "genehmigt", note: string) {
     if (row.homeofficeId) {
       const before = loadAntraege();
+      if (!before.some((x) => x.id === row.homeofficeId && x.status === "offen")) {
+        // Lucy changed or withdrew it meanwhile: show the current list instead of deciding a request that is gone.
+        setHomeoffice(before);
+        setSnack({ message: "Dieser Antrag wurde inzwischen geändert. Die Liste ist jetzt aktuell.", warn: true });
+        return;
+      }
       saveAntraege(decide(before, row.homeofficeId, next, new Date().toISOString(), HR, note));
       setSnack({
         message: next === "genehmigt" ? "Antrag wurde erfolgreich genehmigt." : "Antrag wurde zurückgesetzt. Lucy wurde informiert.",
@@ -305,7 +311,7 @@ export function HrmListen({ tab, onTab: setTab }: { tab: string; onTab: (tab: st
       key: "datum",
       label: "Datum & Uhrzeit",
       width: "minmax(240px, 240fr)",
-      text: (r) => `${r.datum} ${r.zeit}`,
+      text: (r) => `${r.datum} ${r.zeit}${r.vorher ? ` geändert ${r.vorher}` : ""}`,
       render: (r) => (
         <span className="hrm-when">
           <span>
@@ -314,6 +320,7 @@ export function HrmListen({ tab, onTab: setTab }: { tab: string; onTab: (tab: st
           <span>
             <img src={a.aktClock} alt="" width={14} height={14} /> {r.zeit}
           </span>
+          {r.vorher ? <small className="hrm-vorher">Geändert, vorher {r.vorher}</small> : null}
         </span>
       ),
     },
@@ -469,10 +476,15 @@ export function HrmListen({ tab, onTab: setTab }: { tab: string; onTab: (tab: st
       {snack ? (
         <Snackbar
           message={snack.message}
-          onUndo={() => {
-            snack.undo();
-            setSnack(null);
-          }}
+          tone={snack.warn ? "warn" : "ok"}
+          onUndo={
+            snack.undo
+              ? () => {
+                  snack.undo?.();
+                  setSnack(null);
+                }
+              : undefined
+          }
           onClose={() => setSnack(null)}
         />
       ) : null}

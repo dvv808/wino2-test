@@ -65,7 +65,7 @@ export function OrganigrammBerechtigungen() {
   };
 
   const common = { hover, onHover: setHover, doubleOf, onDms: (scope: PermScope, title: string) => setPicker({ scope, title }) };
-  const countRole = (role: OrgRole) => new Set(groups.filter((g) => g.level !== 3 || role === "mitglied").flatMap((g) => g.people.filter((p) => hasRole(p, role)).map((p) => p.name))).size;
+  const countRole = (role: OrgRole) => new Set(groups.filter((g) => g.level !== 3).flatMap((g) => g.people.filter((p) => hasRole(p, role)).map((p) => p.name))).size;
 
   const levelColumns: DmsColumn<OrgLevel>[] = [
     { key: "ebene", label: "Ebene", width: "minmax(200px, 200fr)", text: (l) => `${LEVEL_LABEL[l]} ${LEVEL_TITLE[l]}`, render: (l) => <LevelCell level={l} /> },

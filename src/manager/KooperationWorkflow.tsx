@@ -31,7 +31,7 @@ import {
   type WinoZugang,
 } from "./kooperation";
 
-type Step = { id: string; label: string; icon: string; done?: boolean };
+export type Step = { id: string; label: string; icon: string; done?: boolean };
 
 /**
  * Profil → Kooperation → Editieren: Wino Zugang and Dienstvertrag each run as their own workflow, built like the
@@ -41,8 +41,8 @@ export function MitarbeiterKoopWorkflow({ person, area, onClose }: { person: Tea
   return area === "zugang" ? <ZugangWorkflow person={person} onClose={onClose} /> : <VertragWorkflow person={person} onClose={onClose} />;
 }
 
-/** The common frame: steps, business card, two columns, footer. */
-function Shell({
+/** The common frame: steps, business card, two columns, footer (also used by the Beschäftigung workflow). */
+export function Shell({
   person,
   steps,
   step,
@@ -168,7 +168,7 @@ const split = (date: string) => {
   return { d, m, y };
 };
 
-function DateInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+export function DateInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   const { d, m, y } = split(value);
   return (
     <Field label={label}>

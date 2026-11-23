@@ -1,5 +1,7 @@
 import * as a from "../assets/index";
-import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab } from "../chrome";
+import { BeschaeftigungWorkflow } from "./BeschaeftigungWorkflow";
+import type { BeschAreaId } from "./beschaeftigung";
+import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab, WorkflowTabNav } from "../chrome";
 import { GlobalSearch } from "../search/GlobalSearch";
 import { useWorkflow } from "../workflow";
 import { useMemo, useState } from "react";
@@ -9,7 +11,7 @@ import { HrmListen } from "./HrmListen";
 import { MitarbeiterCard } from "./MitarbeiterCard";
 import { AbteilungScope } from "./mitarbeiterAuswahl";
 import { memberBySlug } from "./hrmTeam";
-import { MitarbeiterProfil, MitarbeiterStammdatenWorkflow, isInvArea, isKoopArea, levelOf, takeNextView, type EditTarget, type ProfilLevel } from "./MitarbeiterProfil";
+import { MitarbeiterProfil, MitarbeiterStammdatenWorkflow, isBeschArea, isInvArea, isKoopArea, levelOf, takeNextView, type EditTarget, type ProfilLevel } from "./MitarbeiterProfil";
 import { MitarbeiterKoopWorkflow } from "./KooperationWorkflow";
 import { MitarbeiterInventarWorkflow } from "./InventarWorkflow";
 import type { InvAreaId } from "./inventar";
@@ -41,8 +43,10 @@ export function MitarbeiterView() {
   // After a workflow, Profil opens on the level it came from (Stammdaten, Inventar or Kooperation).
   const [level, setLevel] = useState<ProfilLevel>("stammdaten");
   const edit = (target: EditTarget | null) => {
-    if (target) setLevel(levelOf(target));
-    setEditing(target);
+    // The old "Beschäftigungsdaten" Stammdaten area now lives in its own workflow.
+    const next = target === "beschaeftigung" ? "dienstverhaeltnis" : target;
+    if (next) setLevel(levelOf(next));
+    setEditing(next);
   };
   const [, setVersion] = useState(0);
   const [tab, setTab] = useState("antraege");
@@ -85,11 +89,12 @@ export function MitarbeiterView() {
           </div>
           {editing && person ? (
             <div className="workflow-dock">
-              <WorkflowDockTab kicker={isInvArea(editing) ? "Inventar Workflow" : editing === "zugang" ? "Wino Zugang" : editing === "dienstvertrag" ? "Dienstvertrag" : "Stammdaten Workflow"} name={person.name} active onClose={() => setEditing(null)} />
+              <WorkflowDockTab kicker={isBeschArea(editing) ? "Beschäftigungsdaten Workflow" : isInvArea(editing) ? "Inventar Workflow" : editing === "zugang" ? "Wino Zugang" : editing === "dienstvertrag" ? "Dienstvertrag" : "Stammdaten Workflow"} name={person.name} active onClose={() => setEditing(null)} />
             </div>
           ) : null}
         </nav>
 
+        {editing && person ? <WorkflowTabNav /> : null}
         {editing && person ? null : (
         <div className="module-nav">
           {PAGES.map((item) => (
@@ -124,11 +129,23 @@ export function MitarbeiterView() {
               setVersion((v) => v + 1);
             }}
           />
+        ) : person && editing && isBeschArea(editing) ? (
+          <BeschaeftigungWorkflow
+            key={`${person.name}-besch`}
+            person={person}
+            area={editing}
+            onArea={setEditing}
+            onClose={() => {
+              setEditing(null);
+              setPage("Profil");
+              setVersion((v) => v + 1);
+            }}
+          />
         ) : person && editing ? (
           <MitarbeiterStammdatenWorkflow
             key={`${person.name}-wf`}
             person={person}
-            area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId>}
+            area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId | BeschAreaId>}
             onArea={setEditing}
             onClose={() => {
               setEditing(null);

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as a from "./assets/index";
 import { Summary } from "./Summary";
-import { ContextMenu, Icon } from "./ui";
+import { ContextMenu, Icon, ShelveToggleIcon } from "./ui";
 import { DOCUMENTS, useWorkflow, type ApprovalStep } from "./workflow";
+import { toggleDocumentRail, useDocumentRailOpen } from "./documents";
 
 /**
  * The Aufgaben / Kommentare / Verlauf / Zusammenfassung panel. The advisor sees
@@ -157,12 +158,21 @@ export function ApprovalTabsBar({
 /** The document name over the step label, e.g. "Maklervereinbarung / Signaturen". */
 export function DocHeading({ label }: { label: string }) {
   const { activeDoc } = useWorkflow();
+  const railOpen = useDocumentRailOpen();
 
   return (
     <div className="doc-heading">
       <strong>{DOCUMENTS[activeDoc] ?? DOCUMENTS[0]}</strong>
       <span>
-        <Icon src={a.shelveToggle} size={18} />
+        <button
+          type="button"
+          className={railOpen ? "doc-rail-toggle" : "doc-rail-toggle closed"}
+          aria-label={railOpen ? "Dokumentenliste ausblenden" : "Dokumentenliste einblenden"}
+          title={railOpen ? "Dokumentenliste ausblenden" : "Dokumentenliste einblenden"}
+          onClick={toggleDocumentRail}
+        >
+          <ShelveToggleIcon collapsed={!railOpen} />
+        </button>
         {label}
       </span>
     </div>
