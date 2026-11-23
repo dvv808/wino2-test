@@ -1,6 +1,6 @@
 import * as a from "../assets/index";
 import type { Card } from "../person/stammdaten";
-import { WEB, isEmployee, type TeamMember } from "./hrmTeam";
+import { WEB, fakeMail, isEmployee, type TeamMember } from "./hrmTeam";
 import { hrmOf, personValue } from "./inventar";
 
 /** The one signed in to Wino in the HRM area (HR lead): new Dienstverträge are created by her. */
@@ -66,7 +66,7 @@ const ascii = (text: string) => text.toLowerCase().replace(/ä/g, "ae").replace(
 export function blankZugang(person: TeamMember): WinoZugang {
   return {
     benutzer: ascii(person.name),
-    mail: WEB[person.name]?.mail || `${ascii(person.name)}@makler-winter.at`,
+    mail: WEB[person.name]?.mail || fakeMail(person.name),
     mandant: "Makler Winter",
     rolle: /leitung/i.test(person.role) ? "Abteilungsleitung" : person.abteilung === "HR-Management" ? "HR-Management" : "Berater/in",
     abteilung: person.abteilung,

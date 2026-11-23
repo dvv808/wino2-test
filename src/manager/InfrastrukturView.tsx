@@ -5,7 +5,7 @@ import { HnKicker } from "../honorar/ui";
 import { Field, Select, Text } from "../person/forms";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
-import { TEAM, isEmployee, slugOf, type TeamMember } from "./hrmTeam";
+import { MAIL_DOMAIN as DOMAIN, PHONE_BASE, TEAM, isEmployee, slugOf, type TeamMember } from "./hrmTeam";
 import { inventarOf, type InvItem } from "./inventar";
 import { setNextView } from "./MitarbeiterProfil";
 import {
@@ -109,7 +109,7 @@ function MailTab() {
     <>
       <div className="infra-head">
         <p>
-          {rows.length} Postfächer · {open ? <strong>{open} nicht eingerichtet</strong> : "alle eingerichtet"} · Domain @makler-winter.at
+          {rows.length} Postfächer · {open ? <strong>{open} nicht eingerichtet</strong> : "alle eingerichtet"} · Domain @{DOMAIN}
         </p>
         <button type="button" className="btn-secondary infra-btn" onClick={() => setEdit({ person: "", adresse: "", anzeigename: "", typ: "Gemeinsam", lizenz: LIZENZEN[2], aliase: "", weiterleitung: "", status: "Nicht eingerichtet" })}>
           <Icon src={a.plusCircle} size={16} />
@@ -203,7 +203,7 @@ function TelefonTab() {
     <>
       <div className="infra-head">
         <p>
-          {rows.length} Mitarbeiter · {open ? <strong>{open} ohne Durchwahl</strong> : "alle mit Durchwahl"} · Zentrale +43 3687 23753
+          {rows.length} Mitarbeiter · {open ? <strong>{open} ohne Durchwahl</strong> : "alle mit Durchwahl"} · Zentrale {PHONE_BASE}
         </p>
       </div>
       <DmsTable rows={rows} columns={columns} rowKey={(r) => r.person.name} label="Durchwahlen" unit="Durchwahlen" />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TEAM, WEB, isEmployee, type TeamMember } from "./hrmTeam";
+import { MAIL_DOMAIN, PHONE_BASE, TEAM, WEB, fakeMail, isEmployee, type TeamMember } from "./hrmTeam";
 
 /**
  * Management → Infrastruktur: Mail, Telefonie, Tokens & Schlüssel, Hardware & Software for every Mitarbeiter.
@@ -7,7 +7,7 @@ import { TEAM, WEB, isEmployee, type TeamMember } from "./hrmTeam";
  * Inventar of each Mitarbeiter (inventar.ts), listed for the whole company.
  */
 
-export const DOMAIN = "makler-winter.at";
+export const DOMAIN = MAIL_DOMAIN;
 export const LIZENZEN = ["Microsoft 365 Business Standard", "Microsoft 365 Business Basic", "Exchange Online (Plan 1)"];
 export const GERAETE = ["Softphone (Teams)", "Tischtelefon", "Softphone + Tischtelefon"];
 
@@ -25,22 +25,14 @@ export type Postfach = {
 
 export type Durchwahl = { person: string; nummer: string; standort: string; geraet: string; status: "Aktiv" | "Nicht vergeben" };
 
-const ascii = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue")
-    .replace(/ß/g, "ss")
-    .replace(/[^a-z]+/g, "");
 
-/** vorname.nachname@makler-winter.at */
-export const suggestMail = (name: string) => `${name.split(" ").map(ascii).filter(Boolean).join(".")}@${DOMAIN}`;
+/** Made-up address on the fake domain (see fakeMail). */
+export const suggestMail = (name: string) => fakeMail(name);
 
 const SHARED: Postfach[] = [
   { person: "", adresse: `office@${DOMAIN}`, anzeigename: "Winter Versicherungsmakler – Office", typ: "Gemeinsam", lizenz: "Exchange Online (Plan 1)", aliase: `info@${DOMAIN}`, weiterleitung: "", status: "Aktiv" },
   { person: "", adresse: `schaden@${DOMAIN}`, anzeigename: "Schaden & Leistung", typ: "Gemeinsam", lizenz: "Exchange Online (Plan 1)", aliase: "", weiterleitung: "", status: "Aktiv" },
-  { person: "", adresse: `bewerbung@${DOMAIN}`, anzeigename: "Karriere / Bewerbungen", typ: "Gemeinsam", lizenz: "Exchange Online (Plan 1)", aliase: `karriere@${DOMAIN}`, weiterleitung: "julia.heigl@makler-winter.at", status: "Aktiv" },
+  { person: "", adresse: `bewerbung@${DOMAIN}`, anzeigename: "Karriere / Bewerbungen", typ: "Gemeinsam", lizenz: "Exchange Online (Plan 1)", aliase: `karriere@${DOMAIN}`, weiterleitung: WEB["Julia Heigl"]?.mail ?? "", status: "Aktiv" },
 ];
 
 type Store = { mail: Record<string, Postfach>; shared: Postfach[]; tel: Record<string, Durchwahl>; listeners: Set<() => void> };
@@ -83,7 +75,7 @@ export function savePostfach(p: Postfach) {
   notify();
 }
 
-const BASE = "+43 3687 23753";
+const BASE = PHONE_BASE;
 /** Durchwahl: the website's, else none yet (created people). */
 export function durchwahlOf(person: TeamMember): Durchwahl {
   const saved = S.tel[person.name];

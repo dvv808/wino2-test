@@ -2,28 +2,20 @@ import { useState } from "react";
 import * as a from "../assets/index";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
-import { ABTEILUNGEN, WEB, member, slugOf, type TeamMember } from "./hrmTeam";
+import { ABTEILUNGEN, WEB, fakeMail, fakePhone, member, slugOf, type TeamMember } from "./hrmTeam";
 
 /**
  * The profile card of the Mitarbeiter tab: the partner dashboard card (Figma 20638:17154) for an employee.
  * Name, Mitarbeiter chip, photo, role and Abteilung, three tiles, then Kontaktinfos / Abteilung. The kebab flips
  * it to the Systemdaten, like on the partner dashboard.
  */
-const ascii = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue")
-    .replace(/ß/g, "ss")
-    .replace(/[^a-z]+/g, "");
 const hash = (text: string) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-/** Firmen contact: as on makler-winter.at, else made up the same way (vorname.nachname@makler-winter.at, Durchwahl). */
+/** Firmen contact: the scrambled WEB entry, else made up (fakeMail / fakePhone). */
 export function contactOf(person: TeamMember) {
   const web = WEB[person.name];
-  const mail = web?.mail || `${person.name.split(" ").map(ascii).filter(Boolean).join(".")}@makler-winter.at`;
-  const phone = web?.phone || `+43 3687 23753 ${String(100 + (hash(person.name) % 400))}`;
+  const mail = web?.mail || fakeMail(person.name);
+  const phone = web?.phone || fakePhone(person.name);
   return { phone, mail };
 }
 

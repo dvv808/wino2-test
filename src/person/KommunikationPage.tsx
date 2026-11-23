@@ -19,9 +19,9 @@ type Attachment = { name: string; type: "pdf" | "jpg"; docTyp?: string };
 type Message = { id: string; from: Sender; to: Sender[]; cc?: Sender[]; day: string; time: string; long: string; body: string[]; attachment?: Attachment };
 type Thread = { id: string; subject: string; tags: string[]; unread: boolean; event?: boolean; messages: Message[] };
 
-const LUCY: Sender = { name: "Lucy Dullon", mail: "lucy.dullon@makler-winter.at", photo: a.empLucy };
-const CHRISTINE: Sender = { name: "Gertrud Badura", mail: "gertrud.badura@makler-winter.at", photo: a.empChristine };
-const ANNA: Sender = { name: "Julia Heigl", mail: "julia.heigl@makler-winter.at", photo: a.reqAnna };
+const LUCY: Sender = { name: "Lucy Dullon", mail: "lucy.d58q204@makler-w1nter.demo", photo: a.empLucy };
+const CHRISTINE: Sender = { name: "Gertrud Badura", mail: "gert.b89q820@makler-w1nter.demo", photo: a.empChristine };
+const ANNA: Sender = { name: "Julia Heigl", mail: "juli.h78q526@makler-w1nter.demo", photo: a.reqAnna };
 
 const DISCLAIMER =
   "Disclaimer: Diese E-Mail und jegliche Anhänge sind vertraulich und ausschließlich für den/die genannten Adressaten bestimmt. Sollten Sie nicht der vorgesehene Empfänger sein, ist jegliche Offenlegung, Vervielfältigung, Weiterleitung oder Nutzung des Inhalts dieser E-Mail unzulässig. Bitte informieren Sie den Absender umgehend und löschen Sie diese E-Mail. Wir weisen darauf hin, dass die Sicherheit von Übertragungen per E-Mail nicht gewährleistet werden kann und bitten um Ihr Verständnis.";
