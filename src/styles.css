@@ -29714,3 +29714,14 @@ button.hn-kpi.hn-kpi-card.active .hn-kpi-pill {
 .hn-status-table.rechnungen .hn-st-row > .hn-st-cell-green {
   background: url("./assets/hn-table/cell-green.png") center / 100% 100% no-repeat, var(--wino-white);
 }
+.hn-st-pay-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 19px;
+}
+.hn-st-pay-copy small {
+  font-size: 11px;
+  line-height: 15px;
+  letter-spacing: 0.11px;
+  color: var(--wino-black-light);
+}

@@ -585,6 +585,19 @@ function PayStatusCell({ cell }: { cell: Cell }) {
       </div>
     );
   }
+  // Not sent yet: open as well (clock, yellow), with what it is waiting for under it.
+  if (cell.tone === "muted")
+    return (
+      <div className="hn-st-pay hn-st-cell-yellow">
+        <span className="hn-st-pay-ico">
+          <img src={a.hnTblOnhold} alt="" width={18} height={18} />
+        </span>
+        <span className="hn-st-pay-copy">
+          offen
+          <small>{cell.lines[0]}</small>
+        </span>
+      </div>
+    );
   // Bezahlt: green fade (Figma 23039:106618).
   if (cell.tone === "ok")
     return (
