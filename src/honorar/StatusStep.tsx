@@ -17,14 +17,14 @@ import { PartnerAvatar, PartnerOpenButton, StatCards, StepEmpty, type StatFilter
 const COLUMNS = [
   { key: "partner", label: "Partner", filter: false, groupEnd: true },
   { key: "agreement", label: "Vereinbarung", filter: true, groupEnd: true },
-  { key: "invoiceNumber", label: "Re-Nr & Re-Datum", filter: true },
+  { key: "invoiceNumber", label: "Re-Nr\nRe-Datum", filter: true },
   { key: "method", label: "Zahlart", filter: true },
-  { key: "due", label: "Rechnungsbetrag", filter: true },
+  { key: "due", label: "Zu zahlender Honorarbetrag", filter: true },
   { key: "paid", label: "Zahlungseingang", filter: true },
-  { key: "status", label: "Status Zahlung korrekt", filter: true, groupEnd: true },
-  { key: "dueDate", label: "Fälligkeitsdatum der Rechnung (Zahlungsziel)", filter: true, groupEnd: true },
-  { key: "openItem", label: "Status \"Offene Posten\"", filter: true, groupEnd: true },
-  { key: "correction", label: "Status Rechnungskorrektur & Einzelfaktura", filter: true, groupEnd: true },
+  { key: "status", label: "Status Zahlung", filter: true, groupEnd: true },
+  { key: "dueDate", label: "Fälligkeitsdatum der Rechnung", filter: true, info: "Zahlungsziel. RE = Rechnungsdatum, ZZ = Zahlungsziel, ZE = Zahlungseingang, BZ = vollständig bezahlt am" },
+  { key: "openItem", label: "Status \"Offene Posten\"", filter: true },
+  { key: "correction", label: "Status Rechnungskorrektur & Einzelfaktura", filter: true },
 ] as const;
 
 /** Folded out by the Partner ">" tab: shown right after Partner. */
@@ -495,15 +495,22 @@ export function StatusTable({
                   title={partnerOpen ? "Spalten einklappen" : "Versandart, Kundenberater, Honorarmodell und mehr anzeigen"}
                   onClick={() => setPartnerOpen((value) => !value)}
                 >
-                  <Icon src={a.chevronDark} size={12} className="caret-side" />
+                  <img className="hn-st-tab-chevron" src={a.hnTblChevron18} alt="" width={18} height={18} />
                 </button>
               ) : "groupEnd" in column ? (
                 <span className="hn-st-tab" aria-hidden title="Weitere Spalten folgen">
-                  <Icon src={a.chevronDark} size={12} className="caret-side" />
+                  <img className="hn-st-tab-chevron" src={a.hnTblChevron18} alt="" width={18} height={18} />
                 </span>
               ) : null}
               <span className="hn-st-label">
-                {column.label}
+                <span className="hn-st-label-text">
+                  {column.label}
+                  {"info" in column ? (
+                    <span className="hn-st-info-dot" title={column.info} aria-label={column.info}>
+                      <Icon src={a.info} size={16} />
+                    </span>
+                  ) : null}
+                </span>
                 {column.filter ? (
                   <span className="hn-st-ctrls">
                     <ColumnFilter
@@ -553,6 +560,44 @@ function ToneCell({ cell }: { cell: Cell }) {
   );
 }
 
+/** Figma Graphic_PDF (sheet + red label). */
+function PdfGlyph() {
+  return (
+    <span className="hn-st-pdf" aria-hidden>
+      <img className="sheet" src={a.hnTblPdfSheet} alt="" />
+      <img className="label" src={a.hnTblPdfLabel} alt="" />
+    </span>
+  );
+}
+
+/** Status Zahlung (Figma 23039:107211): red cell with the cancelled icon when wrong or overdue, yellow with the clock while open. */
+function PayStatusCell({ cell }: { cell: Cell }) {
+  if (cell.tone === "fail" || cell.tone === "plain") {
+    const fail = cell.tone === "fail";
+    // "offen nach Zahlungsziel" reads as "offen" on the red cell; the colour already says it is overdue.
+    const text = cell.lines[0] === "offen nach Zahlungsziel" ? "offen" : cell.lines[0];
+    return (
+      <div className={fail ? "hn-st-pay hn-st-cell-red" : "hn-st-pay hn-st-cell-yellow"} title={cell.lines.join(" ")}>
+        <span className="hn-st-pay-ico">
+          <img src={fail ? a.hnTblCancelled : a.hnTblOnhold} alt="" width={18} height={18} />
+        </span>
+        {text}
+      </div>
+    );
+  }
+  // Bezahlt: green fade (Figma 23039:106618).
+  if (cell.tone === "ok")
+    return (
+      <div className="hn-st-pay hn-st-cell-green">
+        <span className="hn-st-pay-ico">
+          <img src={a.hnTblConfirm} alt="" width={18} height={18} />
+        </span>
+        {cell.lines[0]}
+      </div>
+    );
+  return <ToneCell cell={cell} />;
+}
+
 /** Status zu Rechnungen rows: one flat list - the Zahlart is a column, no longer a group. */
 function RechnungenRows({ rows, partnerOpen, highlight }: { rows: StatusRow[]; partnerOpen: boolean; highlight?: string[] }) {
   const { state } = useHonorar();
@@ -589,7 +634,7 @@ function RechnungenRows({ rows, partnerOpen, highlight }: { rows: StatusRow[]; p
   }, [menu]);
   return (
     <>
-      {rows.map(({ fee, partner, text }) => {
+      {rows.map(({ fee, partner }) => {
         const locked = missingFields(fee, partner).length > 0;
         const cells = rechnungenCells(state, fee);
         return (
@@ -597,43 +642,79 @@ function RechnungenRows({ rows, partnerOpen, highlight }: { rows: StatusRow[]; p
             <div className="hn-st-partner">
               <span className="partner-avatar">
                 <PartnerAvatar company={partner?.type === "company"} />
-                {partner?.type === "company" ? <img className="winter" src={a.winterMark} alt="" /> : null}
               </span>
               <span className="partner-copy">
                 <strong>
                   {partner?.name}
                   {locked ? <img className="hn-lock" src={a.hnLock} alt="" width={16} height={16} /> : null}
                 </strong>
-                {partner?.address
-                  ? partner.address.split(", ").map((line) => <small key={line}>{line}</small>)
-                  : null}
+                {partner?.birthDate || partner?.nickname ? (
+                  <small>
+                    {partner?.birthDate ? <span>{partner.birthDate}</span> : null}
+                    {partner?.nickname ? <span>(vulgo {partner.nickname})</span> : null}
+                  </small>
+                ) : null}
               </span>
               <PartnerOpenButton partner={partner} />
             </div>
             {partnerOpen ? <PartnerExtraCells partner={partner} fee={fee} /> : null}
-            <div className="hn-st-stack">
-              <Lines lines={cells.agreement} />
+            <div className="hn-st-stack hn-st-agreement">
+              <span className="hn-st-doc">
+                <PdfGlyph />
+                <span className="hn-st-doc-name">{cells.agreement[0]}</span>
+              </span>
+              <small>{cells.agreement[1]}</small>
             </div>
             <div className="hn-st-stack">
               <Lines lines={cells.invoice} />
             </div>
-            <div>{text.method}</div>
-            <div className="hn-st-amount">€ {money(fee.amount)}</div>
-            <div className="hn-st-amount">€ {money(fee.paid)}</div>
-            <ToneCell cell={cells.status} />
+            <div>
+              {/* Zahlart is set in Daten erfassen; here it only reads as the Figma select. */}
+              <span className="hn-st-select" title="Zahlart">
+                {fee.paymentMethod === "Abbucher" ? "SEPA Lastschrift" : "Überweisung"}
+                <img src={a.hnTblChevron16} alt="" width={16} height={16} />
+              </span>
+            </div>
+            <div className="hn-st-eur">
+              <span className="hn-st-eur-line">
+                <span>EUR</span>
+                <strong>{money(fee.amount)}</strong>
+              </span>
+              <small className="hn-st-tariff">
+                <img src={fee.tariff === "Business" ? a.hnTblSubBusiness : a.hnTblSubSingle} alt="" width={14} height={14} />
+                {fee.tariff}
+              </small>
+            </div>
+            <div className="hn-st-eur">
+              <span className="hn-st-eur-line">
+                <span>EUR</span>
+                <strong>{money(fee.paid)}</strong>
+              </span>
+            </div>
+            <PayStatusCell cell={cells.status} />
             <div>
               {cells.dates.lines.length > 1 ? (
-                <span className={`hn-st-dates hn-st-tone-${cells.dates.tone}`}>
-                  <Lines lines={cells.dates.lines} />
+                <span className="hn-st-dates-grid">
+                  {cells.dates.lines.map((line) => {
+                    const [label, value] = line.split(": ");
+                    return (
+                      <span key={label}>
+                        <span>{label}:</span>
+                        <span>{value}</span>
+                      </span>
+                    );
+                  })}
                 </span>
               ) : (
                 cells.dates.lines[0]
               )}
             </div>
-            <ToneCell cell={cells.openItem} />
+            <div className={cells.openItem.tone === "warn" ? "hn-st-stack hn-st-cell-yellow" : `hn-st-stack hn-st-tone-${cells.openItem.tone}`}>
+              <Lines lines={cells.openItem.lines} />
+            </div>
             {fee.correction ? (
               /* A started or booked workflow opens its workflow page, beside the partner tab. */
-              <div className={`hn-st-stack hn-st-tone-${cells.correction.tone}`}>
+              <div className={fee.correction.status === "verbucht" ? "hn-st-wf-cell" : "hn-st-wf-cell hn-st-cell-yellow"}>
                 <button
                   type="button"
                   className="hn-st-wf-link"
@@ -641,10 +722,10 @@ function RechnungenRows({ rows, partnerOpen, highlight }: { rows: StatusRow[]; p
                   onClick={() => openRechnungWorkflow(fee.id)}
                 >
                   <span className="hn-st-wf-title">
-                    <Icon src={a.moduleWorkflow} size={16} />
-                    {fee.correction.workflow}
+                    <img src={a.hnTblWorkflow} alt="" width={18} height={15} />
+                    <span>{fee.correction.workflow}</span>
                   </span>
-                  <span className="hn-st-wf-step">{workflowStepText(fee.correction)}</span>
+                  <span className="hn-st-wf-step">{workflowStepText(fee.correction).replace(" · ", " ")}</span>
                   <PersonChip name={workflowOwner(fee.correction, partner)} />
                 </button>
               </div>

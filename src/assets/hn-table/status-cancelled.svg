@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group">
+<circle id="Ellipse 207" cx="18" cy="18" r="18" fill="url(#paint0_linear_0_396)"/>
+<g id="Cancelled Icon">
+<path id="Vector 478" d="M24.3684 11.6392L11.6405 24.3671" stroke-linecap="round" stroke="white"/>
+<path id="Vector 479" d="M24.3684 24.3493L11.6405 11.6214" stroke-linecap="round" stroke="white"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_396" x1="18" y1="1.054e-06" x2="17.9999" y2="60" gradientUnits="userSpaceOnUse">
+<stop offset="0.0584109" stop-color="#D23552"/>
+<stop offset="1" stop-color="#E699B5"/>
+</linearGradient>
+</defs>
+</svg>

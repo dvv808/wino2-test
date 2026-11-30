@@ -176,19 +176,17 @@ export function StepEmpty({
   );
 }
 
+/** Forderungen rows are Kunden: dark partner icon, white glyph, red Winter badge (as in Bestand → Kunden). */
 export function PartnerAvatar({ company }: { company?: boolean }) {
-  if (company) {
-    return (
-      <>
-        <img className="hn-company-ring" src={a.hnCompanyRing} alt="" width={40} height={40} />
-        <img className="hn-company-glyph" src={a.hnCompanyGlyph} alt="" width={24.9187} height={25} />
-      </>
-    );
-  }
   return (
     <>
-      <img className="hn-person-ring" src={a.hnPersonRing} alt="" width={40} height={40} />
-      <img className="hn-person-glyph" src={a.hnPersonGlyph} alt="" width={22.3333} height={26.7858} />
+      <img className="hn-kunde-ring" src={a.avatarBgDark} alt="" width={40} height={40} />
+      {company ? (
+        <img className="hn-company-glyph hn-kunde-glyph" src={a.hnCompanyGlyph} alt="" width={24.9187} height={25} />
+      ) : (
+        <img className="hn-person-glyph hn-kunde-glyph" src={a.hnPersonGlyph} alt="" width={22.3333} height={26.7858} />
+      )}
+      <img className="hn-kunde-badge" src={a.kundeBadge} alt="Winter Kunde" width={18} height={18} />
     </>
   );
 }
@@ -448,50 +446,73 @@ export function StatsRow({
 }) {
   const sum = totals(fees);
   const paidShare = sum.due ? Math.round((sum.paid / sum.due) * 100) : 0;
+  const openCount = fees.filter((fee) => fee.amount - fee.paid > 0).length;
+  const settled = sum.open <= 0;
+  // Figma Wino 23039:101076 (Ausstehend € 0: 23120:31494): grey / mirrored grey / yellow (green when nothing is open).
+  const dueBody = (
+    <>
+      <KpiArt bg={settled ? a.kpiZeroBg : a.kpiDueBg} lines={settled ? a.kpiZeroLines : a.kpiDueLines} faint />
+      <small>Ausstehend</small>
+      <strong>€ {money(sum.open)}</strong>
+      <span className="hn-kpi-foot">
+        <b className="hn-kpi-pill">{openCount}</b>
+        {onlyDue ? "Filter aktiv" : "noch offen"}
+      </span>
+    </>
+  );
+  const dueClass = `hn-kpi hn-kpi-card ${settled ? "settled" : "due"}${onlyDue ? " active" : ""}`;
   return (
     <div className="hn-stats-row">
       {stats ?? <span />}
-      <div className="hn-kpis" aria-label="Summen">
-        <div className="hn-kpi">
+      <div className={settled ? "hn-kpis hn-kpi-cards settled" : "hn-kpis hn-kpi-cards"} aria-label="Summen">
+        <div className="hn-kpi hn-kpi-card">
+          <KpiArt bg={a.kpiLeftBg} lines={a.kpiLines} />
           <small>Rechnungsbetrag</small>
           <strong>€ {money(sum.due)}</strong>
-          <span>
-            {fees.length} {fees.length === 1 ? "Rechnung" : "Rechnungen"}
+          <span className="hn-kpi-foot">
+            <b className="hn-kpi-pill">{fees.length}</b>
+            {fees.length === 1 ? "Rechnung" : "Rechnungen"}
           </span>
         </div>
-        <div className="hn-kpi">
+        <div className="hn-kpi hn-kpi-card mirrored">
+          <KpiArt bg={a.kpiMidBg} lines={a.kpiLines} mirrored />
           <small>Zahlungseingang</small>
           <strong>€ {money(sum.paid)}</strong>
-          <span>{paidShare} % bezahlt</span>
+          <span className="hn-kpi-foot">
+            <b className={paidShare >= 100 ? "hn-kpi-pill share full" : "hn-kpi-pill share"}>{paidShare}%</b>
+            bezahlt
+          </span>
         </div>
         {onToggleDue ? (
           <button
             type="button"
-            className={`hn-kpi${sum.open > 0 ? " due" : ""}${onlyDue ? " active" : ""}`}
+            className={dueClass}
             aria-pressed={onlyDue}
             title={onlyDue ? "Alle Rechnungen zeigen" : "Nur ausstehende Rechnungen zeigen"}
             onClick={onToggleDue}
           >
-            <small>Ausstehend</small>
-            <strong>€ {money(sum.open)}</strong>
-            <span>{onlyDue ? "Filter aktiv" : "noch offen"}</span>
+            {dueBody}
           </button>
         ) : (
-          <div className={sum.open > 0 ? "hn-kpi due" : "hn-kpi"}>
-            <small>Ausstehend</small>
-            <strong>€ {money(sum.open)}</strong>
-            <span>noch offen</span>
-          </div>
+          <div className={dueClass}>{dueBody}</div>
         )}
       </div>
     </div>
   );
 }
 
-/**
- * Wide tables scroll sideways inside their panel. The table's own scrollbar is hidden; a synced copy
- * pins to the bottom of the window while the table runs past it, so it never needs scrolling down to.
- */
+/** Card shape + the faint line pattern of the Figma KPI cards. */
+function KpiArt({ bg, lines, mirrored, faint }: { bg: string; lines: string; mirrored?: boolean; faint?: boolean }) {
+  return (
+    <>
+      <img className="hn-kpi-bg" src={bg} alt="" width={228.5} height={95} />
+      <span className={`hn-kpi-lines${mirrored ? " mirrored" : ""}${faint ? " faint" : ""}`}>
+        <img src={lines} alt="" width={205} height={169.5} />
+      </span>
+    </>
+  );
+}
+
 export function StickyScroll({ children }: { children: ReactNode }) {
   const body = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);

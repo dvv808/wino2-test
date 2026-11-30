@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="7.29175" height="9.43631" viewBox="0 0 7.29175 9.43631" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 634748">
+<circle id="Ellipse 193" cx="3.64591" cy="2.35907" r="2.35907" fill="url(#paint0_linear_0_489)"/>
+<path id="Rectangle 7872" d="M8.10623e-05 8.79289C8.10623e-05 6.77936 1.63238 5.14706 3.64591 5.14706V5.14706C5.65945 5.14706 7.29175 6.77936 7.29175 8.79289V9.43628H8.10623e-05V8.79289Z" fill="url(#paint1_linear_0_489)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_489" x1="3.64591" y1="4.71814" x2="3.64591" y2="2.86102e-06" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6C7A84"/>
+<stop offset="1" stop-color="#444F56"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_489" x1="3.64591" y1="9.43628" x2="3.64591" y2="5.14706" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6C7A84"/>
+<stop offset="1" stop-color="#444F56"/>
+</linearGradient>
+</defs>
+</svg>

@@ -489,7 +489,7 @@ const olderFeesRaw: Fee[] = [
   olderFee("2027-01", "m01-1", januarySingle, 0, "Abbucher", "Single", "sepa_chargeback"),
   olderFee("2027-02", "m02-0", februarySingle, 0, "Abbucher", "Single", "direct_debit_failed", { reminderSentAt: "2027-03-12T09:00:00" }),
   olderFee("2027-02", "m02-6", 3000, 0, "Abbucher", "Business", "sepa_chargeback"),
-  olderFee("2027-02", "m02-4", februarySingle, 0, "Rechnung", "Single", "due_date_exceeded", { creditAmount: 60 }),
+  olderFee("2027-02", "m02-4", februarySingle, 0, "Rechnung", "Single", "due_date_exceeded", { creditAmount: 60, reminderSentAt: "2027-03-12T09:00:00" }),
   olderFee("2027-01", "m01-5", januarySingle, 0, "Rechnung", "Single", "due_date_exceeded"),
   olderFee("2027-02", "m02-3", februarySingle, 60, "Rechnung", "Single", "amount_mismatch", { reminderSentAt: "2027-03-12T09:00:00" }),
   olderFee("2027-02", "m02-1", februarySingle, 0, "Abbucher", "Single", "direct_debit_failed"),

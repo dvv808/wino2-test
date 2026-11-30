@@ -78,7 +78,7 @@ export function rechnungenCells(state: HonorarState, fee: Fee): RechnungenCells 
   const paidAfterDue = done && !overpaid && Boolean(fee.paidLate || (fee.paidAt && fee.paidAt > fee.dueDate));
 
   let status: Cell;
-  if (done && !overpaid) status = { lines: ["abgeschlossen"], tone: "ok" };
+  if (done && !overpaid) status = { lines: ["Bezahlt"], tone: "ok" };
   else if (!issued) status = { lines: ["Warte auf Rechnungsversand"], tone: "muted" };
   else if (sepa && failed) status = { lines: ["falsch"], tone: "fail" };
   else if (failed && !singleInvoice) status = { lines: ["offen nach Zahlungsziel"], tone: "fail" };

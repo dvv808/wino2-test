@@ -7,7 +7,7 @@ import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
 import { money } from "./invoiceCells";
 import { useHonorar } from "./store";
-import { HnKicker, PartnerAvatar, PartnerOpenButton } from "./ui";
+import { HnKicker, PartnerAvatar, PartnerOpenButton, StepEmpty } from "./ui";
 
 type Bucket = { id: string; label: string; short: string; fees: Fee[] };
 
@@ -35,6 +35,26 @@ function niceMax(value: number) {
  * paid vs. outstanding, the month closes, the Zahlart split and the largest open amounts.
  */
 export function SammelfakturaPage() {
+  const { finanzenYear } = useWorkflow();
+  // For now Sammelfaktura (and a year) only shows an empty state; the dashboard below stays for later.
+  return (
+    <section className="freigaben hn-panel hn-status">
+      <HnKicker>Honorarverrechnung</HnKicker>
+      <p className="hn-month">{finanzenYear || "Alle Jahre"}</p>
+      <h2 className="hn-h2 hn-status-title">Sammelfaktura</h2>
+      <div className="hn-sf-empty">
+        <StepEmpty
+          icon={a.honorar}
+          title={finanzenYear ? `Sammelfaktura ${finanzenYear}` : "Sammelfaktura"}
+          lead="Wähle links einen Monat, um seine Rechnungen zu sehen"
+        />
+      </div>
+    </section>
+  );
+}
+
+/** Sammelfaktura dashboard (not shown yet). */
+export function SammelfakturaDashboard() {
   const { finanzenYear } = useWorkflow();
   const { state } = useHonorar();
 

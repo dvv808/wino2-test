@@ -3288,6 +3288,23 @@ input.text-field {
   max-width: none;
 }
 
+.partner-avatar .hn-kunde-ring {
+  display: block;
+  width: 40px;
+  height: 40px;
+  max-width: none;
+}
+.partner-avatar .hn-kunde-glyph {
+  filter: brightness(0) invert(1);
+}
+.partner-avatar .hn-kunde-badge {
+  position: absolute;
+  left: 11px;
+  top: 29px;
+  width: 18px;
+  height: 18px;
+}
+
 .partner-avatar .hn-company-glyph {
   position: absolute;
   left: 7.541px;
@@ -29350,4 +29367,350 @@ button.pp-val.file {
 }
 .review-main:has(> .doc-rail.collapsed) {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Forderungen KPI cards (Figma Wino 23039:101076, Ausstehend € 0: 23120:31494). */
+.hn-kpi-cards {
+  gap: 12px;
+}
+.hn-kpi.hn-kpi-card {
+  position: relative;
+  isolation: isolate;
+  width: 228.5px;
+  min-width: 228.5px;
+  height: 95px;
+  padding: 8px 22.5px 0 0;
+  align-items: flex-end;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0 24px 0 24px;
+  font: inherit;
+  color: inherit;
+  text-align: right;
+}
+.hn-kpi.hn-kpi-card.mirrored {
+  border-radius: 24px 0 24px 0;
+}
+.hn-kpi-card .hn-kpi-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 228.5px;
+  height: 95px;
+  max-width: none;
+}
+.hn-kpi-card.mirrored .hn-kpi-bg {
+  transform: scaleX(-1);
+}
+.hn-kpi-card .hn-kpi-lines {
+  position: absolute;
+  top: 0;
+  left: 38.5px;
+  z-index: -1;
+  width: 190px;
+  height: 96px;
+  overflow: hidden;
+  border-top-right-radius: 24px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.hn-kpi-card .hn-kpi-lines.faint {
+  opacity: 0.2;
+}
+.hn-kpi-card .hn-kpi-lines.mirrored {
+  left: 0;
+  width: 220px;
+}
+.hn-kpi-card .hn-kpi-lines img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 205px;
+  height: 169.5px;
+  max-width: none;
+}
+.hn-kpi-card .hn-kpi-lines.mirrored img {
+  left: 32px;
+  transform: scaleY(-1);
+}
+.hn-kpi.hn-kpi-card small {
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.13px;
+  color: var(--wino-black-light);
+}
+.hn-kpi.hn-kpi-card strong {
+  margin-top: 5px;
+  background-image: linear-gradient(144deg, #313537 8.68%, #444f56 82.75%);
+}
+.hn-kpi.hn-kpi-card .hn-kpi-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 22px;
+  letter-spacing: 0.13px;
+  color: var(--wino-black-medium);
+  white-space: nowrap;
+}
+.hn-kpi-card .hn-kpi-pill {
+  min-width: 31px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: linear-gradient(43deg, #ffffff 21.7%, #baccd5 96.7%);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 22px;
+  letter-spacing: 0.15px;
+  text-align: center;
+  color: var(--wino-black-dark);
+}
+.hn-kpi-card .hn-kpi-pill.share {
+  min-width: 44px;
+  background: url("./assets/kpi/pill-yellow.png") center / 100% 100% no-repeat;
+}
+button.hn-kpi.hn-kpi-card {
+  cursor: pointer;
+}
+button.hn-kpi.hn-kpi-card:hover:not(.active) {
+  background: none;
+  filter: brightness(1.02) saturate(1.1);
+}
+/* Active Ausstehend filter: the card goes dark, like a selected stat card. */
+button.hn-kpi.hn-kpi-card.active {
+  background: linear-gradient(to top, var(--wino-black-light), var(--wino-black-medium));
+  box-shadow: none;
+}
+button.hn-kpi.hn-kpi-card.active .hn-kpi-bg {
+  display: none;
+}
+button.hn-kpi.hn-kpi-card.active .hn-kpi-pill {
+  color: var(--wino-black-dark);
+}
+/* Everything paid: the share pill turns green (Wino-Gradient-Company, as the Ausstehend € 0 card). */
+.hn-kpi-card .hn-kpi-pill.share.full {
+  background: linear-gradient(43deg, #ffffff 12%, #bfecd1 97%);
+}
+/* Nothing outstanding: the first two cards step back (lighter art, grey figures, text stays fully readable),
+   so the green Ausstehend card carries the status at a glance. */
+.hn-kpi-cards.settled > .hn-kpi-card:not(.settled) .hn-kpi-bg {
+  opacity: 0.4;
+}
+.hn-kpi-cards.settled > .hn-kpi-card:not(.settled) .hn-kpi-lines {
+  opacity: 0.25;
+}
+.hn-kpi-cards.settled > .hn-kpi-card:not(.settled) strong {
+  background-image: linear-gradient(144deg, #6c7a84 8.68%, #8a979f 82.75%);
+}
+
+/* ── Status zu Rechnungen table (Figma Wino 23039:107211). Shared by Status zu Rechnungen, Offene Posten,
+   Einzelfaktura and Inkasso: every table built from StatusTable. ── */
+.hn-status-table.rechnungen:not(.partner-open) {
+  --st-cols: minmax(294px, 294fr) minmax(221px, 221fr) minmax(134px, 134fr) minmax(174px, 174fr) minmax(158px, 158fr)
+    minmax(136px, 136fr) minmax(150px, 150fr) minmax(173px, 173fr) minmax(162px, 162fr) minmax(207px, 207fr) minmax(40px, 40fr);
+  min-width: 1867px;
+}
+.hn-status-table.rechnungen .hn-st-th {
+  padding: 13px 16px 13px 17px;
+}
+.hn-status-table.rechnungen .hn-st-th.has-tab {
+  padding-right: 41px;
+}
+.hn-status-table.rechnungen .hn-st-label-text {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  white-space: pre-line;
+}
+.hn-st-info-dot {
+  display: inline-flex;
+  margin-top: 1px;
+  cursor: help;
+}
+/* Collapsible group tab: 30px strip, rounded on the left, down chevron. */
+.hn-status-table.rechnungen .hn-st-tab {
+  width: 30px;
+  border-radius: 6px 0 0 6px;
+  background: url("./assets/hn-table/tab-bg.png") center / 100% 100% no-repeat;
+}
+.hn-status-table.rechnungen button.hn-st-tab:hover {
+  background: url("./assets/hn-table/tab-bg.png") center / 100% 100% no-repeat;
+  filter: brightness(1.04);
+}
+.hn-status-table.rechnungen .hn-st-tab-chevron {
+  transition: transform 0.15s;
+}
+.hn-status-table.rechnungen button.hn-st-tab.open .hn-st-tab-chevron {
+  transform: rotate(180deg);
+}
+/* Dark dividers only between Partner | Vereinbarung | Rechnung … Zahlungseingang | Status Zahlung | Fälligkeit … */
+.hn-status-table.rechnungen:not(.partner-open) :is(.hn-st-head, .hn-st-row) > :is(:nth-child(9), :nth-child(10), :nth-child(11))::before,
+.hn-status-table.rechnungen.partner-open :is(.hn-st-head, .hn-st-row) > :is(:nth-child(14), :nth-child(15), :nth-child(16))::before {
+  content: none;
+}
+.hn-status-table.rechnungen .hn-st-row > div {
+  min-height: 80px;
+  padding: 4px 16px 4px 17px;
+  font-size: 13px;
+  letter-spacing: 0.13px;
+}
+/* Partner: name 13 medium, birth date / vulgo 11px under it. */
+.hn-status-table.rechnungen .hn-st-partner .partner-copy strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.hn-status-table.rechnungen .hn-st-partner .partner-copy small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: 11px;
+  line-height: 15px;
+  letter-spacing: 0.11px;
+}
+/* Vereinbarung: PDF glyph + underlined name, period below in Black-Light. */
+.hn-st-agreement small {
+  padding-left: 20px;
+  font-size: 11px;
+  line-height: 15px;
+  letter-spacing: 0.11px;
+  color: var(--wino-black-light);
+}
+.hn-st-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.hn-st-doc-name {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+.hn-st-pdf {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.hn-st-pdf .sheet {
+  position: absolute;
+  inset: 0 5.83% 0 12.69%;
+  width: 81.48%;
+  height: 100%;
+}
+.hn-st-pdf .label {
+  position: absolute;
+  inset: 41.96% 17.9% 24.61% 0.38%;
+  width: 81.72%;
+  height: 33.43%;
+}
+/* Zahlart: outlined select look. */
+.hn-st-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 138px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--wino-bg-darker);
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* Betrag / Zahlungseingang: EUR left, amount right (medium), Honorarmodell under it. */
+.hn-status-table.rechnungen .hn-st-row > .hn-st-eur {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
+}
+.hn-st-eur-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+.hn-st-eur-line strong {
+  font-weight: 500;
+}
+.hn-st-tariff {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.32;
+}
+/* Status cells: red = falsch / überfällig, yellow = offen (Figma cell fills). */
+.hn-status-table.rechnungen .hn-st-row > .hn-st-cell-red {
+  background: linear-gradient(83deg, rgba(255, 255, 255, 0.4) 7.67%, rgba(230, 153, 181, 0.4) 102.45%), var(--wino-white);
+}
+.hn-status-table.rechnungen .hn-st-row > .hn-st-cell-yellow {
+  background: url("./assets/hn-table/cell-yellow.png") center / 100% 100% no-repeat, var(--wino-white);
+}
+.hn-st-pay {
+  gap: 4px;
+  line-height: 19px;
+}
+.hn-st-pay-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+/* Fälligkeitsdatum: label left, date right - no box. */
+.hn-st-dates-grid {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  font-size: 13px;
+  line-height: 18px;
+}
+.hn-st-dates-grid > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+/* Rechnungskorrektur & Einzelfaktura: centred workflow, step and person, all underlined links. */
+.hn-status-table.rechnungen .hn-st-row > .hn-st-wf-cell {
+  justify-content: center;
+}
+.hn-status-table.rechnungen .hn-st-row .hn-st-wf-link {
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.hn-status-table.rechnungen .hn-st-wf-title {
+  gap: 4px;
+  font-weight: 400;
+  line-height: 19px;
+}
+.hn-status-table.rechnungen .hn-st-wf-title img {
+  margin: 0 3px;
+}
+.hn-status-table.rechnungen .hn-st-wf-step {
+  color: var(--wino-black-light);
+  line-height: 19px;
+}
+.hn-status-table.rechnungen .hn-st-wf-link .hn-person-chip {
+  gap: 4px;
+  margin-top: 0;
+  font-size: 13px;
+  line-height: 19px;
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+.hn-status-table.rechnungen .hn-st-wf-link .hn-person-chip .hn-st-advisor-photo {
+  width: 24px;
+  height: 24px;
+}
+.hn-sf-empty {
+  margin-top: 24px;
+}
+.hn-status-table.rechnungen .hn-st-row > .hn-st-cell-green {
+  background: url("./assets/hn-table/cell-green.png") center / 100% 100% no-repeat, var(--wino-white);
 }

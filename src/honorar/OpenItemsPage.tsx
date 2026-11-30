@@ -1,11 +1,9 @@
 import { useState } from "react";
-import * as a from "../assets/index";
 import { isOpenItemFee } from "../lib/honorar/queries";
-import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
 import { useHonorar } from "./store";
 import { StatusTable } from "./StatusStep";
-import { ConfirmModal, StatCards, type StatFilter, HnKicker } from "./ui";
+import { StatCards, type StatFilter, HnKicker } from "./ui";
 
 /**
  * Offene Posten: the same table as Sammelfaktura (Status zu Rechnungen), filtered to the invoices that are or were
@@ -16,12 +14,10 @@ import { ConfirmModal, StatCards, type StatFilter, HnKicker } from "./ui";
 export function OpenItemsPage(_props: { followToSingleInvoice?: boolean } = {}) {
   const { finanzenMonth } = useWorkflow();
   const { state } = useHonorar();
-  const [confirmClear, setConfirmClear] = useState(false);
-  const [hidden, setHidden] = useState(false);
   // "Offen" is selected by default, so the table starts out showing only open items.
   const [stat, setStat] = useState<StatFilter>("open");
 
-  const openFees = hidden ? [] : state.fees.filter((fee) => isOpenItemFee(state, fee));
+  const openFees = state.fees.filter((fee) => isOpenItemFee(state, fee));
   // Closed items: invoices that were paid late (after a reminder or after two months).
   const doneFees = state.fees.filter((fee) => (fee.paymentStatus === "paid" && fee.paidLate) || fee.settledVia);
   const fees = stat === "open" ? openFees : stat === "done" ? doneFees : [...openFees, ...doneFees];
@@ -36,29 +32,7 @@ export function OpenItemsPage(_props: { followToSingleInvoice?: boolean } = {}) 
         fees={fees}
         stats={<StatCards open={openFees.length} done={doneFees.length} unit="Zahlungen" value={stat} onChange={setStat} />}
         label="Offene Posten"
-        tools={() => (
-          <div className="hn-status-tools">
-            <span />
-            <button type="button" className="hn-clear" onClick={() => setConfirmClear(true)}>
-              <Icon src={a.trash} size={18} />
-              Liste leeren
-            </button>
-          </div>
-        )}
       />
-
-      {confirmClear ? (
-        <ConfirmModal
-          title="Liste wirklich leeren?"
-          text="Die offenen Posten werden aus der Liste genommen."
-          confirmLabel="Liste leeren"
-          onCancel={() => setConfirmClear(false)}
-          onConfirm={() => {
-            setHidden(true);
-            setConfirmClear(false);
-          }}
-        />
-      ) : null}
     </section>
   );
 }
