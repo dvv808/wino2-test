@@ -41,6 +41,7 @@ export type UploadSource =
   | "kunde.polizze"
   | "schaden.dokumente"
   | "kommunikation.email"
+  | "kommunikation.chat"
   | "versicherer.bedingungen"
   | "dms.dragdrop";
 

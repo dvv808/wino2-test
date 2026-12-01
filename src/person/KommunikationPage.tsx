@@ -14,7 +14,7 @@ import { REISEPASS_MAIL, partnerMail } from "./versions";
  */
 
 type Channel = "email" | "telefonie";
-type Sender = { name: string; mail: string; photo?: string };
+export type Sender = { name: string; mail: string; photo?: string };
 type Attachment = { name: string; type: "pdf" | "jpg"; docTyp?: string };
 type Message = { id: string; from: Sender; to: Sender[]; cc?: Sender[]; day: string; time: string; long: string; body: string[]; attachment?: Attachment };
 type Thread = { id: string; subject: string; tags: string[]; unread: boolean; event?: boolean; messages: Message[] };
@@ -80,7 +80,69 @@ async function downloadAttachment(file: Attachment) {
   link.remove();
 }
 
+/** A customer writing to a Mitarbeiter (made up, fake domain). */
+const KUNDE: Sender = { name: "Karin Gruber", mail: "k.gruber@kunde-beispiel.demo" };
+
+/**
+ * A Mitarbeiter's own inbox (Mitarbeiter tab → Kommunikation): internal mails from HR, colleagues and the
+ * Geschäftsführung plus one customer mail, all addressed to them.
+ */
+function ownThreads(me: Sender): Thread[] {
+  const first = me.name.split(" ")[0];
+  const sign = (who: Sender) => ["Liebe Grüße,", who.name, "Makler Winter"];
+  return [
+    {
+      id: "t1",
+      subject: "Urlaubsantrag genehmigt",
+      tags: ["#HR", "#Urlaub"],
+      unread: true,
+      messages: [
+        { id: "o1", from: ANNA, to: [me], day: "heute", time: "08:52", long: "Heute, 08:52", body: [`Hallo ${first},`, "dein Urlaubsantrag wurde genehmigt und ist im Kalender eingetragen. Bitte stimme deine Vertretung noch mit dem Team ab.", ...sign(ANNA)] },
+      ],
+    },
+    {
+      id: "t2",
+      subject: "Kundenübergabe Familie Gruber",
+      tags: ["#Übergabe", "@Makler_Winter"],
+      unread: false,
+      messages: [
+        { id: "o2b", from: me, to: [LUCY], day: "Mi", time: "14:05", long: "Mittwoch, 14:05", body: ["Hallo Lucy,", "danke, ich melde mich diese Woche noch bei Familie Gruber und stelle mich vor.", `Liebe Grüße, ${first}`] },
+        { id: "o2a", from: LUCY, to: [me], day: "Mi", time: "10:18", long: "Mittwoch, 10:18", attachment: { name: "Uebergabe_Gruber.pdf", type: "pdf" }, body: [`Hallo ${first},`, "ab nächster Woche übernimmst du die Betreuung von Familie Gruber. Im Anhang findest du die Übergabe mit allen offenen Punkten.", ...sign(LUCY)] },
+      ],
+    },
+    {
+      id: "t3",
+      subject: "Frage zu meiner Polizze",
+      tags: ["#Kunde"],
+      unread: true,
+      messages: [
+        { id: "o3", from: KUNDE, to: [me], day: "Di", time: "16:40", long: "Dienstag, 16:40", body: [`Guten Tag ${me.name},`, "ich habe eine Frage zur Verlängerung meiner Haushaltsversicherung. Können wir dazu nächste Woche telefonieren?", "Freundliche Grüße, Karin Gruber"] },
+      ],
+    },
+    {
+      id: "t4",
+      subject: "Einladung: Team-Meeting Freitag",
+      tags: ["#Team"],
+      unread: false,
+      event: true,
+      messages: [
+        { id: "o4", from: CHRISTINE, to: [me], day: "Di", time: "09:15", long: "Dienstag, 09:15", body: [`Hallo ${first},`, "am Freitag um 09:00 Uhr treffen wir uns zum Team-Meeting im Besprechungsraum Schladming. Themen: Jahresplanung und offene Schäden.", ...sign(CHRISTINE)] },
+      ],
+    },
+    {
+      id: "t5",
+      subject: "Neue Gehaltsabrechnung verfügbar",
+      tags: ["#HR"],
+      unread: false,
+      messages: [
+        { id: "o5", from: ANNA, to: [me], day: "Mo", time: "07:30", long: "Montag, 07:30", attachment: { name: "Gehaltsabrechnung_November.pdf", type: "pdf" }, body: [`Hallo ${first},`, "deine Gehaltsabrechnung für November ist da. Du findest sie im Anhang und in deinen Dokumenten.", ...sign(ANNA)] },
+      ],
+    },
+  ];
+}
+
 function threadsFor(partner: Sender, partnerId: string, mailTime?: string): Thread[] {
+  if (partnerId.startsWith("ma-")) return ownThreads(partner);
   if (partnerId === "ash") return reisepassThreads(partner);
   if (mailTime) return reisepassThreads(partner, mailTime);
   const first = partner.name.split(" ")[0];
@@ -157,8 +219,13 @@ function Avatar({ who, size = 40 }: { who: Sender; size?: number }) {
 
 const DISPLAY_MAIL = (who: Sender) => who.mail;
 
-export function KommunikationPage() {
-  const { personName } = useWorkflow();
+/**
+ * `own`: a Mitarbeiter's own Kommunikation mirrored in their Mitarbeiter tab (their Firmen-Mail, same mailbox UI);
+ * without it the page shows the open partner file's Kommunikation.
+ */
+export function KommunikationPage({ own }: { own?: Sender } = {}) {
+  const workflow = useWorkflow();
+  const personName = own?.name ?? workflow.personName;
   const [channel, setChannel] = useState<Channel>("email");
 
   return (
@@ -192,7 +259,11 @@ export function KommunikationPage() {
       </aside>
       <main className="pp-main km-main">
         {channel === "email" ? (
-          <EmailView />
+          own ? (
+            own.mail ? <Mailbox partner={own} partnerId={`ma-${own.name}`} reisepass={false} /> : <NoMail />
+          ) : (
+            <EmailView />
+          )
         ) : (
           <section className="mb-empty km-tba">
             <ConstructionArt />

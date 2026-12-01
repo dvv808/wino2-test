@@ -1,0 +1,30 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="HRM">
+<g id="Frame 634851">
+<g id="Icon_GroupOfCompanies">
+<g id="Group 638655">
+<g id="Group 638656">
+<path id="Vector" d="M28.3874 23.5285V6.84311L20.9743 9.69695" stroke-linecap="round" stroke-linejoin="round" stroke="#313537"/>
+<path id="Vector_2" d="M20 23.3333V6H11.3333V23.3333" stroke-linecap="round" stroke-linejoin="round" stroke="#313537"/>
+<path id="Vector 1317" d="M13.8423 11.2314H17.1756" stroke-linecap="round" stroke="#313537"/>
+<path id="Vector 1319" d="M13.8423 14.5648H17.1756" stroke-linecap="round" stroke="#313537"/>
+<path id="Vector 1321" d="M13.8423 17.8981H17.1756" stroke-linecap="round" stroke="#313537"/>
+<mask id="stroke0_21833_22842" maskUnits="userSpaceOnUse" x="1" y="24.3333" width="30" height="3" fill="black">
+<rect fill="white" x="1" y="24.3333" width="30" height="3"/>
+<path d="M2.00004 25.6666C2.00007 25.4826 2.1493 25.3333 2.33338 25.3333L29.6667 25.3334C29.8508 25.3334 30 25.4826 30 25.6667C30 25.8508 29.8508 26 29.6667 26H2.33338C2.14927 26 2.00002 25.8507 2.00004 25.6666Z"/>
+</mask>
+<path id="Rectangle 9938" d="M2.33338 26H29.6667C29.8508 26 30 25.8508 30 25.6667C30 25.4826 29.8508 25.3334 29.6667 25.3334L2.33338 25.3333C2.1493 25.3333 2.00007 25.4826 2.00004 25.6666C2.00002 25.8507 2.14927 26 2.33338 26Z" stroke-width="2" stroke="#313537" mask="url(#stroke0_21833_22842)"/>
+<g id="Group 638653">
+<path id="Vector_3" d="M10.0436 16.8316L7.59741 18.4346V16.8316L5.15126 18.4346V15.377H2.70511V23.5286" stroke-linecap="round" stroke-linejoin="round" stroke="#313537"/>
+<g id="Group 638652">
+<g id="Group 638654">
+<path id="Vector 1329" d="M24.6667 11.3333L24.6667 20.6666" stroke-linecap="round" stroke="#313537"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+</svg>

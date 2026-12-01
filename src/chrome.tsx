@@ -9,7 +9,7 @@ import { discardPruefung, draftFor, usePruefungen } from "./person/pruefung";
 import type { FileContact } from "./person/partners";
 import { Icon } from "./ui";
 import { MANAGEMENT_VIEWS, useWorkflow, type WorkflowPane } from "./workflow";
-import { abteilungBySlug, memberBySlug, nameParts } from "./manager/hrmTeam";
+import { abteilungBySlug, memberBySlug, nameParts, slugOf } from "./manager/hrmTeam";
 
 export const APPS = ["Person", "Verträge", "Schäden", "Angebote"];
 
@@ -480,6 +480,12 @@ export function LogoButton() {
   );
 }
 
+/** The prototype user's departments in the profile menu (Figma: KFZ Versicherung, Schaden). */
+const MY_ABTEILUNGEN = [
+  { name: "Fachabteilung KFZ-Versicherungen", label: "KFZ Versicherung", icon: a.profileCar },
+  { name: "Schaden & Leistung", label: "Schaden", icon: a.profileDamage },
+];
+
 function ProfileIcon({ src }: { src: string }) {
   return (
     <span className="profile-pop-icon">
@@ -513,7 +519,7 @@ function ProfileAreaIcon({
 
 /** Header avatar. Opens the Figma profile menu; item actions come later. */
 export function ProfileMenu() {
-  const { openManager, openMeinBereich, openAdmin, widgetOn, setWidgetOn } = useWorkflow();
+  const { openManager, openMeinBereich, openAdmin, openAbteilung, widgetOn, setWidgetOn } = useWorkflow();
   const [open, setOpen] = useState(false);
   const [popBox, setPopBox] = useState<{ top: number; right: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -662,6 +668,30 @@ export function ProfileMenu() {
                 />
                 Brombauer & Partner
               </button>
+            </div>
+            {/* Abteilungen (Wino - Concepts 21825:62494): Lucy's departments, each opens its Abteilung tab */}
+            <span className="profile-pop-item static">
+              <ProfileIcon src={a.profileAbteilung} />
+              Abteilungen
+            </span>
+            <div className="profile-pop-subs">
+              <img className="profile-pop-tree short" src={a.profileTreeShort} alt="" />
+              <img className="profile-pop-tree long" src={a.profileTree} alt="" />
+              {MY_ABTEILUNGEN.map((dept) => (
+                <button
+                  key={dept.name}
+                  type="button"
+                  className="profile-pop-item sub"
+                  role="menuitem"
+                  onClick={() => {
+                    openAbteilung(slugOf(dept.name));
+                    setOpen(false);
+                  }}
+                >
+                  <ProfileIcon src={dept.icon} />
+                  {dept.label}
+                </button>
+              ))}
             </div>
           </div>
           <div className="profile-pop-rule" />

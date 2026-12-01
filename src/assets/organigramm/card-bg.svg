@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="314" height="207.5" viewBox="0 0 314 207.5" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Rectangle 8205" d="M0 12C0 5.37259 5.37258 0 12 0H264.042C266.918 0 269.698 1.03307 271.877 2.91108L279.623 9.58892C281.802 11.4669 284.582 12.5 287.458 12.5H302C308.627 12.5 314 17.8726 314 24.5V195.5C314 202.127 308.627 207.5 302 207.5H12C5.37259 207.5 0 202.127 0 195.5V12Z" fill="url(#paint0_linear_0_8)"/>
+<defs>
+<linearGradient id="paint0_linear_0_8" x1="135.5" y1="227.5" x2="245.5" y2="-122.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="0.891313" stop-color="#D3E7F1"/>
+</linearGradient>
+</defs>
+</svg>

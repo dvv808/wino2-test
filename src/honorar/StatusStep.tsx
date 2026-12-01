@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import * as a from "../assets/index";
 import { formatDay, monthLabel } from "../lib/honorar/format";
 import { feesOfMonth, missingFields, monthOf, partnerOf } from "../lib/honorar/queries";
@@ -22,7 +23,7 @@ const COLUMNS = [
   { key: "due", label: "Zu zahlender Honorarbetrag", filter: true },
   { key: "paid", label: "Zahlungseingang", filter: true },
   { key: "status", label: "Status Zahlung", filter: true, groupEnd: true },
-  { key: "dueDate", label: "Fälligkeitsdatum der Rechnung", filter: true, info: "Zahlungsziel. RE = Rechnungsdatum, ZZ = Zahlungsziel, ZE = Zahlungseingang, BZ = vollständig bezahlt am" },
+  { key: "dueDate", label: "Fälligkeitsdatum der Rechnung", filter: true, info: "dates" },
   { key: "openItem", label: "Status \"Offene Posten\"", filter: true },
   { key: "correction", label: "Status Rechnungskorrektur & Einzelfaktura", filter: true },
 ] as const;
@@ -506,9 +507,7 @@ export function StatusTable({
                 <span className="hn-st-label-text">
                   {column.label}
                   {"info" in column ? (
-                    <span className="hn-st-info-dot" title={column.info} aria-label={column.info}>
-                      <Icon src={a.info} size={16} />
-                    </span>
+                    <DatesInfo />
                   ) : null}
                 </span>
                 {column.filter ? (
@@ -557,6 +556,49 @@ function ToneCell({ cell }: { cell: Cell }) {
     <div className={`hn-st-stack hn-st-tone-${cell.tone}`}>
       <Lines lines={cell.lines} />
     </div>
+  );
+}
+
+/** What RE / ZZ / ZE / BZ mean (Figma 23120:31674): a white card above the info icon, on hover or focus. */
+const DATE_KEYS = [
+  ["RE Datum:", "Rechnungsdatum"],
+  ["ZZ Datum:", "Zahlungszieldatum"],
+  ["ZE Datum:", "Zahlungseingangsdatum"],
+  ["BZ Datum:", "Bezahldatum"],
+] as const;
+
+function DatesInfo() {
+  const [at, setAt] = useState<{ left: number; bottom: number } | null>(null);
+  const show = (el: HTMLElement) => {
+    const rect = el.getBoundingClientRect();
+    setAt({ left: rect.left + rect.width / 2, bottom: window.innerHeight - rect.top + 4 });
+  };
+  return (
+    <span
+      className="hn-st-info-dot"
+      tabIndex={0}
+      aria-label={DATE_KEYS.map(([key, text]) => `${key} ${text}`).join(", ")}
+      onMouseEnter={(event) => show(event.currentTarget)}
+      onMouseLeave={() => setAt(null)}
+      onFocus={(event) => show(event.currentTarget)}
+      onBlur={() => setAt(null)}
+    >
+      <img className="ring" src={a.hnTblInfoRing} alt="" />
+      <img className="glyph" src={a.hnTblInfoGlyph} alt="" />
+      {at
+        ? createPortal(
+            <div className="hn-dates-tip" role="tooltip" style={{ left: at.left, bottom: at.bottom }}>
+              {DATE_KEYS.map(([key, text]) => (
+                <span key={key}>
+                  <span>{key}</span>
+                  <span>{text}</span>
+                </span>
+              ))}
+            </div>,
+            document.body,
+          )
+        : null}
+    </span>
   );
 }
 

@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 635078">
+<path id="Ellipse 430" d="M50 82L50 81.5C32.0507 81.5 17.5 66.9493 17.5 49L17 49L16.5 49C16.5 67.5015 31.4985 82.5 50 82.5L50 82ZM17 49L17.5 49C17.5 31.0507 32.0507 16.5 50 16.5L50 16L50 15.5C31.4985 15.5 16.5 30.4985 16.5 49L17 49ZM50 16L50 16.5C67.9493 16.5 82.5 31.0507 82.5 49L83 49L83.5 49C83.5 30.4985 68.5015 15.5 50 15.5L50 16ZM83 51.8868L85.8867 49L83 46.1132L80.1132 49L83 51.8868Z" fill="#EAF0F3"/>
+<circle id="Ellipse 454" opacity="0.4" cx="50" cy="50" r="41.5" stroke="url(#paint0_linear_0_4)"/>
+<circle id="Ellipse 455" opacity="0.2" cx="50" cy="50" r="49.5" stroke="url(#paint1_linear_0_4)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_4" x1="39.5" y1="92" x2="106.198" y2="29.674" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F2F2F2"/>
+<stop offset="1" stop-color="white"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_4" x1="37.5" y1="100" x2="116.903" y2="25.8024" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F2F2F2"/>
+<stop offset="1" stop-color="white"/>
+</linearGradient>
+</defs>
+</svg>

@@ -438,3 +438,34 @@ export { default as hnTblChevron18 } from "./hn-table/chevron-18.svg";
 export { default as hnTblPdfSheet } from "./hn-table/pdf-sheet.svg";
 export { default as hnTblPdfLabel } from "./hn-table/pdf-label.svg";
 export { default as hnTblConfirm } from "./hn-table/status-confirm.svg";
+export { default as hnTblInfoRing } from "./hn-table/info-ring.svg";
+export { default as hnTblInfoGlyph } from "./hn-table/info-glyph.svg";
+// HRM Settings → Organigramm cards (Wino - Concepts 21833:22890).
+export { default as ogCardBg } from "./organigramm/card-bg.svg";
+export { default as ogAvatarRing } from "./organigramm/avatar-ring.svg";
+export { default as ogGroupOfCompanies } from "./organigramm/group-of-companies.svg";
+export { default as ogAbteilungen } from "./organigramm/abteilungen.svg";
+export { default as ogAddContact } from "./organigramm/add-contact.svg";
+export { default as ogObserver } from "./organigramm/observer.svg";
+export { default as ogModalRing } from "./organigramm/modal-ring.svg";
+export { default as ogModalClose } from "./organigramm/modal-close.svg";
+export { default as profileAdminDark } from "./icons/profile-admin-dark.svg";
+// Profile menu → Abteilungen (Wino - Concepts 21825:62494), white line icons.
+export { default as profileAbteilung } from "./icons/profile-abteilung.svg";
+export { default as profileCar } from "./icons/profile-car.svg";
+export { default as profileDamage } from "./icons/profile-damage.svg";
+// Chat (Figma Wino 5936:100325).
+export { default as chatTailMe } from "./chat/tail-me.svg";
+export { default as chatTailOther } from "./chat/tail-other.svg";
+export { default as chatSeen } from "./chat/seen.svg";
+export { default as chatDelivered } from "./chat/delivered.svg";
+export { default as chatFavourite } from "./chat/favourite.svg";
+export { default as chatPhone } from "./chat/phone.svg";
+export { default as chatEmoji } from "./chat/emoji.svg";
+export { default as chatMention } from "./chat/mention.svg";
+export { default as chatAttachment } from "./chat/attachment.svg";
+export { default as chatSend } from "./chat/send.svg";
+export { default as chatDotGreen } from "./chat/dot-green.svg";
+export { default as chatDotYellow } from "./chat/dot-yellow.svg";
+export { default as chatPin } from "./chat/pin.svg";
+export { default as chatPinFilled } from "./chat/pin-filled.svg";

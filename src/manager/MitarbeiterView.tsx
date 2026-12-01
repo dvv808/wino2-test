@@ -10,15 +10,42 @@ import { HrmDashboard } from "./HrmDashboard";
 import { HrmListen } from "./HrmListen";
 import { MitarbeiterCard } from "./MitarbeiterCard";
 import { AbteilungScope } from "./mitarbeiterAuswahl";
-import { memberBySlug } from "./hrmTeam";
+import { memberBySlug, slugOf, type TeamMember } from "./hrmTeam";
 import { MitarbeiterProfil, MitarbeiterStammdatenWorkflow, isBeschArea, isInvArea, isKoopArea, levelOf, takeNextView, type EditTarget, type ProfilLevel } from "./MitarbeiterProfil";
 import { MitarbeiterKoopWorkflow } from "./KooperationWorkflow";
 import { MitarbeiterInventarWorkflow } from "./InventarWorkflow";
 import type { InvAreaId } from "./inventar";
 import type { KoopAreaId } from "./kooperation";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
+import { KalenderPage } from "../home/calendar/KalenderPage";
+import { HomeWorkflows } from "../home/HomeWorkflows";
+import { KundenList } from "../home/KundenList";
+import { KommunikationPage } from "../person/KommunikationPage";
+import { ChatView } from "../chat/ChatView";
+import { contactOf } from "./MitarbeiterCard";
 
-const AREAS = ["HRM", "Bestand", "Finanzen", "Berechtigung", "Controlling"] as const;
+/** HRM, then the person's Bestand, Planner and Kommunikation mirrored from Home. */
+const AREAS = ["HRM", "Bestand", "Planner", "Kommunikation"] as const;
+type Area = (typeof AREAS)[number];
+/** Home pages mirrored in the Mitarbeiter tab (same lists as Home → Bestand / Planner). */
+const MIRROR: Record<"Bestand" | "Planner", { label: string; icon: string }[]> = {
+  Bestand: [
+    { label: "Schnellsuche", icon: a.bestandFastSearch },
+    { label: "Kunden", icon: a.bestandUser },
+    { label: "Versicherer", icon: a.bestandInsurance },
+    { label: "Verträge", icon: a.bestandFiles },
+    { label: "Schäden", icon: a.bestandDamage },
+    { label: "Angebote", icon: a.bestandOffer },
+    { label: "Objekte", icon: a.bestandObject },
+  ],
+  Planner: [
+    { label: "Dashboard", icon: a.dashboard },
+    { label: "Kalender", icon: a.calendar },
+    { label: "Workflows & To-Dos", icon: a.moduleWorkflow },
+    { label: "Notizblock", icon: a.navNotes },
+    { label: "Meine Dateien", icon: a.navFolder },
+  ],
+};
 const PAGES = [
   { label: "Dashboard", icon: a.dashboard },
   { label: "Profil", icon: a.moduleProfile },
@@ -50,6 +77,13 @@ export function MitarbeiterView() {
   };
   const [, setVersion] = useState(0);
   const [tab, setTab] = useState("antraege");
+  const [area, setArea] = useState<Area>("HRM");
+  const [mirrorPage, setMirrorPage] = useState<Record<"Bestand" | "Planner", string>>({ Bestand: "Kunden", Planner: "Kalender" });
+  const [kommPage, setKommPage] = useState<"Chat" | "E-Mail" | "Telefonie">("Chat");
+  const openArea = (next: Area) => {
+    setEditing(null);
+    setArea(next);
+  };
   const scope = useMemo(() => (person ? [person.name] : null), [person]);
 
   return (
@@ -70,19 +104,19 @@ export function MitarbeiterView() {
         {/* Figma 21745:76795 / 21745:72464: the small app pills; HRM is the light tab until the Stammdaten Workflow opens. */}
         <nav className="apps-nav ma-apps-nav">
           <div className="app-pills">
-            {AREAS.map((area) => {
-              const active = area === "HRM" && !(editing && person);
+            {AREAS.map((item) => {
+              const active = item === area && !(editing && person);
               return active ? (
-                <span className="app-pill-tab" key={area}>
+                <span className="app-pill-tab" key={item}>
                   <img className="tab-ear left" src={a.appTabLeft} alt="" width={10} height={10} />
-                  <button type="button" className="app-pill active" onClick={() => setEditing(null)}>
-                    {area}
+                  <button type="button" className="app-pill active" onClick={() => openArea(item)}>
+                    {item}
                   </button>
                   <img className="tab-ear flip" src={a.appTabRight} alt="" width={10} height={10} />
                 </span>
               ) : (
-                <button type="button" className="app-pill" key={area} onClick={area === "HRM" ? () => setEditing(null) : undefined}>
-                  {area}
+                <button type="button" className="app-pill" key={item} onClick={() => openArea(item)}>
+                  {item}
                 </button>
               );
             })}
@@ -95,7 +129,25 @@ export function MitarbeiterView() {
         </nav>
 
         {editing && person ? <WorkflowTabNav /> : null}
-        {editing && person ? null : (
+        {editing && person ? null : area === "Bestand" || area === "Planner" ? (
+          <div className="module-nav">
+            {MIRROR[area].map((item) => (
+              <button type="button" key={item.label} className={item.label === mirrorPage[area] ? "module-pill active" : "module-pill"} onClick={() => setMirrorPage({ ...mirrorPage, [area]: item.label })}>
+                <Icon src={item.icon} size={24} />
+                {item.label}
+              </button>
+            ))}
+          </div>
+        ) : area === "Kommunikation" ? (
+          <div className="module-nav">
+            {(["Chat", "E-Mail", "Telefonie"] as const).map((label) => (
+              <button type="button" key={label} className={label === kommPage ? "module-pill active" : "module-pill"} onClick={() => setKommPage(label)}>
+                <Icon src={a.navMail} size={24} />
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : (
         <div className="module-nav">
           {PAGES.map((item) => (
             <button type="button" key={item.label} className={item.label === page ? "module-pill active" : "module-pill"} onClick={() => setPage(item.label)}>
@@ -153,6 +205,16 @@ export function MitarbeiterView() {
               setVersion((v) => v + 1);
             }}
           />
+        ) : person && area === "Kommunikation" ? (
+          kommPage === "Chat" ? (
+            <ChatView key={person.name} viewer={person.name} />
+          ) : kommPage === "E-Mail" ? (
+            <KommunikationPage key={person.name} own={{ name: person.name, mail: contactOf(person).mail, photo: person.photo }} />
+          ) : (
+            <MirrorPage page="Telefonie" person={person} />
+          )
+        ) : person && (area === "Bestand" || area === "Planner") ? (
+          <MirrorPage page={mirrorPage[area]} person={person} />
         ) : person ? (
           <AbteilungScope.Provider value={scope}>
             {page === "Dashboard" && !employee ? (
@@ -187,6 +249,32 @@ export function MitarbeiterView() {
           <p className="atab-empty center">Mitarbeiter nicht gefunden.</p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Bestand / Planner page mirrored from Home for this person (their Kalender, their Workflows); pages without a design stay "im Aufbau". */
+function MirrorPage({ page, person }: { page: string; person: TeamMember }) {
+  if (page === "Kunden")
+    return (
+      <div className="content-shell kd-shell">
+        <KundenList />
+      </div>
+    );
+  if (page === "Kalender") return <KalenderPage owner={{ id: slugOf(person.name), name: person.name, photo: person.photo }} />;
+  if (page === "Workflows & To-Dos")
+    return (
+      <div className="content-shell hw-page">
+        <HomeWorkflows person={person.name} photo={person.photo} />
+      </div>
+    );
+  return (
+    <div className="content-shell mb-body">
+      <section className="mb-empty">
+        <ConstructionArt />
+        <h1>Seite noch im Aufbau</h1>
+        <p>Diese Seite wird noch erstellt und wird veröffentlicht sobald sie fertig entwickelt wurde.</p>
+      </section>
     </div>
   );
 }

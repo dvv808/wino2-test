@@ -209,6 +209,7 @@ export function DmsUpload({
   onFiles,
   children,
   note = true,
+  defer = false,
 }: {
   context: UploadContext;
   folder?: FolderDefaults;
@@ -220,6 +221,11 @@ export function DmsUpload({
   children: ReactNode;
   /** Show where the files landed under the dropzone. */
   note?: boolean;
+  /**
+   * Only pick the files: `onFiles` gets them and the caller commits later with `useDmsUpload` (e.g. the chat asks for
+   * a name and an Ablageort first). The file input still lives here, as for every upload.
+   */
+  defer?: boolean;
 }) {
   const { upload, dialog, outcome } = useDmsUpload(context, folder);
   const [over, setOver] = useState(false);
@@ -228,7 +234,7 @@ export function DmsUpload({
     if (disabled || !list?.length) return;
     const files = [...list];
     onFiles?.(files);
-    upload(files);
+    if (!defer) upload(files);
   }
 
   const drag = {

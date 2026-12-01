@@ -313,6 +313,38 @@ export const TEAM: TeamMember[] = ROWS.map(
   }
 })();
 
+/**
+ * Everyone seeded gets a profile photo: portraits from Figma (Wino / Wino - Concepts), 256px crops in
+ * `assets/images/faces` (w = women, m = men), spread at random (seeded) so repeats sit far apart.
+ * People created in Mitarbeiter anlegen keep their own (uploaded or none).
+ */
+const FACES = import.meta.glob("../assets/images/faces/*.jpg", { eager: true, import: "default" }) as Record<string, string>;
+const FEMALE = new Set("Edith Ines Birgit Gabriele Lena Hanna Hana Lara Christine Christina Ramona Renate Carina Sarah Lisbeth Bettina Katharina Pia Marianne Olivia Elisabeth Theresa Therese Lucia Natalie Martina Elfriede Nelly Larissa Alexandra Julia Maria Silvia Gertrud Janine Sandra Margret Lucy Anna Sonja Jasmin Eva Petra Monika Andrea Sabine Claudia Karin Nicole Barbara Susanne Ingrid Helga Laura Lisa Sophie Emma Johanna Verena Daniela Stefanie Melanie Tanja Doris Brigitte".split(" "));
+(function assignFaces() {
+  const random = seeded(8086);
+  const shuffle = (list: string[]) => list.map((x) => [random(), x] as const).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
+  const pools = { w: shuffle(Object.keys(FACES).filter((k) => /\/w\d+\.jpg$/.test(k)).map((k) => FACES[k])), m: shuffle(Object.keys(FACES).filter((k) => /\/m\d+\.jpg$/.test(k)).map((k) => FACES[k])) };
+  const next = { w: 0, m: 0 };
+  for (const m of TEAM) {
+    if (m.photo) continue;
+    const kind = FEMALE.has(m.name.split(" ")[0]) ? "w" : "m";
+    const pool = pools[kind];
+    if (!pool.length) continue;
+    m.photo = pool[next[kind]++ % pool.length];
+  }
+})();
+
+/** A photo for anyone, also people outside the team (Organigramm Extern): their own, else a face picked by name. */
+export function photoOf(name: string): string {
+  const own = TEAM.find((m) => m.name === name)?.photo;
+  if (own) return own;
+  const kind = name.split(" ").some((part) => FEMALE.has(part)) ? "w" : "m";
+  const pool = Object.keys(FACES).filter((k) => new RegExp(`/${kind}\\d+\\.jpg$`).test(k)).sort().map((k) => FACES[k]);
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return pool.length ? pool[hash % pool.length] : "";
+}
+
 /** Employees only (no Bewerber / Bewerber Potential): what the HRM figures count. */
 export const isEmployee = (m: TeamMember) => !m.typ || m.typ === "Mitarbeiter";
 

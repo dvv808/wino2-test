@@ -172,3 +172,58 @@ export function seedWeek(today: string) {
   };
   return { entries, allDay, worked, times, holidays: new Set([di]) };
 }
+
+// ---------------------------------------------------------------- someone else's calendar (Mitarbeiter tab → Planner)
+
+/** Whose calendar the Kalender shows: Lucy's own by default, or a Mitarbeiter's (read only, own seeded week). */
+export type KalenderOwner = { id: string; name: string; photo?: string };
+
+/** Small seeded random, so every person keeps the same week. */
+function rand(seed: string) {
+  let s = 0;
+  for (const ch of seed) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const TERMINE = [
+  { title: "Kundentermin Beratung", ort: "Büro Schladming" },
+  { title: "Innendienst Weekly Meeting", teams: true },
+  { title: "Rückruf Schadensmeldung" },
+  { title: "Vertragsprüfung KFZ" },
+  { title: "Jahresgespräch Vorbereitung" },
+  { title: "Beratung Haushaltsversicherung", ort: "Kunde vor Ort" },
+  { title: "Team-Abstimmung", teams: true },
+  { title: "Angebot erstellen" },
+] as const;
+
+/**
+ * A Mitarbeiter's week around `today`: 4–7 Termine on Mo, Mi–Fr, worked time on the past days, the Nationalfeiertag
+ * (Di) and now and then an Urlaub day or a day in the Kapfenberg office. Seeded by the person's id.
+ */
+export function seedPersonWeek(today: string, owner: KalenderOwner) {
+  const base = seedWeek(today);
+  const r = rand(owner.id);
+  const [mo, di, mi, doo, fr] = weekDays(today);
+  const workdays = [mo, mi, doo, fr];
+  const entries: CalendarEntry[] = [];
+  const allDay: AllDayItem[] = [{ id: `${owner.id}-ft`, calendar: owner.id, day: di, title: "Nationalfeiertag" }];
+  const urlaub = r() < 0.3 ? workdays[Math.floor(r() * workdays.length)] : "";
+  if (urlaub) allDay.push({ id: `${owner.id}-u`, calendar: owner.id, day: urlaub, title: "Urlaub" });
+  const office = r() < 0.35 ? workdays.find((d) => d !== urlaub && r() < 0.5) : undefined;
+  if (office) allDay.push({ id: `${owner.id}-o`, calendar: owner.id, day: office, title: "Büro Kapfenberg", office: true });
+  const count = 4 + Math.floor(r() * 4);
+  for (let i = 0; i < count; i += 1) {
+    const day = workdays[Math.floor(r() * workdays.length)];
+    if (day === urlaub) continue;
+    const start = (8 + Math.floor(r() * 8)) * 60 + (r() < 0.5 ? 0 : 30);
+    const t = TERMINE[Math.floor(r() * TERMINE.length)];
+    entries.push({ id: `${owner.id}-t${i}`, calendar: owner.id, day, start, end: Math.min(start + (r() < 0.5 ? 60 : 90), 18 * 60), kind: "termin", ...t });
+  }
+  const worked: WorkedBlock[] = workdays
+    .filter((d) => d < today && d !== urlaub)
+    .map((d) => ({ calendar: owner.id, day: d, start: 8 * 60 - (r() < 0.5 ? 30 : 0), end: (d === fr ? 12 : 16) * 60 + 30 }));
+  return { ...base, entries, allDay, worked };
+}

@@ -20,6 +20,8 @@ import {
 import { ROLE_USER } from "../mocks/honorar/seed";
 import { Icon, useClickOutside } from "../ui";
 import { useWorkflow } from "../workflow";
+import { demoKundenFiles } from "./kundenData";
+import type { PartnerId } from "../person/partners";
 
 /** The signed-in Honorarverwalter: "Meine Workflows" are the ones she started, "Mit mir" the ones waiting on her. */
 const ME = ROLE_USER.backoffice;
@@ -144,7 +146,59 @@ const PHOTOS: Record<string, string> = { [ME]: a.empLucy, [ROLE_USER.advisor]: a
  * Planner › Workflows & To-Dos (Figma "Workflows"): every workflow as a row; To-Dos and linked workflows fold out under it.
  * Covers every invoice workflow of Einzelfaktura plus the Maklervereinbarung and Stammdaten requests.
  */
-export function HomeWorkflows() {
+/** Made-up workflows of a colleague (Mitarbeiter tab → Planner), seeded by name, on the demo customers' files. */
+const SEED_FLOWS = [
+  { title: "Stammdaten aktualisieren", category: { label: "Stammdaten", icon: a.stammdaten }, step: "Prüfung offen", todo: "Ausweiskopie anfordern" },
+  { title: "Maklervereinbarung erstellen", category: { label: "Maklervereinbarung", icon: a.iconBrokerContract }, step: "Signaturen offen", todo: "Unterschrift einholen" },
+  { title: "Schadenmeldung bearbeiten", category: { label: "Schaden", icon: a.iconDamage }, step: "Unterlagen offen", todo: "Fotos vom Schaden anfordern" },
+  { title: "Angebot KFZ-Versicherung", category: { label: "Angebot", icon: a.docList }, step: "Angebot senden", todo: "Vergleich erstellen" },
+  { title: "Jahresberatung vorbereiten", category: { label: "Beratung", icon: a.moduleWorkflow }, step: "Termin offen", todo: "Polizzen prüfen" },
+  { title: "Kündigung Haushaltsversicherung", category: { label: "Vertrag", icon: a.docList }, step: "Bestätigung offen", todo: "Kündigungsfrist prüfen" },
+] as const;
+
+function seededFlows(name: string, photo: string | undefined, openPartner: (id: PartnerId) => void, today: string): Flow[] {
+  let s = 0;
+  for (const ch of name) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const files = demoKundenFiles().map((x) => x.file);
+  const count = 3 + Math.floor(r() * 4);
+  const owner = { name, photo };
+  // Each kind at most once per person.
+  const kinds = SEED_FLOWS.map((kind) => [r(), kind] as const).sort((x, y) => x[0] - y[0]).map(([, kind]) => kind);
+  return Array.from({ length: count }, (_, i) => {
+    const kind = kinds[i];
+    const file = files[Math.floor(r() * files.length)];
+    const roll = r();
+    const status: RequestStatus = roll < 0.6 ? "offen" : roll < 0.85 ? "abgeschlossen" : "abgelehnt";
+    const due = new Date(today);
+    due.setDate(due.getDate() + Math.floor(r() * 30) - 8);
+    const dueIso = due.toISOString().slice(0, 10);
+    const open = () => openPartner(file.id);
+    return {
+      id: `seed-${name}-${i}`,
+      title: kind.title,
+      due: dueIso,
+      overdue: status === "offen" && dueIso < today,
+      category: kind.category,
+      step: status === "abgeschlossen" ? "Fertig" : status === "abgelehnt" ? "Zurückgesetzt" : kind.step,
+      partner: { name: file.name, company: file.fileKind === "company" },
+      tag: `WF: ${kind.title}`,
+      owner,
+      ownerRole: "Mitarbeiter",
+      status,
+      mine: true,
+      withMe: false,
+      linked:
+        status === "offen"
+          ? [{ id: `seed-${name}-${i}-todo`, kind: "To-Do" as const, title: kind.todo, state: "offen" as const, owner, open }]
+          : [],
+      open,
+    };
+  });
+}
+
+/** `person`: the Mitarbeiter tab → Planner shows that colleague's workflows (scope "person"), not mine. */
+export function HomeWorkflows({ person, photo }: { person?: string; photo?: string } = {}) {
   const { state } = useHonorar();
   const {
     openRechnungWorkflow,
@@ -155,10 +209,11 @@ export function HomeWorkflows() {
     requestNote,
     decisionNote,
     comments,
+    openPartner,
   } = useWorkflow();
   const [side, setSide] = useState<SideFilter>("Workflows");
   // Whose workflows the page shows: mine (default), a Firmenkanal's, or a colleague's (dropdown on the side card).
-  const [scope, setScope] = useState<Scope>({ kind: "me" });
+  const [scope, setScope] = useState<Scope>(person ? { kind: "person", name: person } : { kind: "me" });
   const [scopeOpen, setScopeOpen] = useState(false);
   const scopeRef = useClickOutside(scopeOpen, () => setScopeOpen(false));
   const [scopeQuery, setScopeQuery] = useState("");
@@ -235,8 +290,10 @@ export function HomeWorkflows() {
         open: () => openFreigabe(waiting.id),
       });
     }
+    // A colleague's tab: their own (seeded) workflows next to the ones they hold above.
+    if (person) list.push(...seededFlows(person, photo, openPartner, new Date().toISOString().slice(0, 10)));
     return list;
-  }, [state, approvalOf, docSigner, requestedAt, requestNote, decisionNote, comments, openRechnungWorkflow, openFreigabe]);
+  }, [state, approvalOf, docSigner, requestedAt, requestNote, decisionNote, comments, openRechnungWorkflow, openFreigabe, person, photo, openPartner]);
 
   const textOf = (flow: Flow): Record<Column, string> => ({
     Titel: `${flow.title} ${flow.linked.map((entry) => entry.title).join(" ")}`,
@@ -480,8 +537,8 @@ export function HomeWorkflows() {
           onClick={() => setScopeOpen((current) => !current)}
         >
           <ScopeAvatar
-            name={selectedItem?.name ?? ME}
-            photo={selectedItem?.photo}
+            name={selectedItem?.name ?? (scope.kind === "person" ? scope.name : ME)}
+            photo={selectedItem?.photo ?? (scope.kind === "person" && scope.name === person ? photo : undefined)}
             icon={selectedItem?.icon}
             size={40}
           />

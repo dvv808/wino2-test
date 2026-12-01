@@ -7,6 +7,8 @@ import { useWorkflow } from "../workflow";
 import { HomeWorkflows } from "./HomeWorkflows";
 import { KundenList } from "./KundenList";
 import { GlobalSearch } from "../search/GlobalSearch";
+import { ChatView } from "../chat/ChatView";
+import { ME } from "../chat/chatStore";
 
 type Area = "Planner" | "Kommunikation" | "Bestand" | "Wissen";
 const AREAS: Area[] = ["Planner", "Kommunikation", "Bestand", "Wissen"];
@@ -48,6 +50,7 @@ export function HomeView() {
   const kunden = area === "Bestand" && page === "Kunden";
   const workflows = area === "Planner" && page === "Workflows & To-Dos";
   const kalender = area === "Planner" && page === "Kalender";
+  const chat = area === "Kommunikation" && page === "Chat";
 
   function openArea(next: Area) {
     setHomeNav({ area: next, page: next === "Planner" ? "Workflows & To-Dos" : next === "Bestand" ? "Kunden" : PAGES[next][0].label });
@@ -118,6 +121,8 @@ export function HomeView() {
           </div>
         ) : kalender ? (
           <KalenderPage />
+        ) : chat ? (
+          <ChatView viewer={ME} />
         ) : workflows ? (
           <div className="content-shell hw-page">
             <HomeWorkflows />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as a from "../../assets/index";
 import { Icon, ShelveToggleIcon } from "../../ui";
 import {
@@ -16,6 +16,8 @@ import {
   parseIso,
   placeInLanes,
   seedWeek,
+  seedPersonWeek,
+  type KalenderOwner,
   topOf,
   weekDays,
   type CalendarEntry,
@@ -40,6 +42,17 @@ const PHOTO: Record<string, string> = {
   lucymaria: a.empJasmin,
   andrea: a.empChristine,
 };
+
+/**
+ * Whose calendar is shown. Default: Lucy (the prototype user, with her calendars and shared ones). In the
+ * Mitarbeiter tab → Planner it is that person's own calendar: read only, their seeded week, no Homeoffice / Arbeitszeit.
+ */
+const OwnerCtx = createContext<KalenderOwner | null>(null);
+const useOwner = () => useContext(OwnerCtx);
+const OWN = "lucy";
+const ownId = (owner: KalenderOwner | null) => owner?.id ?? OWN;
+const calendarsOf = (owner: KalenderOwner | null) => (owner ? [{ id: owner.id, name: owner.name, owner: "ich" as const }] : KALENDER);
+const weekSeed = (today: string, owner: KalenderOwner | null) => (owner ? seedPersonWeek(today, owner) : seedWeek(today));
 
 const SETTINGS_KEY = "wino.kalender.24h";
 
@@ -92,16 +105,17 @@ export function SideNav({
   const [mineOpen, setMineOpen] = useState(true);
   const [sharedOpen, setSharedOpen] = useState(true);
   const [legend, setLegend] = useState(false);
-  const mine = KALENDER.filter((k) => k.owner === "ich");
-  const shared = KALENDER.filter((k) => k.owner === "geteilt");
+  const owner = useOwner();
+  const mine = calendarsOf(owner).filter((k) => k.owner === "ich");
+  const shared = calendarsOf(owner).filter((k) => k.owner === "geteilt");
   const aktivitaeten = counts(antraege, today).aktivitaeten;
   return (
     <aside className="kal-side">
       <header className="kal-side-head">
-        <img src={a.empLucy} alt="" className="kal-side-avatar" />
+        <img src={owner ? owner.photo || a.clientBlank : a.empLucy} alt="" className="kal-side-avatar" />
         <span>
-          <strong>Mein Kalender ({mine.length})</strong>
-          <small>Lucy Dallon (Ich)</small>
+          <strong>{owner ? `Kalender (${mine.length})` : `Mein Kalender (${mine.length})`}</strong>
+          <small>{owner ? owner.name : "Lucy Dallon (Ich)"}</small>
         </span>
         <Icon src={a.chevronDown} size={12} />
       </header>
@@ -129,6 +143,7 @@ export function SideNav({
         </div>
       ) : (
       <div className="kal-side-body">
+        {owner ? null : (
         <button type="button" className="kal-activities" onClick={() => setPanel("aktivitaeten")}>
           <span className="kal-activities-ico">
             <Icon src={a.calBell} size={20} />
@@ -136,11 +151,12 @@ export function SideNav({
           {aktivitaeten > 0 ? <span className="kal-akt-badge">{aktivitaeten}</span> : null}
           Kalender Aktivitäten
         </button>
+        )}
 
         <MiniMonth day={day} today={today} onPick={onPick} />
 
         <button type="button" className="kal-group-head" aria-expanded={mineOpen} onClick={() => setMineOpen(!mineOpen)}>
-          Mein Kalender ({mine.length})
+          {owner ? "Kalender" : "Mein Kalender"} ({mine.length})
           <Icon src={a.chevronDown} size={18} className={mineOpen ? undefined : "kal-closed"} />
         </button>
         {mineOpen ? (
@@ -148,17 +164,19 @@ export function SideNav({
             {mine.map((k) => (
               <div key={k.id} className={`kal-cal${k.parent ? " child" : " root"}`}>
                 <Tick on={visible.has(k.id)} onChange={() => toggle(k.id)} label={k.name} />
-                {k.parent ? <span className="kal-dot icloud" /> : <img src={PHOTO[k.id]} alt="" className="kal-cal-photo" />}
+                {k.parent ? <span className="kal-dot icloud" /> : <img src={owner ? owner.photo || a.clientBlank : PHOTO[k.id]} alt="" className="kal-cal-photo" />}
                 <span>{k.name}</span>
               </div>
             ))}
           </div>
         ) : null}
 
+        {shared.length ? (
         <button type="button" className="kal-group-head" aria-expanded={sharedOpen} onClick={() => setSharedOpen(!sharedOpen)}>
           Geteilte Kalender ({shared.length})
           <Icon src={a.chevronDown} size={18} className={sharedOpen ? undefined : "kal-closed"} />
         </button>
+        ) : null}
         {sharedOpen ? (
           <div className="kal-cals">
             {shared.map((k) => (
@@ -244,7 +262,7 @@ function EntryCard({
 }) {
   const height = Math.max(18, topOf(entry.end, from) - topOf(entry.start, from));
   const compact = height < 40;
-  const shared = KALENDER.find((k) => k.id === entry.calendar)?.owner === "geteilt";
+  const shared = calendarsOf(useOwner()).find((k) => k.id === entry.calendar)?.owner === "geteilt";
   const tooltip = [`${hhmm(entry.start)}–${hhmm(entry.end)} ${entry.title}`, entry.ort, entry.teams ? "MS Teams" : ""].filter(Boolean).join(" · ");
   return (
     <button
@@ -351,8 +369,10 @@ function WeekGrid({
   onOpenArbeitszeit: (day: string) => void;
 }) {
   const days = weekDays(day);
-  const seed = useMemo(() => seedWeek(today), [today]);
-  const showHomeoffice = visible.has("lucy");
+  const owner = useOwner();
+  const me = ownId(owner);
+  const seed = useMemo(() => weekSeed(today, owner), [today, owner]);
+  const showHomeoffice = visible.has(me);
   const { from, to } = full24 ? FULL_RANGE : DEFAULT_RANGE;
   const hours = Array.from({ length: (to - from) / 60 }, (_, i) => from + i * 60);
   const height = ((to - from) / 60) * HOUR_PX;
@@ -376,8 +396,8 @@ function WeekGrid({
 
   const entries = seed.entries.filter((e) => visible.has(e.calendar));
   const allDay = seed.allDay.filter((e) => visible.has(e.calendar));
-  const showOwn = visible.has("lucy");
-  const worked = seed.worked.filter((w) => visible.has(w.calendar) && !(w.calendar === "lucy" && arbeitszeiten[w.day]));
+  const showOwn = visible.has(me);
+  const worked = seed.worked.filter((w) => visible.has(w.calendar) && !(w.calendar === me && arbeitszeiten[w.day]));
   const workedOf = (d: string) => [
     ...worked.filter((w) => w.day === d),
     ...(showOwn
@@ -685,18 +705,26 @@ function Placeholder({ view, onBack }: { view: View; onBack: () => void }) {
   );
 }
 
-export function KalenderPage() {
+export function KalenderPage({ owner = null }: { owner?: KalenderOwner | null } = {}) {
+  return (
+    <OwnerCtx.Provider value={owner}>
+      <KalenderBody key={owner?.id ?? OWN} owner={owner} />
+    </OwnerCtx.Provider>
+  );
+}
+
+function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
   const today = iso(new Date());
   // Opened from Mein Bereich → Anträge: that request's day, with its popover open.
   const [focused] = useState(() => {
-    const id = takeFocus();
+    const id = owner ? null : takeFocus();
     return id ? loadAntraege().find((x) => x.id === id) ?? null : null;
   });
   const [day, setDay] = useState(focused?.day ?? readDayParam() ?? today);
   // The shown day is part of the link (?tag=YYYY-MM-DD), so it can be shared.
   useEffect(() => writeDayParam(day), [day]);
   const [view, setView] = useState<View>("Woche");
-  const [visible, setVisible] = useState<Set<string>>(() => new Set(["lucy", "icloud"]));
+  const [visible, setVisible] = useState<Set<string>>(() => new Set(owner ? [owner.id] : ["lucy", "icloud"]));
   const [full24, setFull24] = useState(readFull24);
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -724,15 +752,16 @@ export function KalenderPage() {
     setSideDrop(false);
   }, [narrow]);
   const shelved = shelf ?? narrow;
-  const [antraege, setAntraegeState] = useState<HomeofficeAntrag[]>(loadAntraege);
+  // Someone else's calendar: no Homeoffice requests or erfasste Arbeitszeit of Lucy's.
+  const [antraege, setAntraegeState] = useState<HomeofficeAntrag[]>(() => (owner ? [] : loadAntraege()));
   /** The day the Homeoffice modal is open on, or null. */
   const [hoModal, setHoModal] = useState<string | null>(null);
   /** The modal was opened by Bearbeiten: stay on that day. */
   const [hoExact, setHoExact] = useState(false);
   /** Arbeitszeit overlay: the day it opens on (its week), or null. Saved days draw the green strokes. */
   const [azModal, setAzModal] = useState<string | null>(null);
-  const [arbeitszeiten, setArbeitszeitenState] = useState<Arbeitszeiten>(loadArbeitszeiten);
-  useEffect(() => onArbeitszeitenChange(setArbeitszeitenState), []);
+  const [arbeitszeiten, setArbeitszeitenState] = useState<Arbeitszeiten>(() => (owner ? {} : loadArbeitszeiten()));
+  useEffect(() => (owner ? undefined : onArbeitszeitenChange(setArbeitszeitenState)), [owner]);
   const [hoOpen, setHoOpen] = useState<string | null>(focused && focused.status !== "zurueckgesetzt" ? focused.id : null);
   // A reset request has no bar in the calendar: show its notice in Beantragungen instead.
   const [panel, setPanel] = useState<SidePanel>(focused?.status === "zurueckgesetzt" ? "beantragungen" : "kalender");
@@ -745,7 +774,7 @@ export function KalenderPage() {
   // A jump from the widget while the Kalender is already open.
   useEffect(
     () =>
-      onFocus(() => {
+      owner ? undefined : onFocus(() => {
         const id = takeFocus();
         const x = id ? loadAntraege().find((y) => y.id === id) : undefined;
         if (!x) return;
@@ -758,7 +787,7 @@ export function KalenderPage() {
     [],
   );
   // Decisions made in Bestand → Freigaben reach the calendar right away.
-  useEffect(() => onAntraegeChange(setAntraegeState), []);
+  useEffect(() => (owner ? undefined : onAntraegeChange(setAntraegeState)), [owner]);
   const holidays = useMemo(() => seedWeek(today).holidays, [today]);
   const showAntrag = (x: HomeofficeAntrag) => {
     setDay(x.day);
@@ -863,6 +892,7 @@ export function KalenderPage() {
               </button>
             ))}
           </div>
+          {owner ? null : (
           <div className="kal-actions">
             <ZeiterfassungMenu onHomeoffice={() => setHoModal(day < today ? today : day)} onArbeitszeit={() => setAzModal(day)} />
             <button type="button" className="kal-action" title="Neuer Termin (folgt)">
@@ -875,6 +905,7 @@ export function KalenderPage() {
               <Icon src={a.chevronDown} size={10} />
             </button>
           </div>
+          )}
           <i className="kal-divider" />
           <button type="button" className="kal-round" aria-label="Suche">
             <Icon src={a.searchDark} size={20} />
@@ -895,12 +926,16 @@ export function KalenderPage() {
                 >
                   <Icon src={a.settings} size={20} /> Einstellungen
                 </button>
-                <button type="button" role="menuitem" onClick={() => setMenu(false)}>
-                  <img src={a.calSharing} alt="" width={20} height={20} /> Meinen Kalender teilen
-                </button>
-                <button type="button" role="menuitem" onClick={() => setMenu(false)}>
-                  <img src={a.calShared} alt="" width={20} height={20} /> Mit mir geteilte Kalender
-                </button>
+                {owner ? null : (
+                  <>
+                    <button type="button" role="menuitem" onClick={() => setMenu(false)}>
+                      <img src={a.calSharing} alt="" width={20} height={20} /> Meinen Kalender teilen
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => setMenu(false)}>
+                      <img src={a.calShared} alt="" width={20} height={20} /> Mit mir geteilte Kalender
+                    </button>
+                  </>
+                )}
               </div>
             ) : null}
           </div>
