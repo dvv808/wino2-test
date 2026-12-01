@@ -163,6 +163,37 @@ const S: OrgStore = ((globalThis as { __winoOrganigramm?: OrgStore }).__winoOrga
 });
 const notify = () => S.listeners.forEach((listener) => listener());
 
+/**
+ * Demo of a planned move (Wino - Concepts 21848:50853): a member of Fachabteilung Betriebliche Vorsorge moves to the
+ * Kundenberater on 01.05.2027. Today's membership stays; the Organigramm shows them as a dashed card in Kundenberater.
+ */
+(function seedPlannedMove() {
+  if (S.zuordnungen && Object.values(S.zuordnungen).some((list) => list.some((z) => z.id === "z-plan-demo"))) return;
+  const from = S.groups.find((g) => g.name === "Fachabteilung Betriebliche Vorsorge");
+  const to = S.groups.find((g) => g.name === "Kundenberater");
+  const who = from?.people.find((p) => p.member && !p.fns.length) ?? from?.people.find((p) => p.member);
+  if (!from || !to || !who) return;
+  S.zuordnungen = {
+    ...(S.zuordnungen ?? {}),
+    [who.name]: [
+      { id: `z-${from.id}`, gruppe: from.id, member: true, fns: who.fns, von: "01.05.2012", bis: "30.04.2027" },
+      { id: "z-plan-demo", gruppe: to.id, member: true, fns: [], von: "01.05.2027", bis: "" },
+    ],
+  };
+})();
+
+/** Everyone with a planned (not yet started) Zuordnung in this group: shown dashed, "ab …, derzeit: …". */
+export function plannedIn(groupId: string): { name: string; z: Zuordnung; current: string }[] {
+  const out: { name: string; z: Zuordnung; current: string }[] = [];
+  for (const [name, list] of Object.entries(S.zuordnungen ?? {})) {
+    const z = list.find((x) => x.gruppe === groupId && zStatus(x) === "geplant");
+    if (!z) continue;
+    const now = list.find((x) => x.member && zStatus(x) === "aktiv");
+    out.push({ name, z, current: S.groups.find((g) => g.id === now?.gruppe)?.name ?? "" });
+  }
+  return out;
+}
+
 function set(next: OrgGroup[]) {
   S.groups = next;
   notify();

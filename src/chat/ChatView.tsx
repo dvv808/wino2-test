@@ -22,6 +22,7 @@ import {
   sendMessage,
   singleWith,
   startChat,
+  startIncoming,
   statusOf,
   titleOf,
   toggleFavorite,
@@ -54,6 +55,9 @@ export function ChatView({ viewer }: { viewer: string }) {
 
   const current = selected.conv ? convs.find((c) => c.id === selected.conv) : undefined;
   const draftWith = !current && selected.contact ? selected.contact : undefined;
+
+  // Colleagues keep writing in while the chat is open (simulated, Figma "New Message").
+  useEffect(() => startIncoming(viewer), [viewer]);
 
   // Opening a chat marks its messages as read (also new ones arriving while it is open).
   useEffect(() => {

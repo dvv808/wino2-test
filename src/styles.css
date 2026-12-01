@@ -29994,7 +29994,8 @@ button.og-card:focus-visible { outline: none; }
 .ch-msg.mine .ch-bubble { padding: 14px 20px 14px; background: linear-gradient(247.06deg, #fff 32.3%, #baccd5 87.4%); }
 .ch-bubble strong { display: block; font-size: 13px; font-weight: 500; letter-spacing: .13px; color: #313537; }
 .ch-bubble p { margin: 0; font-size: 13px; line-height: 23px; letter-spacing: .13px; color: #313537; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ch-tail { position: absolute; top: 0; right: -27px; width: 28px; height: 26px; pointer-events: none; }
+/* Figma: the tail overlaps the bubble's top corner by 15px (bubble edge at 1365, tail 1350–1377). */
+.ch-tail { position: absolute; top: 0; right: -12px; width: 28px; height: 26px; pointer-events: none; }
 .ch-msg.mine .ch-tail { right: auto; left: -12px; }
 .ch-stamp { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-style: italic; letter-spacing: .11px; color: #444f56; }
 .ch-stamp img { width: 16px; height: 16px; object-fit: contain; }
@@ -30197,3 +30198,12 @@ label.ch-attach-item input[type="file"] { display: none; }
 .ch-image-view figure img { max-width: min(80vw, 900px); max-height: 75vh; border-radius: 4px; }
 .ch-image-view figure .ch-wiz-close { position: absolute; top: -10px; right: -10px; }
 .ch-image-view figcaption { font-size: 13px; color: #313537; }
+/* Organigramm: planned move (Figma 21848:50853) */
+.og-card-dashed { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.og-card-wrap.planned .og-card-bg { opacity: .55; }
+.og-card-since.planned { color: #348d2c; white-space: normal; text-align: center; line-height: 14px; }
+/* Mitarbeiter tab: the Module label is a button (opens the picked module) */
+button.module-select-label { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; letter-spacing: .13px; color: var(--wino-black-dark); cursor: pointer; }
+.module-select.active { background: var(--wino-white); }
+/* Long side-nav entries (Wino 1 Beschäftigungsdaten) stay on one line */
+.pp-tree-item.long .pp-tree-name { font-size: 12px; white-space: nowrap; }

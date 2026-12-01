@@ -9,7 +9,7 @@ import { setKept } from "../lib/keptState";
 import { FIRMA, TEAM, isEmployee, member, photoOf, slugOf } from "./hrmTeam";
 import { anstellungOf, setNextView } from "./MitarbeiterProfil";
 import { beschaeftigungOf } from "./beschaeftigung";
-import { DIENSTE, FNS, LEVEL_LABEL, ROLE_LABEL, dienstOf, isLead, memberOf, leadsOf, missingFns, org, useOrganigramm, zStatus, zuordnungenOf, type Dienst, type OrgFn, type OrgGroup, type OrgLevel, type OrgPerson } from "./organigramm";
+import { DIENSTE, FNS, LEVEL_LABEL, ROLE_LABEL, dienstOf, isLead, memberOf, leadsOf, missingFns, org, plannedIn, useOrganigramm, zStatus, zuordnungenOf, type Dienst, type OrgFn, type OrgGroup, type OrgLevel, type OrgPerson } from "./organigramm";
 
 /**
  * HRM → Settings (Wino - Concepts 21833:22890): side nav Organigramm (Mitarbeiter → Geschäftsführung / Abteilungen,
@@ -466,6 +466,8 @@ function GroupPanels({ group, only, query, adding, onAdding }: { group: OrgGroup
     .filter(visible);
   const missing = only ? [] : missingFns(group);
   const members = group.people.filter((p) => !isLead(p) && visible(p));
+  // Planned moves into this group (Figma 21848:50853): dashed cards after the members.
+  const planned = only ? [] : plannedIn(group.id).filter((x) => !group.people.some((p) => p.name === x.name));
   return (
     <div className="og-panels">
       {leads.length || missing.length ? (
@@ -483,13 +485,16 @@ function GroupPanels({ group, only, query, adding, onAdding }: { group: OrgGroup
           </div>
         </div>
       ) : null}
-      {members.length ? (
+      {members.length || planned.length ? (
         <div className="og-panel wide">
           <div className="og-panel-inner">
             <h3 className="og-panel-title">Mitglieder</h3>
             <div className="og-cards">
               {members.map((p) => (
                 <PersonCard key={p.name} group={group} person={p} query={query} />
+              ))}
+              {planned.map((x) => (
+                <PersonCard key={`plan-${x.name}`} group={group} person={{ name: x.name, fns: x.z.fns, member: x.z.member }} query={query} planned={{ von: x.z.von, current: x.current }} />
               ))}
             </div>
           </div>
@@ -507,7 +512,22 @@ const fnLabel = (fn: OrgFn, female: boolean) => (!female ? ROLE_LABEL[fn] : fn =
  * Person card (Figma 21848:50887): notched card, the photo blurred and bigger behind the avatar, photo in the ring with
  * the online dot, job pill, name, "seit", Mitglied / Kein Mitglied chip and the Funktionen. Click opens the person modal.
  */
-function PersonCard({ group, person, query, menu, picker }: { group: OrgGroup; person: OrgPerson; query: string; menu?: ContextItem[]; picker?: React.ReactNode }) {
+function PersonCard({
+  group,
+  person,
+  query,
+  menu,
+  picker,
+  planned,
+}: {
+  group: OrgGroup;
+  person: OrgPerson;
+  query: string;
+  menu?: ContextItem[];
+  picker?: React.ReactNode;
+  /** A planned move into this group: dashed card, green "ab …, derzeit: …". */
+  planned?: { von: string; current: string };
+}) {
   const [modal, setModal] = useState(false);
   const m = member(person.name);
   const role = person.extern ? person.info ?? "Extern" : m?.role ?? "";
@@ -517,11 +537,11 @@ function PersonCard({ group, person, query, menu, picker }: { group: OrgGroup; p
   const photo = photoOf(person.name);
   const online = Boolean(m && isEmployee(m) && !person.extern);
   return (
-    <div className="og-card-wrap">
+    <div className={planned ? "og-card-wrap planned" : "og-card-wrap"}>
       {modal ? <PersonModal person={person} role={role} onClose={() => setModal(false)} /> : null}
       <button type="button" className="og-card" onClick={() => setModal(true)} aria-label={`${person.name} ansehen`}>
         <span className="og-card-bg" aria-hidden />
-        <CardStroke />
+        {planned ? <PlannedOutline /> : <CardStroke />}
         {photo ? <span className="og-halo" style={{ backgroundImage: `url(${photo})` }} aria-hidden /> : null}
         <span className="og-card-photo">
           <img className="og-card-ring" src={a.ogAvatarRing} alt="" />
@@ -539,7 +559,12 @@ function PersonCard({ group, person, query, menu, picker }: { group: OrgGroup; p
           <strong className="og-card-name">
             <Hl text={person.name} query={query} />
           </strong>
-          {z?.von || z?.bis ? (
+          {planned ? (
+            <small className="og-card-since planned">
+              ab {planned.von}
+              {planned.current ? `, derzeit: ${planned.current}` : ""}
+            </small>
+          ) : z?.von || z?.bis ? (
             <small className="og-card-since">
               {z?.von ? `seit ${z.von}` : ""}
               {z?.bis ? ` · bis ${z.bis}` : ""}
@@ -752,6 +777,15 @@ function CardStroke() {
           style={{ "--o": `${-(RUN_LAYERS[0] - len) / 2}` } as React.CSSProperties}
         />
       ))}
+    </svg>
+  );
+}
+
+/** Dashed outline of a planned card (Figma 21848:50853). */
+function PlannedOutline() {
+  return (
+    <svg className="og-card-dashed" viewBox="0 0 314 207.5" preserveAspectRatio="none" aria-hidden>
+      <path d={CARD_PATH} fill="none" stroke="#444F56" strokeWidth="1" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

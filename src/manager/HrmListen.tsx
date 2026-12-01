@@ -201,7 +201,7 @@ const TABS = [
   { id: "gespraeche", label: "Mitarbeitergespräche", icon: a.comment },
 ];
 
-export function HrmListen({ tab, onTab: setTab }: { tab: string; onTab: (tab: string) => void }) {
+export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: string; onTab: (tab: string) => void; hideTabs?: boolean }) {
   const [homeoffice, setHomeoffice] = useState(loadAntraege);
   useEffect(() => onAntraegeChange(setHomeoffice), []);
   /** Decisions on the demo rows stay on this screen. */
@@ -392,6 +392,7 @@ export function HrmListen({ tab, onTab: setTab }: { tab: string; onTab: (tab: st
             document.body,
           )
         : null}
+      {hideTabs ? null : (
       <div className="freigaben-tabs">
         {TABS.map((t) => (
           <button type="button" key={t.id} className={t.id === tab ? "fg-tab active" : "fg-tab"} onClick={() => setTab(t.id)}>
@@ -400,6 +401,7 @@ export function HrmListen({ tab, onTab: setTab }: { tab: string; onTab: (tab: st
           </button>
         ))}
       </div>
+      )}
 
       {tab === "dashboard" ? (
         <HrmDashboard

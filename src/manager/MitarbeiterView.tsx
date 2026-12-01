@@ -5,7 +5,7 @@ import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab, Wor
 import { GlobalSearch } from "../search/GlobalSearch";
 import { useWorkflow } from "../workflow";
 import { useMemo, useState } from "react";
-import { Icon } from "../ui";
+import { Icon, useClickOutside } from "../ui";
 import { HrmDashboard } from "./HrmDashboard";
 import { HrmListen } from "./HrmListen";
 import { MitarbeiterCard } from "./MitarbeiterCard";
@@ -46,13 +46,36 @@ const MIRROR: Record<"Bestand" | "Planner", { label: string; icon: string }[]> =
     { label: "Meine Dateien", icon: a.navFolder },
   ],
 };
-const PAGES = [
+/**
+ * HRM third nav of a Mitarbeiter: Dashboard, Profil, Module (dropdown of the HRM lists, narrowed to this person),
+ * then Dokumente, Notizen, Mail, Workflows, Controlling, and Verlauf at the end.
+ */
+const PAGES_BEFORE = [
   { label: "Dashboard", icon: a.dashboard },
   { label: "Profil", icon: a.moduleProfile },
-  { label: "Listen", icon: a.tickList },
-  { label: "Dokumente", icon: a.folder },
 ] as const;
-type Page = (typeof PAGES)[number]["label"];
+const PAGES_AFTER = [
+  { label: "Dokumente", icon: a.navFolder },
+  { label: "Notizen", icon: a.navNotes },
+  { label: "Mail", icon: a.navMail },
+  { label: "Workflows", icon: a.moduleWorkflow },
+  { label: "Controlling", icon: a.dashboard },
+] as const;
+type Page = (typeof PAGES_BEFORE)[number]["label"] | (typeof PAGES_AFTER)[number]["label"] | "Module" | "Verlauf";
+export const MA_MODULES = [
+  "Arbeitszeit & Kalender",
+  "Zeitübersichten",
+  "Reiselisten",
+  "AZ Aufzeichnungen / Abschlüsse",
+  "AZ Überträge",
+  "Regiestunden",
+  "Beantragungen",
+  "Weiterbildung",
+  "MA Gespräche",
+] as const;
+type MaModule = (typeof MA_MODULES)[number];
+/** The module behind an HRM Listen tab (dashboard tiles jump there; only Anträge has a list so far). */
+const TAB_MODULE: Record<string, MaModule> = { zeit: "Zeitübersichten", reisen: "Reiselisten", antraege: "Beantragungen", weiterbildungen: "Weiterbildung", gespraeche: "MA Gespräche" };
 
 /**
  * The employee tab (Figma 17315:165304), opened with the open icon in the Mitarbeiter side nav: HRM with
@@ -76,7 +99,14 @@ export function MitarbeiterView() {
     setEditing(next);
   };
   const [, setVersion] = useState(0);
-  const [tab, setTab] = useState("antraege");
+  const [maModule, setMaModule] = useState<MaModule>("Arbeitszeit & Kalender");
+  const [moduleMenu, setModuleMenu] = useState(false);
+  const moduleRef = useClickOutside<HTMLDivElement>(moduleMenu, () => setModuleMenu(false));
+  const openModule = (m: MaModule) => {
+    setMaModule(m);
+    setModuleMenu(false);
+    setPage("Module");
+  };
   const [area, setArea] = useState<Area>("HRM");
   const [mirrorPage, setMirrorPage] = useState<Record<"Bestand" | "Planner", string>>({ Bestand: "Kunden", Planner: "Kalender" });
   const [kommPage, setKommPage] = useState<"Chat" | "E-Mail" | "Telefonie">("Chat");
@@ -149,12 +179,43 @@ export function MitarbeiterView() {
           </div>
         ) : (
         <div className="module-nav">
-          {PAGES.map((item) => (
+          {PAGES_BEFORE.map((item) => (
             <button type="button" key={item.label} className={item.label === page ? "module-pill active" : "module-pill"} onClick={() => setPage(item.label)}>
               <Icon src={item.icon} size={24} />
               {item.label}
             </button>
           ))}
+          <div className="module-pick" ref={moduleRef}>
+            <div className={`module-pill module-select${moduleMenu ? " open" : ""}${page === "Module" ? " active" : ""}`}>
+              <button type="button" className="module-select-label" onClick={() => openModule(maModule)}>
+                <Icon src={a.category} size={24} />
+                Module
+              </button>
+              <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
+                {maModule}
+                <Icon src={a.chevronDown} size={16} />
+              </button>
+            </div>
+            {moduleMenu ? (
+              <div className="module-menu" role="menu">
+                {MA_MODULES.map((item) => (
+                  <button type="button" role="menuitem" key={item} className={item === maModule && page === "Module" ? "active" : ""} onClick={() => openModule(item)}>
+                    {item}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          {PAGES_AFTER.map((item) => (
+            <button type="button" key={item.label} className={item.label === page ? "module-pill active" : "module-pill"} onClick={() => setPage(item.label)}>
+              <Icon src={item.icon} size={24} />
+              {item.label}
+            </button>
+          ))}
+          <button type="button" className={page === "Verlauf" ? "module-pill ghost module-history active" : "module-pill ghost module-history"} onClick={() => setPage("Verlauf")}>
+            <Icon src={a.filterLines} size={24} />
+            Verlauf
+          </button>
         </div>
         )}
 
@@ -230,25 +291,75 @@ export function MitarbeiterView() {
               <div className="content-shell ma-dash">
                 <MitarbeiterCard key={person.name} person={person} onPage={setPage} />
                 <div className="ma-dash-main">
-                  <HrmDashboard onTab={(next) => (next === "dashboard" ? undefined : (setTab(next), setPage("Listen")))} />
+                  <HrmDashboard onTab={(next) => (next === "dashboard" ? undefined : openModule(TAB_MODULE[next] ?? "Beantragungen"))} />
                 </div>
               </div>
-            ) : page === "Listen" ? (
+            ) : page === "Module" && maModule === "Arbeitszeit & Kalender" ? (
+              <KalenderPage owner={{ id: slugOf(person.name), name: person.name, photo: person.photo }} />
+            ) : page === "Module" && maModule === "Beantragungen" ? (
               <div className="content-shell bestand-body ma-hrm">
-                <HrmListen tab={tab} onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : setTab(next))} />
+                <HrmListen tab="antraege" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />
               </div>
             ) : page === "Profil" ? (
               <MitarbeiterProfil key={`${person.name}-${level}`} person={person} level={level} onEdit={edit} />
-            ) : (
-              <div className="content-shell ma-body">
-                <p className="dms-empty">Diese Seite folgt.</p>
+            ) : page === "Mail" ? (
+              <KommunikationPage key={`${person.name}-mail`} own={{ name: person.name, mail: contactOf(person).mail, photo: person.photo }} />
+            ) : page === "Workflows" ? (
+              <div className="content-shell hw-page">
+                <HomeWorkflows person={person.name} photo={person.photo} />
               </div>
+            ) : (
+              <EmptyPage title={page === "Module" ? maModule : page} name={person.name} />
             )}
           </AbteilungScope.Provider>
         ) : (
           <p className="atab-empty center">Mitarbeiter nicht gefunden.</p>
         )}
       </div>
+    </div>
+  );
+}
+
+const TAB_MODULE_NAME = (tab: string): MaModule => TAB_MODULE[tab] ?? "Beantragungen";
+
+const EMPTY_TEXT: Record<string, string> = {
+  Zeitübersichten: "Hier erscheinen die Zeitübersichten",
+  Reiselisten: "Hier erscheinen die Reisen",
+  "AZ Aufzeichnungen / Abschlüsse": "Hier erscheinen die Arbeitszeit-Aufzeichnungen und Monatsabschlüsse",
+  "AZ Überträge": "Hier erscheinen die Überträge der Arbeitszeit",
+  Regiestunden: "Hier erscheinen die Regiestunden",
+  Weiterbildung: "Hier erscheinen die Weiterbildungen",
+  "MA Gespräche": "Hier erscheinen die Mitarbeitergespräche",
+  Dokumente: "Hier erscheinen die Dokumente",
+  Notizen: "Hier erscheinen die Notizen",
+  Controlling: "Hier erscheinen die Controlling-Kennzahlen",
+  Verlauf: "Hier erscheinen alle Änderungen",
+};
+
+/** A module / page without content yet: the standard empty state (orb + plates), per person. */
+function EmptyPage({ title, name }: { title: string; name: string }) {
+  return (
+    <div className="content-shell ma-body ma-empty-page">
+      <section className="pp-section">
+        <div className="pp-cards center">
+          <article className="pp-card empty">
+            <div className="pp-empty-art">
+              <span className="plate p3" />
+              <span className="plate p2" />
+              <span className="plate p1" />
+              <span className="orb">
+                <Icon src={a.tickList} size={40} />
+              </span>
+            </div>
+            <strong>
+              {title}: noch keine Einträge
+            </strong>
+            <p>
+              {EMPTY_TEXT[title] ?? "Hier erscheinen die Einträge"} von {name}.
+            </p>
+          </article>
+        </div>
+      </section>
     </div>
   );
 }

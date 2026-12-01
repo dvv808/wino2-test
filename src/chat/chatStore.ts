@@ -346,3 +346,40 @@ export function renameGroup(convId: string, title: string) {
   if (!name) return;
   update(convId, (c) => ({ ...c, title: name }));
 }
+
+// ---------------------------------------------------------------- incoming messages (simulation)
+
+const INCOMING = [
+  "Hast du kurz Zeit? Ich hätte eine Frage zu einem Kunden.",
+  "Kannst du mir bitte die Polizze weiterleiten?",
+  "Der Termin morgen passt, danke!",
+  "Ich habe die Unterlagen in den Ordner gelegt.",
+  "Kannst du heute noch den Rückruf übernehmen?",
+  "Danke für deine Hilfe vorhin! 🙂",
+  "Ist der Workflow schon freigegeben?",
+  "Kurze Info: Ich bin ab 14 Uhr im Außentermin.",
+  "Hast du die neuen Schadensfotos gesehen?",
+  "Könntest du dir das Angebot noch einmal ansehen?",
+];
+
+/**
+ * Figma "Ordering" / "New Message": while a chat is open, colleagues keep writing in. Every 25–50 s an available
+ * colleague of the viewer sends a message (in their chat, or a new one); the chat moves to the top with its badge.
+ */
+export function startIncoming(viewer: string) {
+  let timer = 0;
+  const tick = () => {
+    const mine = state.convs.filter((c) => c.kind === "single" && c.members.includes(viewer));
+    const known = mine.map((c) => otherOf(c, viewer)).filter((n) => statusOf(n) === "verfuegbar");
+    const pool = known.length && Math.random() < 0.75 ? known : contactsOf(viewer).filter((n) => statusOf(n) === "verfuegbar");
+    const from = pool[Math.floor(Math.random() * pool.length)];
+    if (from) {
+      const convId = singleWith(state.convs, viewer, from)?.id ?? startChat(viewer, [from]);
+      const msg: ChatMsg = { id: id("m"), from, text: INCOMING[Math.floor(Math.random() * INCOMING.length)], at: new Date().toISOString(), readBy: [from] };
+      update(convId, (c) => ({ ...c, messages: [...c.messages, msg] }));
+    }
+    timer = window.setTimeout(tick, 25000 + Math.random() * 25000);
+  };
+  timer = window.setTimeout(tick, 15000 + Math.random() * 10000);
+  return () => window.clearTimeout(timer);
+}

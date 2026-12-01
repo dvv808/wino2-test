@@ -321,9 +321,22 @@ export const isInvArea = (target: EditTarget): target is InvAreaId => INV_AREAS.
 export const isKoopArea = (target: EditTarget): target is KoopAreaId => KOOP_AREAS.some((area) => area.id === target);
 
 /** The Profil's main levels: each is its own page (side nav group → page with its sections). */
-export type ProfilLevel = "stammdaten" | "beschaeftigung" | "inventar" | "kooperation";
+export type ProfilLevel = "stammdaten" | "beschaeftigung" | "organigramm" | "inventar" | "berechtigungen";
+/**
+ * Profil levels (side nav, in this order): Stammdaten (Wino Daten + Externe Quellen), Beschäftigungsverhältnis
+ * (Gültig / Entwürfe / Abgelaufen: Dienstverhältnis, Arbeitszeit & Entgelt, Dienstvertrag), Organigramm,
+ * Inventar & Infrastruktur, Wino Berechtigungen (Wino Zugang).
+ */
 export const levelOf = (target: EditTarget): ProfilLevel =>
-  isBeschArea(target) || target === "beschaeftigung" ? "beschaeftigung" : isInvArea(target) ? "inventar" : isKoopArea(target) ? "kooperation" : "stammdaten";
+  target === "organigramm"
+    ? "organigramm"
+    : isBeschArea(target) || target === "beschaeftigung" || target === "dienstvertrag"
+      ? "beschaeftigung"
+      : isInvArea(target)
+        ? "inventar"
+        : target === "zugang"
+          ? "berechtigungen"
+          : "stammdaten";
 
 const kuerzelOf = (s: MaStamm) => `${s.nachname.replace(/[^A-Za-zÄÖÜäöü]/g, "").slice(0, 2)}${s.vorname.slice(0, 2)}`.toUpperCase();
 
@@ -402,6 +415,32 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
   );
 }
 
+/** One section of a Profil level (and its side-nav item). */
+type ProfilArea = { id: string; label: string; nav: string; icon: string; cards: Card[]; done?: boolean; edit?: EditTarget; edits?: EditTarget[]; readonly?: boolean };
+
+/** Externe Quellen → Wino 1 Beschäftigungsdaten: the record as it came over from Wino 1 (read only). */
+function wino1Card(person: TeamMember, besch: ReturnType<typeof beschaeftigungOf>): Card {
+  const an = anstellungOf(person);
+  return {
+    id: "ma-wino1",
+    title: "Wino 1 Beschäftigungsdaten",
+    icon: a.winoIconLogo,
+    blocks: [
+      {
+        kind: "rows",
+        rows: [
+          { label: "Personalnummer (Wino 1)", value: `W1-${String(10000 + (hash(person.name) % 89999))}` },
+          { label: "Eintritt", value: besch.eintritt || "–" },
+          { label: "Position", value: an.position || person.role },
+          { label: "Abteilung", value: person.abteilung || "–" },
+          { label: "Ausmaß", value: an.ausmass || "–" },
+          { label: "Importiert am", value: "15.01.2026" },
+        ],
+      },
+    ],
+  } as Card;
+}
+
 export function MitarbeiterProfil({
   person,
   onEdit,
@@ -416,7 +455,7 @@ export function MitarbeiterProfil({
   // Bewerber → Mitarbeiter (as Einfache Person → Interessent in the Maklermandat): card, then a confirm dialog.
   const [converting, setConverting] = useState(false);
   const [, rerender] = useState(0);
-  const [open, setOpen] = useState<Record<ProfilLevel, boolean>>({ stammdaten: true, beschaeftigung: true, inventar: true, kooperation: true });
+  const [open, setOpen] = useState<Record<ProfilLevel, boolean>>({ stammdaten: true, beschaeftigung: true, organigramm: true, inventar: true, berechtigungen: true });
   // Beschäftigung (own level and workflow): Dienstverhältnis, Arbeitszeit & Entgelt, Organigramm.
   const orgGroups = useOrganigramm();
   const besch = beschaeftigungOf(person, anstellungOf(person));
@@ -447,13 +486,70 @@ export function MitarbeiterProfil({
   const koopAreas = employee
     ? KOOP_AREAS.map((area) => ({ id: area.id as EditTarget, label: area.label, nav: area.label, icon: area.icon, cards: koopCards(area.id, zugang, vertrag), done: koopAreaDone(area.id, zugang, vertrag) }))
     : [];
-  const groups: { id: ProfilLevel; label: string; icon: string; areas: { id: EditTarget; label: string; nav: string; icon: string; cards: Card[]; done?: boolean }[] }[] = [
-    { id: "stammdaten", label: "Stammdaten", icon: a.stammdaten, areas },
-    { id: "beschaeftigung", label: "Beschäftigung", icon: a.suitcaseWork, areas: beschAreas },
-    { id: "inventar", label: "Inventar", icon: a.inventory, areas: invAreas },
-    { id: "kooperation", label: "Kooperation", icon: a.docList, areas: koopAreas },
+  // Beschäftigungsverhältnis (as in the Maklermandat): Gültig / Entwürfe / Abgelaufen.
+  const area = (list: ProfilArea[], id: string) => list.find((x) => x.id === id);
+  const dienst = area(beschAreas, "dienstverhaeltnis");
+  const entgelt = area(beschAreas, "entgelt");
+  const vertragArea = area(koopAreas, "dienstvertrag");
+  const signed = vertragSigned(vertrag);
+  const liveCards = (x?: ProfilArea) => (x ? x.cards.filter((c) => !c.empty) : []);
+  const gueltigCards: { card: Card; edit: EditTarget }[] = [
+    ...liveCards(dienst).map((card) => ({ card, edit: "dienstverhaeltnis" as EditTarget })),
+    ...liveCards(entgelt).map((card) => ({ card, edit: "entgelt" as EditTarget })),
+    ...(signed ? liveCards(vertragArea).map((card) => ({ card, edit: "dienstvertrag" as EditTarget })) : []),
+  ];
+  const entwurfCards: { card: Card; edit: EditTarget }[] = signed ? [] : liveCards(vertragArea).map((card) => ({ card, edit: "dienstvertrag" as EditTarget }));
+  const emptyCard = (id: string, title: string, link: string, icon: string): Card => ({ id, empty: { icon, title, lead: "Du kannst", link } }) as Card;
+  const verhaeltnis: ProfilArea[] = employee
+    ? [
+        {
+          id: "gueltig",
+          label: `Gültig (${gueltigCards.length})`,
+          nav: "Gültig",
+          icon: a.confirmOutline,
+          edit: "dienstverhaeltnis",
+          cards: gueltigCards.length ? gueltigCards.map((x) => x.card) : [emptyCard("ma-gueltig-leer", "Noch kein gültiges Beschäftigungsverhältnis", "ein Dienstverhältnis hier anlegen", a.suitcaseWork)],
+          edits: gueltigCards.map((x) => x.edit),
+          done: Boolean(dienst?.done && entgelt?.done && signed),
+        },
+        {
+          id: "entwuerfe",
+          label: `Entwürfe (${entwurfCards.length})`,
+          nav: "Entwürfe",
+          icon: a.drafts,
+          edit: "dienstvertrag",
+          cards: entwurfCards.length ? entwurfCards.map((x) => x.card) : [emptyCard("ma-entwurf-leer", "Keine Entwürfe", "einen Dienstvertrag hier erstellen", a.drafts)],
+          edits: entwurfCards.map((x) => x.edit),
+        },
+        { id: "abgelaufen", label: "Abgelaufen", nav: "Abgelaufen", icon: a.docMissing, readonly: true, cards: [emptyCard("ma-abgelaufen-leer", "Keine abgelaufenen Beschäftigungsverhältnisse", "", a.docMissing)] },
+      ]
+    : [];
+  // Externe Quellen: what came over from Wino 1 (read only).
+  const wino1: ProfilArea = {
+    id: "wino1",
+    label: "Wino 1 Beschäftigungsdaten",
+    nav: "Wino 1 Beschäftigungsdaten",
+    icon: a.winoIconLogo,
+    readonly: true,
+    cards: employee ? [wino1Card(person, besch)] : [emptyCard("ma-wino1-leer", "Keine Daten aus Wino 1", "", a.winoIconLogo)],
+  };
+  const groups: { id: ProfilLevel; label: string; icon: string; tree: { label?: string; items: ProfilArea[] }[] }[] = [
+    {
+      id: "stammdaten",
+      label: "Stammdaten",
+      icon: a.stammdaten,
+      tree: [
+        { label: "Wino Daten", items: areas },
+        { label: "Externe Quellen", items: [wino1] },
+      ],
+    },
+    { id: "beschaeftigung", label: "Beschäftigungsverhältnis", icon: a.suitcaseWork, tree: [{ items: verhaeltnis }] },
+    { id: "organigramm", label: "Organigramm", icon: a.mOvGroup, tree: [{ items: beschAreas.filter((x) => x.id === "organigramm") }] },
+    { id: "inventar", label: "Inventar & Infrastruktur", icon: a.inventory, tree: [{ items: invAreas }] },
+    { id: "berechtigungen", label: "Wino Berechtigungen", icon: a.winoIconLogo, tree: [{ items: koopAreas.filter((x) => x.id === "zugang") }] },
   ];
   const group = groups.find((entry) => entry.id === level) ?? groups[0];
+  const sections = group.tree.flatMap((t) => t.items);
   const go = (target: ProfilLevel, id?: string) => {
     setLevel(target);
     setOpen((current) => ({ ...current, [target]: true }));
@@ -496,7 +592,7 @@ export function MitarbeiterProfil({
 
           {groups.map((entry) => {
             const active = entry.id === level;
-            const expanded = active && open[entry.id] && entry.areas.length > 0;
+            const expanded = active && open[entry.id] && entry.tree.some((t) => t.items.length > 0);
             return (
               <div key={entry.id}>
                 <button
@@ -513,9 +609,11 @@ export function MitarbeiterProfil({
                 </button>
                 {expanded ? (
                   <div className="pp-tree">
-                    <div className="pp-tree-group">
-                      {entry.areas.map((area) => (
-                        <div className="pp-tree-item" key={area.id}>
+                    {entry.tree.map((part, partIndex) => (
+                    <div className="pp-tree-group" key={part.label ?? partIndex}>
+                      {part.label ? <span className="pp-tree-label">{part.label}</span> : null}
+                      {part.items.map((area) => (
+                        <div className={area.nav.length > 22 ? "pp-tree-item long" : "pp-tree-item"} key={area.id} title={area.nav.length > 22 ? area.nav : undefined}>
                           <button type="button" className="pp-tree-main" onClick={() => go(entry.id, area.id)}>
                             <span className="pp-tree-name">
                               <Icon src={area.icon} size={18} />
@@ -525,17 +623,20 @@ export function MitarbeiterProfil({
                             {area.done === false ? <Icon src={a.onhold} size={16} className="ma-tree-open" /> : null}
                           </button>
                           {/* Second level (as in the partner Stammdaten): no arrow; ⋮ Editieren shows on hover. */}
-                          <span className="pp-tree-trail">
-                            <span className="pp-tree-menu">
-                              <ContextMenu
-                                items={[{ label: "Editieren", icon: a.menuEdit, onSelect: () => onEdit(area.id) }]}
-                                label={`${area.label} bearbeiten`}
-                              />
+                          {area.readonly ? null : (
+                            <span className="pp-tree-trail">
+                              <span className="pp-tree-menu">
+                                <ContextMenu
+                                  items={[{ label: "Editieren", icon: a.menuEdit, onSelect: () => onEdit((area.edit ?? area.id) as EditTarget) }]}
+                                  label={`${area.label} bearbeiten`}
+                                />
+                              </span>
                             </span>
-                          </span>
+                          )}
                         </div>
                       ))}
                     </div>
+                    ))}
                   </div>
                 ) : null}
               </div>
@@ -562,11 +663,11 @@ export function MitarbeiterProfil({
               </div>
             </div>
 
-            {!employee && level === "kooperation" ? (
+            {!employee && level === "beschaeftigung" ? (
               <div className="mm-overview mm-convert ma-convert">
                 <header>
-                  <Icon src={a.docList} size={22} />
-                  Kooperation
+                  <Icon src={a.suitcaseWork} size={22} />
+                  Beschäftigungsverhältnis
                 </header>
                 <Halo />
                 <strong>
@@ -621,7 +722,7 @@ export function MitarbeiterProfil({
             />
           ) : null}
 
-          {group.areas.length === 0 ? (
+          {sections.length === 0 ? (
             // Bewerber: Inventar and Kooperation start once the person is a Mitarbeiter.
             <section className="pp-section">
               <div className="pp-cards center">
@@ -641,8 +742,9 @@ export function MitarbeiterProfil({
             </section>
           ) : null}
 
-          {group.areas.map((area) => {
+          {sections.map((area) => {
             const isEmpty = area.cards.every((card) => card.empty);
+            const target = (area.edit ?? area.id) as EditTarget;
             return (
               <section className="pp-section" id={`ma-area-${area.id}`} key={area.id}>
                 <header className="pp-section-head">
@@ -650,14 +752,22 @@ export function MitarbeiterProfil({
                     <Icon src={area.icon} size={32} />
                     {area.label}
                   </span>
-                  <button type="button" className="btn-primary pp-edit" onClick={() => onEdit(area.id)}>
-                    Editieren
-                  </button>
+                  {area.readonly ? (
+                    area.id === "wino1" ? <span className="ma-source-chip">Quelle: Wino 1 · nur lesen</span> : null
+                  ) : (
+                    <button type="button" className="btn-primary pp-edit" onClick={() => onEdit(target)}>
+                      Editieren
+                    </button>
+                  )}
                 </header>
                 <div className={isEmpty ? "pp-cards center" : "pp-cards"}>
-                  {area.cards.map((card) => (
+                  {area.cards.map((card, i) => (
                     <div id={card.id} key={card.id} className="ma-card-anchor">
-                      <DataCard card={card} onEdit={card.empty ? undefined : () => onEdit(area.id)} onAdd={() => onEdit(area.id)} />
+                      <DataCard
+                        card={card}
+                        onEdit={card.empty || area.readonly ? undefined : () => onEdit(area.edits?.[i] ?? target)}
+                        onAdd={area.readonly ? undefined : () => onEdit(target)}
+                      />
                     </div>
                   ))}
                 </div>
