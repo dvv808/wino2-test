@@ -31,7 +31,8 @@ export type Row = { label: string; value: Value; icon?: string; action?: boolean
 
 export type Block =
   | { kind: "rows"; caption?: string; rows: Row[] }
-  | { kind: "group"; caption: string; rows: Row[] }
+  /** `note`: a Bemerkung inside the grey box, under the rows (Wino 1 Beschäftigungsdaten). */
+  | { kind: "group"; caption: string; rows: Row[]; note?: { caption: string; text: string } }
   | { kind: "note"; caption: string; text: string }
   | { kind: "files"; caption: string; rows: Row[] }
   /** `channel`: a Kanal card (e.g. Office); its head shows the partner the channel belongs to. */

@@ -6,6 +6,7 @@ import { Icon, Snackbar } from "../ui";
 import { decide, loadAntraege, onAntraegeChange, saveAntraege } from "../home/calendar/homeoffice";
 import { StatCard } from "./FreigabenPanel";
 import { HrmDashboard } from "./HrmDashboard";
+import { HrmZeit } from "./HrmZeit";
 import { HnKicker } from "../honorar/ui";
 import { AbteilungScope, inAuswahl, inZeitpunkt, setSelected, useAuswahl, useAuswahlRaw } from "./mitarbeiterAuswahl";
 import { ABTEILUNGEN } from "./hrmTeam";
@@ -413,6 +414,8 @@ export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: strin
             </button>
           )}
         />
+      ) : tab === "zeit" ? (
+        <HrmZeit />
       ) : tab !== "antraege" ? (
         <p className="atab-empty center">Diese Liste folgt.</p>
       ) : (

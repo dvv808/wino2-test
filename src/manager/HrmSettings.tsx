@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as a from "../assets/index";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
@@ -9,7 +9,7 @@ import { setKept } from "../lib/keptState";
 import { FIRMA, TEAM, isEmployee, member, photoOf, slugOf } from "./hrmTeam";
 import { anstellungOf, setNextView } from "./MitarbeiterProfil";
 import { beschaeftigungOf } from "./beschaeftigung";
-import { DIENSTE, FNS, LEVEL_LABEL, ROLE_LABEL, dienstOf, isLead, memberOf, leadsOf, missingFns, org, plannedIn, useOrganigramm, zStatus, zuordnungenOf, type Dienst, type OrgFn, type OrgGroup, type OrgLevel, type OrgPerson } from "./organigramm";
+import { DIENSTE, FNS, LEVEL_LABEL, ROLE_LABEL, dienstOf, isLead, memberOf, leadsOf, missingFns, org, plannedIn, plannedMoveOf, useOrganigramm, zStatus, zuordnungenOf, type Dienst, type OrgFn, type OrgGroup, type OrgLevel, type OrgPerson } from "./organigramm";
 
 /**
  * HRM → Settings (Wino - Concepts 21833:22890): side nav Organigramm (Mitarbeiter → Geschäftsführung / Abteilungen,
@@ -184,15 +184,53 @@ export function HrmSettings({ area, onArea }: { area: SettingsArea; onArea: (are
 
 type Shown = { group: OrgGroup; people: OrgPerson[] | null };
 
-function Organigramm({ scope, searching, onCloseSearch }: { scope: OrgScope; searching: boolean; onCloseSearch: () => void }) {
+/** The person the Organigramm is opened for (Mitarbeiter Profil → Organigramm): their cards get the green outline. */
+const FocusCtx = createContext<string | null>(null);
+
+/** Jump between the two cards of a planned move ("derzeit: …" ↔ "wechselt ab … nach …"): opens the group, scrolls there. */
+type Jump = { name: string; group: string };
+const JumpCtx = createContext<{ target: Jump | null; go: (j: Jump) => void }>({ target: null, go: () => undefined });
+
+/** Scrolls to a card once it is laid out; again later, as photos and panels still change the page height. */
+function scrollToCard(root: HTMLElement | null, selector: string) {
+  const go = () => root?.querySelector(selector)?.scrollIntoView({ behavior: "auto", block: "center" });
+  const timers = [window.setTimeout(go, 50), window.setTimeout(go, 400), window.setTimeout(go, 1200)];
+  return () => timers.forEach((t) => window.clearTimeout(t));
+}
+
+/**
+ * The Organigramm inside a Mitarbeiter's Profil (level Organigramm): the real one, the person's groups open, scrolled
+ * to their card, which is outlined with the green gradient stroke.
+ */
+export function OrganigrammFor({ person }: { person: string }) {
+  return (
+    <FocusCtx.Provider value={person}>
+      <div className="og-embed">
+        <Organigramm scope="mitarbeiter" searching={false} onCloseSearch={() => undefined} focus={person} />
+      </div>
+    </FocusCtx.Provider>
+  );
+}
+
+function Organigramm({ scope, searching, onCloseSearch, focus }: { scope: OrgScope; searching: boolean; onCloseSearch: () => void; focus?: string }) {
   const groups = useOrganigramm().filter((g) => inScope(scope, g));
   const [query, setQuery] = useState("");
   const q = searching ? query.trim().toLowerCase() : "";
-  // Geschäftsführung and the first Abteilung of each Dienst start open (as in Figma).
+  // Geschäftsführung and the first Abteilung of each Dienst start open (as in Figma); with a focus person, their groups.
   const [open, setOpen] = useState<string[]>(() => {
+    if (focus) return groups.filter((g) => g.level === 1 || g.people.some((p) => p.name === focus) || plannedIn(g.id).some((x) => x.name === focus)).map((g) => g.id);
     const firsts = DIENSTE.map((d) => groups.find((g) => g.level === 2 && dienstOf(g) === d)?.id).filter((id): id is string => Boolean(id));
     return [...groups.filter((g) => g.level === 1).map((g) => g.id), ...firsts, ...(scope === "mitarbeiter" || scope === "alle" ? [] : groups.map((g) => g.id))];
   });
+  const body = useRef<HTMLDivElement>(null);
+  // Scroll to the person's (first) card once it is laid out.
+  useEffect(() => (focus ? scrollToCard(body.current, ".og-card-wrap.focus") : undefined), [focus]);
+  const [jump, setJump] = useState<{ target: Jump; n: number } | null>(null);
+  const goJump = (target: Jump) => {
+    setOpen((list) => (list.includes(target.group) ? list : [...list, target.group]));
+    setJump((j) => ({ target, n: (j?.n ?? 0) + 1 }));
+  };
+  useEffect(() => (jump ? scrollToCard(body.current, ".og-card-wrap.jump") : undefined), [jump]);
   const toggle = (id: string) => setOpen((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
   const add = (level: 2 | 3) => {
     const id = org.addGroup(level);
@@ -214,7 +252,8 @@ function Organigramm({ scope, searching, onCloseSearch }: { scope: OrgScope; sea
   const h3Title = scope === "bewerber" ? "Bewerber" : scope === "extern" ? "Extern" : "Weitere";
 
   return (
-    <div className="og-body">
+    <JumpCtx.Provider value={{ target: jump?.target ?? null, go: goJump }}>
+    <div className="og-body" ref={body}>
       {searching ? (
         <div className="og-search">
           <span className="og-search-field">
@@ -274,6 +313,7 @@ function Organigramm({ scope, searching, onCloseSearch }: { scope: OrgScope; sea
 
       {q && !hits ? <p className="og-empty">Keine Personen oder Gruppen gefunden.</p> : null}
     </div>
+    </JumpCtx.Provider>
   );
 }
 
@@ -494,13 +534,27 @@ function GroupPanels({ group, only, query, adding, onAdding }: { group: OrgGroup
                 <PersonCard key={p.name} group={group} person={p} query={query} />
               ))}
               {planned.map((x) => (
-                <PersonCard key={`plan-${x.name}`} group={group} person={{ name: x.name, fns: x.z.fns, member: x.z.member }} query={query} planned={{ von: x.z.von, current: x.current }} />
+                <PersonCard key={`plan-${x.name}`} group={group} person={{ name: x.name, fns: x.z.fns, member: x.z.member }} query={query} planned={{ von: x.z.von, current: x.current, currentId: x.currentId }} />
               ))}
             </div>
           </div>
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** A link inside the card button (the card itself opens the person modal). */
+function JumpLink({ title, onGo, children }: { title: string; onGo: () => void; children: React.ReactNode }) {
+  const go = (event: React.SyntheticEvent) => {
+    event.stopPropagation();
+    event.preventDefault();
+    onGo();
+  };
+  return (
+    <span role="link" tabIndex={0} className="og-jump" title={title} onClick={go} onKeyDown={(event) => (event.key === "Enter" ? go(event) : undefined)}>
+      {children}
+    </span>
   );
 }
 
@@ -526,9 +580,14 @@ function PersonCard({
   menu?: ContextItem[];
   picker?: React.ReactNode;
   /** A planned move into this group: dashed card, green "ab …, derzeit: …". */
-  planned?: { von: string; current: string };
+  planned?: { von: string; current: string; currentId: string };
 }) {
   const [modal, setModal] = useState(false);
+  const jump = useContext(JumpCtx);
+  const isJump = jump.target?.name === person.name && jump.target.group === group.id;
+  // Leaving this group later: "wechselt ab … nach …" (link to the dashed card there).
+  const leaving = !planned && group.level !== 3 && person.member ? plannedMoveOf(person.name, group.id) : null;
+  const isFocus = useContext(FocusCtx) === person.name;
   const m = member(person.name);
   const role = person.extern ? person.info ?? "Extern" : m?.role ?? "";
   const female = isFemale(role);
@@ -537,11 +596,12 @@ function PersonCard({
   const photo = photoOf(person.name);
   const online = Boolean(m && isEmployee(m) && !person.extern);
   return (
-    <div className={planned ? "og-card-wrap planned" : "og-card-wrap"}>
+    <div className={`og-card-wrap${planned ? " planned" : ""}${isFocus ? " focus" : ""}${isJump ? " jump" : ""}${leaving ? " leaving" : ""}`}>
       {modal ? <PersonModal person={person} role={role} onClose={() => setModal(false)} /> : null}
       <button type="button" className="og-card" onClick={() => setModal(true)} aria-label={`${person.name} ansehen`}>
         <span className="og-card-bg" aria-hidden />
         {planned ? <PlannedOutline /> : <CardStroke />}
+        {isFocus || isJump ? <FocusStroke /> : null}
         {photo ? <span className="og-halo" style={{ backgroundImage: `url(${photo})` }} aria-hidden /> : null}
         <span className="og-card-photo">
           <img className="og-card-ring" src={a.ogAvatarRing} alt="" />
@@ -562,7 +622,21 @@ function PersonCard({
           {planned ? (
             <small className="og-card-since planned">
               ab {planned.von}
-              {planned.current ? `, derzeit: ${planned.current}` : ""}
+              {planned.current ? (
+                <>
+                  , derzeit:{" "}
+                  <JumpLink title={`${person.name} in ${planned.current} ansehen`} onGo={() => jump.go({ name: person.name, group: planned.currentId })}>
+                    {planned.current}
+                  </JumpLink>
+                </>
+              ) : null}
+            </small>
+          ) : leaving ? (
+            <small className="og-card-since planned">
+              wechselt ab {leaving.von} nach{" "}
+              <JumpLink title={`${person.name} in ${leaving.target} ansehen`} onGo={() => jump.go({ name: person.name, group: leaving.targetId })}>
+                {leaving.target}
+              </JumpLink>
             </small>
           ) : z?.von || z?.bis ? (
             <small className="og-card-since">
@@ -777,6 +851,21 @@ function CardStroke() {
           style={{ "--o": `${-(RUN_LAYERS[0] - len) / 2}` } as React.CSSProperties}
         />
       ))}
+    </svg>
+  );
+}
+
+/** Green gradient stroke around the card of the person the Organigramm is opened for. */
+function FocusStroke() {
+  return (
+    <svg className="og-card-focus" viewBox="0 0 314 207.5" preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id="og-card-focus" x1="0" y1="207.5" x2="314" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#348D2C" />
+          <stop offset="1" stopColor="#69BA61" />
+        </linearGradient>
+      </defs>
+      <path d={CARD_PATH} fill="none" stroke="url(#og-card-focus)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

@@ -72,6 +72,10 @@ export type DmsColumn<Row> = {
   render?: (row: Row) => ReactNode;
   groups?: (rows: Row[]) => FilterGroup[];
   className?: string;
+  /** Extra control in the header next to the label (e.g. a fold-open chevron or an info icon). */
+  headExtra?: ReactNode;
+  /** Extra class on the header cell (e.g. room for a fold strip). */
+  headClass?: string;
 };
 
 /**
@@ -120,9 +124,10 @@ export function DmsTable<Row>({
         >
           <div className="hn-st-head" role="row">
             {columns.map((c) => (
-              <div className="hn-st-th" role="columnheader" key={c.key}>
+              <div className={c.headClass ? `hn-st-th ${c.headClass}` : "hn-st-th"} role="columnheader" key={c.key}>
                 <span className="hn-st-label">
                   {c.label}
+                  {c.headExtra}
                   <ColumnFilter label={c.label} value={filters[c.key] ?? ""} samples={rows.map(c.text)} groups={c.groups?.(rows)} onChange={set(c.key)} />
                 </span>
                 <input className="col-input" aria-label={`${c.label} filtern`} {...filterInputProps(filters[c.key], set(c.key))} />

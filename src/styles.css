@@ -30207,3 +30207,66 @@ button.module-select-label { padding: 0; border: 0; background: none; font: inhe
 .module-select.active { background: var(--wino-white); }
 /* Long side-nav entries (Wino 1 Beschäftigungsdaten) stay on one line */
 .pp-tree-item.long .pp-tree-name { font-size: 12px; white-space: nowrap; }
+/* Externe Quellen (Wino 1): read-only source chip in the section head */
+.ma-source-chip { display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border: 1px solid #baccd5; border-radius: 13px; background: #f3f7fa; font-size: 12px; color: #444f56; white-space: nowrap; }
+.pp-group-body .pp-note { margin-top: 12px; background: #e2edf4; }
+/* Wino 1 Beschäftigungsdaten editor (modal template pa-modal) */
+.w1-form h2 { display: flex; align-items: center; gap: 8px; }
+.w1-list { display: flex; flex-direction: column; gap: 14px; }
+.w1-item { margin: 0; padding: 12px 16px 16px; border: 1px solid #e2e7ec; border-radius: 12px; background: #f7f9fa; display: flex; flex-direction: column; gap: 10px; }
+.w1-item legend { display: flex; align-items: center; gap: 8px; padding: 0 6px; font-size: 13px; font-weight: 500; color: #313537; }
+.w1-remove { padding: 2px; border: 0; background: none; cursor: pointer; display: inline-flex; }
+.w1-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.w1-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.w1-sum { margin: 4px 0 0; font-size: 13px; color: #444f56; }
+.w1-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #2b7396; cursor: pointer; }
+.w1-summary { max-width: 560px; }
+/* Organigramm inside the Mitarbeiter Profil: the person's card outlined green */
+.og-card-focus { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.og-embed .og-body { padding: 8px 0 24px; }
+
+/* Organigramm: planned move links ("derzeit: …" ↔ "wechselt ab … nach …"), jumping between the two cards. */
+.og-jump { text-decoration: underline; text-underline-offset: 2px; cursor: pointer; border-radius: 4px; }
+.og-jump:hover, .og-jump:focus-visible { color: #23671d; outline: none; background: rgba(105, 186, 97, .14); }
+
+/* Mitarbeiter third nav: the grouped pills (Dokumente · Notizen · Mail · Workflows), active one white. */
+.module-group .module-pill.ghost.active { background: var(--wino-white); }
+
+/* HRM Listen → Zeitübersichten (Figma Wino 17601:156191) */
+.hz-statbar { min-width: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.hz-stats { flex-wrap: wrap; }
+.hz-stats .stat-card { width: 125px; }
+.hz-stats .stat-copy span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; font-size: 9px; }
+.hz-filterbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.hz-actions { display: flex; gap: 8px; margin-left: auto; }
+.hz-shelve { filter: brightness(0) invert(1); }
+.hz-person { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.hz-open { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; cursor: pointer; }
+.hz-open:hover { background: #ebf1f5; }
+.hz-val { font-size: 13px; color: #313537; }
+.hz-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; border: 1px solid; font-size: 13px; color: #313537; white-space: nowrap; }
+.hz-pill.red { border-color: #d23552; background: linear-gradient(80deg, #fff 7.7%, #e699b5 102%); }
+.hz-pill.yellow { border-color: #ffbc39; background: linear-gradient(80deg, #fff 7.7%, #ffe1a1 102%); }
+.hz-two { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+.hz-two small { font-size: 11px; color: #313537; }
+.hz-row > div:not(:first-child) { justify-content: center; text-align: center; }
+/* Group dividers (dark, 2px) and the fold tab, as in Status zu Rechnungen. */
+.hz-row > .hz-group, .hn-st-th.hz-group { position: relative; }
+.hz-row > .hz-group::before, .hn-st-th.hz-group::before { content: ""; position: absolute; top: -2px; bottom: 0; left: 0; width: 2px; background: var(--wino-black-light); pointer-events: none; }
+.hn-st-th.hz-group::before { top: 0; }
+.hn-st-th.has-tab { padding-right: 38px; }
+.hz-tab { width: 30px; border-radius: 6px 0 0 6px; background: url("./assets/hn-table/tab-bg.png") center / 100% 100% no-repeat; }
+button.hz-tab:hover { background: url("./assets/hn-table/tab-bg.png") center / 100% 100% no-repeat; filter: brightness(1.04); }
+.hz-tab .hn-st-tab-chevron { transform: rotate(-90deg); transition: transform .15s; }
+.hz-tab.open .hn-st-tab-chevron { transform: none; }
+.hz-info { margin-left: 2px; }
+.hz-tip { min-width: 0; max-width: 280px; white-space: normal; line-height: 18px; border-radius: 8px 8px 8px 0; transform: translateX(-12px); }
+.hz-statbar .hd-export { position: static; flex: none; }
+.hz-table .hn-st-label { hyphens: manual; overflow-wrap: normal; }
+/* Zeitübersichten: groups open and close slowly – the sub-columns grow from 0 and their content fades in. */
+.hz-table :is(.hn-st-head, .hn-st-row) { transition: grid-template-columns .7s cubic-bezier(.4, 0, .2, 1); }
+.hz-table .hz-sub { overflow: hidden; transition: opacity .45s ease .2s; }
+.hz-table .hz-sub.hz-closed { opacity: 0; transition: opacity .25s ease; }
+.hz-table .hz-sub.hz-closed { padding-left: 0; padding-right: 0; }
+.hz-table .hn-st-th.hz-sub > * { min-width: 86px; }
+.hz-table .hz-row > .hz-sub { white-space: nowrap; }

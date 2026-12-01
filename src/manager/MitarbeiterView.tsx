@@ -206,7 +206,16 @@ export function MitarbeiterView() {
               </div>
             ) : null}
           </div>
-          {PAGES_AFTER.map((item) => (
+          {/* Dokumente · Notizen · Mail · Workflows sit together in one pill group, as in the HRM nav. */}
+          <div className="module-group">
+            {PAGES_AFTER.filter((item) => item.label !== "Controlling").map((item) => (
+              <button type="button" key={item.label} className={item.label === page ? "module-pill ghost active" : "module-pill ghost"} onClick={() => setPage(item.label)}>
+                <Icon src={item.icon} size={24} />
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {PAGES_AFTER.filter((item) => item.label === "Controlling").map((item) => (
             <button type="button" key={item.label} className={item.label === page ? "module-pill active" : "module-pill"} onClick={() => setPage(item.label)}>
               <Icon src={item.icon} size={24} />
               {item.label}
@@ -299,6 +308,10 @@ export function MitarbeiterView() {
             ) : page === "Module" && maModule === "Beantragungen" ? (
               <div className="content-shell bestand-body ma-hrm">
                 <HrmListen tab="antraege" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />
+              </div>
+            ) : page === "Module" && maModule === "Zeitübersichten" ? (
+              <div className="content-shell bestand-body ma-hrm">
+                <HrmListen tab="zeit" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />
               </div>
             ) : page === "Profil" ? (
               <MitarbeiterProfil key={`${person.name}-${level}`} person={person} level={level} onEdit={edit} />

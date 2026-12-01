@@ -13,6 +13,9 @@ import type { Card } from "../person/stammdaten";
 import { contactOf } from "./MitarbeiterCard";
 import { Halo } from "../person/MaklermandatPage";
 import { INV_AREAS, hasM365, hasOfficeKey, invAreaDone, invCards, inventarOf, type InvAreaId } from "./inventar";
+import { useWino1Version, wino1Cards, wino1Of, type W1CardId, type Wino1Input } from "./wino1";
+import { Wino1Editor } from "./Wino1Editor";
+import { OrganigrammFor } from "./HrmSettings";
 import { KOOP_AREAS, koopAreaDone, koopCards, vertragOf, vertragSigned, zugangAktiv, zugangOf, type KoopAreaId } from "./kooperation";
 import {
   ABTEILUNGEN,
@@ -418,43 +421,25 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
 /** One section of a Profil level (and its side-nav item). */
 type ProfilArea = { id: string; label: string; nav: string; icon: string; cards: Card[]; done?: boolean; edit?: EditTarget; edits?: EditTarget[]; readonly?: boolean };
 
-/** Externe Quellen → Wino 1 Beschäftigungsdaten: the record as it came over from Wino 1 (read only). */
-function wino1Card(person: TeamMember, besch: ReturnType<typeof beschaeftigungOf>): Card {
-  const an = anstellungOf(person);
-  return {
-    id: "ma-wino1",
-    title: "Wino 1 Beschäftigungsdaten",
-    icon: a.winoIconLogo,
-    blocks: [
-      {
-        kind: "rows",
-        rows: [
-          { label: "Personalnummer (Wino 1)", value: `W1-${String(10000 + (hash(person.name) % 89999))}` },
-          { label: "Eintritt", value: besch.eintritt || "–" },
-          { label: "Position", value: an.position || person.role },
-          { label: "Abteilung", value: person.abteilung || "–" },
-          { label: "Ausmaß", value: an.ausmass || "–" },
-          { label: "Importiert am", value: "15.01.2026" },
-        ],
-      },
-    ],
-  } as Card;
-}
-
 export function MitarbeiterProfil({
   person,
   onEdit,
   level: startLevel = "stammdaten",
+  own = false,
 }: {
   person: TeamMember;
   onEdit: (area: EditTarget) => void;
   level?: ProfilLevel;
+  /** Mein Bereich → Profil (the user's own): no Wino Berechtigungen level, no Systemdaten, no Wino Zugang in the Plausi. */
+  own?: boolean;
 }) {
   const employee = isEmployee(person);
   const [level, setLevel] = useState<ProfilLevel>(startLevel);
   // Bewerber → Mitarbeiter (as Einfache Person → Interessent in the Maklermandat): card, then a confirm dialog.
   const [converting, setConverting] = useState(false);
   const [, rerender] = useState(0);
+  const [w1Edit, setW1Edit] = useState<W1CardId | null>(null);
+  useWino1Version();
   const [open, setOpen] = useState<Record<ProfilLevel, boolean>>({ stammdaten: true, beschaeftigung: true, organigramm: true, inventar: true, berechtigungen: true });
   // Beschäftigung (own level and workflow): Dienstverhältnis, Arbeitszeit & Entgelt, Organigramm.
   const orgGroups = useOrganigramm();
@@ -474,7 +459,7 @@ export function MitarbeiterProfil({
         };
       })
     : [];
-  const areas = areasOf(person);
+  const areas = areasOf(person).filter((x) => !own || x.id !== "systemdaten");
   const s = stammOf(person);
   // Inventar and Kooperation: Mitarbeiter only (a Bewerber gets equipment, access and contract once hired).
   const items = inventarOf(person);
@@ -524,16 +509,24 @@ export function MitarbeiterProfil({
         { id: "abgelaufen", label: "Abgelaufen", nav: "Abgelaufen", icon: a.docMissing, readonly: true, cards: [emptyCard("ma-abgelaufen-leer", "Keine abgelaufenen Beschäftigungsverhältnisse", "", a.docMissing)] },
       ]
     : [];
-  // Externe Quellen: what came over from Wino 1 (read only).
+  // Externe Quellen: what came over from Wino 1; each card is edited in the modal (Wino1Editor).
+  const w1Input: Wino1Input = {
+    name: person.name,
+    eintritt: besch.eintritt,
+    abteilung: person.abteilung,
+    wochenstunden: besch.wochenstunden,
+    urlaub: besch.urlaub,
+    lead: orgGroups.some((g) => g.people.some((p) => p.name === person.name && p.fns.length > 0)),
+  };
   const wino1: ProfilArea = {
     id: "wino1",
     label: "Wino 1 Beschäftigungsdaten",
     nav: "Wino 1 Beschäftigungsdaten",
     icon: a.winoIconLogo,
     readonly: true,
-    cards: employee ? [wino1Card(person, besch)] : [emptyCard("ma-wino1-leer", "Keine Daten aus Wino 1", "", a.winoIconLogo)],
+    cards: employee ? wino1Cards(w1Input) : [emptyCard("ma-wino1-leer", "Keine Daten aus Wino 1", "", a.winoIconLogo)],
   };
-  const groups: { id: ProfilLevel; label: string; icon: string; tree: { label?: string; items: ProfilArea[] }[] }[] = [
+  const groups: { id: ProfilLevel; label: string; icon: string; flat?: boolean; tree: { label?: string; items: ProfilArea[] }[] }[] = [
     {
       id: "stammdaten",
       label: "Stammdaten",
@@ -544,9 +537,10 @@ export function MitarbeiterProfil({
       ],
     },
     { id: "beschaeftigung", label: "Beschäftigungsverhältnis", icon: a.suitcaseWork, tree: [{ items: verhaeltnis }] },
-    { id: "organigramm", label: "Organigramm", icon: a.mOvGroup, tree: [{ items: beschAreas.filter((x) => x.id === "organigramm") }] },
+    // No second level: the page is the Organigramm itself.
+    { id: "organigramm", label: "Organigramm", icon: a.mOvGroup, flat: true, tree: [{ items: beschAreas.filter((x) => x.id === "organigramm") }] },
     { id: "inventar", label: "Inventar & Infrastruktur", icon: a.inventory, tree: [{ items: invAreas }] },
-    { id: "berechtigungen", label: "Wino Berechtigungen", icon: a.winoIconLogo, tree: [{ items: koopAreas.filter((x) => x.id === "zugang") }] },
+    ...(own ? [] : [{ id: "berechtigungen" as ProfilLevel, label: "Wino Berechtigungen", icon: a.winoIconLogo, tree: [{ items: koopAreas.filter((x) => x.id === "zugang") }] }]),
   ];
   const group = groups.find((entry) => entry.id === level) ?? groups[0];
   const sections = group.tree.flatMap((t) => t.items);
@@ -566,7 +560,7 @@ export function MitarbeiterProfil({
       ? [
           { label: "Inventar", target: "inventar" as EditTarget, icon: a.inventory, done: hasM365(items) },
           { label: "Schlüssel & Badges", target: "schluessel" as EditTarget, icon: a.key, done: hasOfficeKey(items) },
-          { label: "Wino Zugang", target: "zugang" as EditTarget, icon: a.winoIconLogo, done: zugangAktiv(zugang) },
+          ...(own ? [] : [{ label: "Wino Zugang", target: "zugang" as EditTarget, icon: a.winoIconLogo, done: zugangAktiv(zugang) }]),
           { label: "Dienstvertrag", target: "dienstvertrag" as EditTarget, icon: a.docList, done: vertragSigned(vertrag) },
         ]
       : []),
@@ -592,7 +586,7 @@ export function MitarbeiterProfil({
 
           {groups.map((entry) => {
             const active = entry.id === level;
-            const expanded = active && open[entry.id] && entry.tree.some((t) => t.items.length > 0);
+            const expanded = active && !entry.flat && open[entry.id] && entry.tree.some((t) => t.items.length > 0);
             return (
               <div key={entry.id}>
                 <button
@@ -707,6 +701,7 @@ export function MitarbeiterProfil({
             </div>
             )}
           </div>
+          {w1Edit ? <Wino1Editor name={person.name} card={w1Edit} data={wino1Of(w1Input)} onClose={() => setW1Edit(null)} /> : null}
           {converting ? (
             <ConvertDialog
               person={person}
@@ -753,24 +748,35 @@ export function MitarbeiterProfil({
                     {area.label}
                   </span>
                   {area.readonly ? (
-                    area.id === "wino1" ? <span className="ma-source-chip">Quelle: Wino 1 · nur lesen</span> : null
+                    area.id === "wino1" ? <span className="ma-source-chip">Quelle: Wino 1</span> : null
                   ) : (
                     <button type="button" className="btn-primary pp-edit" onClick={() => onEdit(target)}>
                       Editieren
                     </button>
                   )}
                 </header>
+                {area.id === "organigramm" && employee ? (
+                  // The real Organigramm, scrolled to this person (green outline on their card).
+                  <OrganigrammFor person={person.name} />
+                ) : (
                 <div className={isEmpty ? "pp-cards center" : "pp-cards"}>
                   {area.cards.map((card, i) => (
                     <div id={card.id} key={card.id} className="ma-card-anchor">
                       <DataCard
                         card={card}
-                        onEdit={card.empty || area.readonly ? undefined : () => onEdit(area.edits?.[i] ?? target)}
+                        onEdit={
+                          area.id === "wino1" && employee && !card.empty
+                            ? () => setW1Edit(card.id.replace(/^w1-/, "") as W1CardId)
+                            : card.empty || area.readonly
+                              ? undefined
+                              : () => onEdit(area.edits?.[i] ?? target)
+                        }
                         onAdd={area.readonly ? undefined : () => onEdit(target)}
                       />
                     </div>
                   ))}
                 </div>
+                )}
               </section>
             );
           })}
@@ -940,12 +946,16 @@ export function MitarbeiterStammdatenWorkflow({
   area,
   onArea,
   onClose,
+  own = false,
 }: {
   person: TeamMember;
   area: AreaId;
   onArea: (area: AreaId) => void;
   onClose: () => void;
+  /** Mein Bereich → Profil: without the Systemdaten step. */
+  own?: boolean;
 }) {
+  const steps = own ? WORKFLOW_STEPS.filter((step) => step.id !== "systemdaten") : WORKFLOW_STEPS;
   const [draft, setDraft] = useState<WorkDraft>(() => ({
     stamm: structuredClone(stammOf(person)),
     anstellung: { ...anstellungOf(person) },
@@ -978,7 +988,7 @@ export function MitarbeiterStammdatenWorkflow({
     <div className="content-shell ma-wf">
       <WaveStepper active={area} className="sw-stepper">
         {(overflow) =>
-          WORKFLOW_STEPS.map((step, index) => (
+          steps.map((step, index) => (
             <button key={step.id} type="button" className={`step${area === step.id ? " active" : ""}`} onClick={() => onArea(step.id)}>
               <span className={`step-num${area === step.id ? " active" : ""}`}>
                 <img src={area === step.id ? a.stepActive : a.stepDone} alt="" />
@@ -986,7 +996,7 @@ export function MitarbeiterStammdatenWorkflow({
                   <Icon src={step.icon} size={16} />
                 </span>
               </span>
-              {overflow && index === WORKFLOW_STEPS.length - 1 ? <StepFade /> : null}
+              {overflow && index === steps.length - 1 ? <StepFade /> : null}
               <span className="step-label">
                 {step.label.split("\n").map((line) => (
                   <span key={line} style={{ display: "block" }}>

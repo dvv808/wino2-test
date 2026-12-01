@@ -7,6 +7,7 @@ import { MyForderungen, ownActionCount } from "./MyForderungen";
 import { DmsBrowser } from "../dms/DmsBrowser";
 import { MeineListen } from "./MeineAntraege";
 import { GlobalSearch } from "../search/GlobalSearch";
+import { MeinProfil } from "./MeinProfil";
 
 type Area = "Mein Bereich" | "Bestand";
 const AREAS: Area[] = ["Mein Bereich", "Bestand"];
@@ -72,6 +73,7 @@ export function MeinBereichView() {
   const dokumente = area === "Mein Bereich" && page === "Dokumente";
   // Listen → Anträge: what I asked for (Homeoffice, Urlaub, Krank …) and where it stands.
   const listen = area === "Mein Bereich" && page === "Listen";
+  const profil = area === "Mein Bereich" && page === "Profil";
   const { state } = useHonorar();
   // Red bubble on Honorare/Forderungen: own invoices that are open and need action.
   const actionCount = ownActionCount(state);
@@ -144,6 +146,8 @@ export function MeinBereichView() {
           <MyForderungen />
         ) : listen ? (
           <MeineListen />
+        ) : profil ? (
+          <MeinProfil />
         ) : dokumente ? (
           <div className="content-shell admin-body">
             <DmsBrowser ansicht="Standard" title="Meine Dateien" />

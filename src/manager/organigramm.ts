@@ -183,15 +183,22 @@ const notify = () => S.listeners.forEach((listener) => listener());
 })();
 
 /** Everyone with a planned (not yet started) Zuordnung in this group: shown dashed, "ab …, derzeit: …". */
-export function plannedIn(groupId: string): { name: string; z: Zuordnung; current: string }[] {
-  const out: { name: string; z: Zuordnung; current: string }[] = [];
+export function plannedIn(groupId: string): { name: string; z: Zuordnung; current: string; currentId: string }[] {
+  const out: { name: string; z: Zuordnung; current: string; currentId: string }[] = [];
   for (const [name, list] of Object.entries(S.zuordnungen ?? {})) {
     const z = list.find((x) => x.gruppe === groupId && zStatus(x) === "geplant");
     if (!z) continue;
     const now = list.find((x) => x.member && zStatus(x) === "aktiv");
-    out.push({ name, z, current: S.groups.find((g) => g.id === now?.gruppe)?.name ?? "" });
+    out.push({ name, z, current: S.groups.find((g) => g.id === now?.gruppe)?.name ?? "", currentId: now?.gruppe ?? "" });
   }
   return out;
+}
+
+/** A planned move of a person out of their current group: the Mitgliedschaft that starts later elsewhere. */
+export function plannedMoveOf(name: string, fromGroup: string): { von: string; target: string; targetId: string } | null {
+  const z = (S.zuordnungen?.[name] ?? []).find((x) => x.member && x.gruppe !== fromGroup && zStatus(x) === "geplant");
+  if (!z) return null;
+  return { von: z.von, target: S.groups.find((g) => g.id === z.gruppe)?.name ?? "", targetId: z.gruppe };
 }
 
 function set(next: OrgGroup[]) {

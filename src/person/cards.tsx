@@ -417,6 +417,12 @@ function BlockView({ block, previous }: { block: Block; previous?: Block }) {
           {diffRows(block.rows, previous?.kind === "group" ? previous.rows : undefined).map((entry, index) => (
             <RowLine {...entry} key={`${entry.row.label}-${index}`} />
           ))}
+          {block.note ? (
+            <div className="pp-note">
+              <small>{block.note.caption}</small>
+              <p>{block.note.text}</p>
+            </div>
+          ) : null}
         </div>
       </div>
     );

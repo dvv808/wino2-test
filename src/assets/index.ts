@@ -469,3 +469,9 @@ export { default as chatDotGreen } from "./chat/dot-green.svg";
 export { default as chatDotYellow } from "./chat/dot-yellow.svg";
 export { default as chatPin } from "./chat/pin.svg";
 export { default as chatPinFilled } from "./chat/pin-filled.svg";
+// Wino 1 Beschäftigungsdaten cards (Wino - Concepts 21856:70271).
+export { default as w1TimeRecord } from "./wino1/time-record.svg";
+export { default as w1Creator } from "./wino1/creator.svg";
+export { default as w1Responsible } from "./wino1/responsible.svg";
+export { default as w1Favourite } from "./wino1/favourite.svg";
+export { default as w1Key } from "./wino1/key.svg";
