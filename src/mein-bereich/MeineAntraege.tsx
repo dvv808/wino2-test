@@ -1,3 +1,5 @@
+import { HrmReisen } from "../manager/HrmReisen";
+import { ME_MEMBER } from "./MeinProfil";
 import { useEffect, useState } from "react";
 import * as a from "../assets/index";
 import { DmsTable, type DmsColumn } from "../dms/ui";
@@ -235,7 +237,10 @@ export function MeineListen() {
           ))}
         </div>
 
-        {tab !== "antraege" ? (
+        {tab === "reisen" ? (
+          // Reisen / Reiseliste / Reiseübersicht: the HRM list, with Lucy's own trips only.
+          <HrmReisen own={ME_MEMBER} />
+        ) : tab !== "antraege" ? (
           <p className="dms-empty">Diese Liste folgt.</p>
         ) : (
           <>

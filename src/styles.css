@@ -30270,3 +30270,72 @@ button.hz-tab:hover { background: url("./assets/hn-table/tab-bg.png") center / 1
 .hz-table .hz-sub.hz-closed { padding-left: 0; padding-right: 0; }
 .hz-table .hn-st-th.hz-sub > * { min-width: 86px; }
 .hz-table .hz-row > .hz-sub { white-space: nowrap; }
+
+/* HRM Listen → Reisen (Figma Wino 17628:35460): tree table Mitarbeiter → Jahr → Monat → Reise. */
+.hr-table .hn-status-table { min-width: 1960px; }
+.hr-group, .hr-sub { display: contents; }
+.hr-row > div { align-items: center; font-size: 13px; }
+.hr-row.trip > div { align-items: flex-start; padding-top: 14px; padding-bottom: 14px; }
+.hr-row.trip > .hr-c-kmAnAb, .hr-row.trip > .hr-c-strecke, .hr-row.trip > .hr-c-kmJahr, .hr-row.trip > .hr-c-kmGeld, .hr-row.trip > .hr-c-diaeten, .hr-row.trip > .hr-c-summe { justify-content: center; text-align: center; }
+.hr-row > .hr-c-kmJahr, .hr-row > .hr-c-summe, .hr-row > .hr-c-strecke, .hr-row > .hr-c-kmGeld, .hr-row > .hr-c-diaeten, .hr-row > .hr-c-kmAnAb { justify-content: center; text-align: center; }
+.hr-row.year > div { min-height: 32px; padding-top: 6px; padding-bottom: 6px; background: #ebf1f5; }
+.hr-row.month > div { min-height: 32px; padding-top: 6px; padding-bottom: 6px; background: #ebf1f5; }
+.hr-row.year, .hr-row.month, .hr-row.trip { animation: hr-in .35s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes hr-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.hr-person { display: flex; align-items: center; gap: 8px; width: 100%; }
+.hr-person .hrm-person { flex: 1; min-width: 0; }
+.hr-chev { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.hr-chev:hover { background: #ebf1f5; }
+.hr-chev img { transform: rotate(-90deg); transition: transform .2s; }
+.hr-chev.open img { transform: none; }
+.hr-level { display: inline-flex; align-items: center; gap: 6px; }
+.hr-level.l1 { padding-left: 22px; }
+.hr-level.l2 { padding-left: 44px; }
+.hr-count { font-size: 14px; font-weight: 500; }
+.hr-row.year .hr-count, .hr-row.month .hr-count { font-size: 13px; font-weight: 400; }
+.hr-strong { font-size: 14px; font-weight: 500; white-space: nowrap; }
+.hr-status { display: inline-flex; align-items: center; gap: 4px; }
+.hr-when { display: grid; gap: 6px; }
+.hr-when > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hr-car { display: grid; gap: 2px; justify-items: start; }
+/* Car brand in the Figma disc (Ellipse 489: 29px, white, 1px #C6CCDA). */
+.hr-logo { display: grid; place-items: center; width: 29px; height: 29px; margin-bottom: 6px; border: 1px solid #c6ccda; border-radius: 50%; background: #fff; box-sizing: border-box; }
+.hr-logo img { max-width: none; }
+.hr-car b { font-weight: 500; }
+.hr-route { display: grid; gap: 5px; }
+.hr-stop { display: grid; grid-template-columns: 124px auto; gap: 16px; white-space: nowrap; }
+.hr-stop-kind { display: inline-flex; align-items: center; gap: 7px; }
+.hr-stop.termin .hr-stop-kind { font-weight: 500; }
+.hr-stop-text b { font-weight: 500; }
+.hr-stop-text i { color: #6c7a84; }
+.hr-stop.zwischenstopp .hr-stop-kind { gap: 5px; margin-left: -3px; }
+.hr-dot-info { position: relative; width: 10px; height: 10px; flex: none; }
+.hr-dot-info img { position: absolute; left: 0; top: 0; }
+.hr-dot-info .line { left: 4.5px; width: 1px; height: 10px; transform: rotate(180deg) scaleY(.6); }
+.hr-anab { display: flex; flex-direction: column; justify-content: space-between; gap: 26px; }
+.hr-stat .stat-copy small { line-height: 12px; }
+/* Card icon (Figma 17671:129305): gauge in the 30px disc, the warning / clock badge at its lower right. */
+.hr-stat-icon { position: relative; }
+.hr-stat-icon img.gauge { position: absolute; left: 7.7px; top: 10.5px; width: 14.6px; height: 8.5px; max-width: none; }
+.hr-stat-icon img.hr-badge { position: absolute; left: 14px; top: 14px; width: 12px; height: 12px; max-width: none; }
+button.stat-card.active .hr-stat-icon { background: rgba(255, 255, 255, .2); }
+/* Reisen: open month = trips block (rounded bottom-left) + sum row of gradient cards under the number columns (Figma 17671:129344). */
+.hr-row.total > div { min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
+.hr-row.total > :is(.hr-c-kmAnAb, .hr-c-strecke, .hr-c-kmJahr, .hr-c-kmGeld, .hr-c-diaeten, .hr-c-summe) { background: linear-gradient(60deg, #fff 7%, #d3e7f1 94%); font-size: 14px; font-weight: 500; }
+.hr-row.total > .hr-c-kmAnAb { border-bottom-left-radius: 16px; }
+.hr-row.total > .hr-c-summe { border-bottom-right-radius: 12px; }
+.hr-row.total .hz-two { gap: 2px; }
+.hr-sum-cell { display: inline-flex; align-items: center; gap: 4px; margin-right: -10px; }
+.hr-row.trip > .hr-c-summe { justify-content: flex-end; }
+
+/* Reisen backgrounds (Figma 17671:129344): Jahr / Monat rows light blue with thin white dividers; the trips of an open
+   month hang off one tall Jahr/Monat cell (rounded bottom-left), the Mitarbeiter column beside them stays clear. */
+.hr-row.year, .hr-row.month { background: #fff; border-top-color: #fff; box-shadow: none; }
+.hr-row.trip { box-shadow: 2px 0 0 var(--wino-bg-lighter); }
+.hr-row.trip > .hr-c-person { background: #fff; margin-top: -2px; }
+.hr-row.trip:not(.first) > .hr-c-monat { margin-top: -2px; }
+.hr-row.trip > .hr-c-monat { box-shadow: -1px 0 0 var(--wino-bg-lighter); }
+.hr-row.trip.last > div:not(.hr-c-person) { box-shadow: 0 2px 0 var(--wino-bg-lighter); }
+.hr-row.trip.last > .hr-c-monat { border-bottom-left-radius: 16px; box-shadow: -1px 0 0 var(--wino-bg-lighter), 0 2px 0 var(--wino-bg-lighter); }
+.hr-row.total { background: #fff; border-top: 0; box-shadow: none; padding-top: 2px; }
+.hr-row.total > div { background: transparent; }

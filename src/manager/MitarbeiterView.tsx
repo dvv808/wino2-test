@@ -309,6 +309,10 @@ export function MitarbeiterView() {
               <div className="content-shell bestand-body ma-hrm">
                 <HrmListen tab="antraege" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />
               </div>
+            ) : page === "Module" && maModule === "Reiselisten" ? (
+              <div className="content-shell bestand-body ma-hrm">
+                <HrmListen tab="reisen" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />
+              </div>
             ) : page === "Module" && maModule === "Zeitübersichten" ? (
               <div className="content-shell bestand-body ma-hrm">
                 <HrmListen tab="zeit" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />

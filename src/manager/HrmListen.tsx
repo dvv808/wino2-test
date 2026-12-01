@@ -7,6 +7,7 @@ import { decide, loadAntraege, onAntraegeChange, saveAntraege } from "../home/ca
 import { StatCard } from "./FreigabenPanel";
 import { HrmDashboard } from "./HrmDashboard";
 import { HrmZeit } from "./HrmZeit";
+import { HrmReisen } from "./HrmReisen";
 import { HnKicker } from "../honorar/ui";
 import { AbteilungScope, inAuswahl, inZeitpunkt, setSelected, useAuswahl, useAuswahlRaw } from "./mitarbeiterAuswahl";
 import { ABTEILUNGEN } from "./hrmTeam";
@@ -416,6 +417,8 @@ export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: strin
         />
       ) : tab === "zeit" ? (
         <HrmZeit />
+      ) : tab === "reisen" ? (
+        <HrmReisen />
       ) : tab !== "antraege" ? (
         <p className="atab-empty center">Diese Liste folgt.</p>
       ) : (
