@@ -28,7 +28,7 @@ export type Kunde = {
 };
 
 /** Kundenberater: the Kürzel (first two letters of Nachname and Vorname) and the photo. */
-export const BERATER = ["Lucy Dallon", "Janine Gungl", "Gertrud Badura", "Michael Pitzer", "Julia Heigl"];
+export const BERATER = ["Julia Atkinson", "Janine Gungl", "Gertrud Badura", "Michael Pitzer", "Julia Heigl"];
 export const kuerzel = (name: string) => {
   const [first, ...rest] = name.split(" ");
   const last = rest.join(" ") || first;

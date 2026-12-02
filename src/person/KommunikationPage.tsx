@@ -1,4 +1,23 @@
+import { photoOf } from "../manager/hrmTeam";
+import boxArchiv from "../assets/mailbox/archiv.svg";
+import boxArchivGesendet from "../assets/mailbox/archiv-gesendet.svg";
+import boxAusgang from "../assets/mailbox/ausgang.svg";
+import boxCc from "../assets/mailbox/cc.svg";
+import boxChevron from "../assets/mailbox/chevron.svg";
+import boxEingang from "../assets/mailbox/eingang.svg";
+import boxEntwuerfe from "../assets/mailbox/entwuerfe.svg";
+import boxGesendet from "../assets/mailbox/gesendet.svg";
+import boxNameMail from "../assets/mailbox/name-mail.svg";
+import boxPostbox from "../assets/mailbox/postbox.svg";
+import boxSpam from "../assets/mailbox/spam.svg";
 import { useState } from "react";
+import { TEAM, WEB, fakeMail, isEmployee, member } from "../manager/hrmTeam";
+import { Snackbar } from "../ui";
+import { MailContextMenu, RenameDialog, ReplyBox, attachmentItems, type AttachmentAction, type ComposeMode, type Draft, type MailFile, type MailMenuAction } from "./MailCompose";
+import { MAIL_UPLOAD, UploadWizard } from "../chat/ChatFiles";
+import { MAIL_DOMAIN } from "../manager/hrmTeam";
+import { getBox, setBox, useMailVersion } from "./mailStore";
+import mSendPlan from "../assets/mail/send-plan.svg";
 import * as a from "../assets/index";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { ContextMenu, Icon } from "../ui";
@@ -16,10 +35,30 @@ import { REISEPASS_MAIL, partnerMail } from "./versions";
 type Channel = "email" | "telefonie";
 export type Sender = { name: string; mail: string; photo?: string };
 type Attachment = { name: string; type: "pdf" | "jpg"; docTyp?: string };
-type Message = { id: string; from: Sender; to: Sender[]; cc?: Sender[]; day: string; time: string; long: string; body: string[]; attachment?: Attachment };
-type Thread = { id: string; subject: string; tags: string[]; unread: boolean; event?: boolean; messages: Message[] };
+type Message = {
+  id: string;
+  from: Sender;
+  to: Sender[];
+  cc?: Sender[];
+  bcc?: Sender[];
+  day: string;
+  time: string;
+  long: string;
+  body: string[];
+  attachment?: Attachment;
+  /** Written in the reply box (rich text). */
+  html?: string;
+  /** Senden planen: when it goes out. */
+  scheduled?: string;
+  /** Files attached in the reply box (DMS upload / Aus Spaces / carried over). */
+  files?: MailFile[];
+};
+/** Mailbox flags (right-click menu): archived, archived as sent, deleted; `outbox`: started by the user (Neue Email). */
+type Thread = { id: string; subject: string; tags: string[]; unread: boolean; event?: boolean; messages: Message[]; archived?: boolean; archivedSent?: boolean; deleted?: boolean; outbox?: boolean };
 
-const LUCY: Sender = { name: "Lucy Dullon", mail: "lucy.d58q204@makler-w1nter.demo", photo: a.empLucy };
+const LUCY: Sender = { name: "Julia Atkinson", mail: "juli.a31v661@makler-w1nter.demo", photo: a.empLucy };
+/** Hands customers over to the logged-in user herself (she cannot hand them to herself). */
+const PHILIP: Sender = { name: "Philip Winter", mail: "phil.w33x448@makler-w1nter.demo", photo: photoOf("Philip Winter") };
 const CHRISTINE: Sender = { name: "Gertrud Badura", mail: "gert.b89q820@makler-w1nter.demo", photo: a.empChristine };
 const ANNA: Sender = { name: "Julia Heigl", mail: "juli.h78q526@makler-w1nter.demo", photo: a.reqAnna };
 
@@ -49,7 +88,7 @@ function reisepassThreads(partner: Sender, time = "10:15"): Thread[] {
           time,
           long: `Heute, ${time}`,
           attachment: { name: REISEPASS_MAIL.file(partner.name), type: "jpg", docTyp: "Reisepass" },
-          body: ["Hallo Lucy,", "wie besprochen schicke ich dir meinen Reisepass im Anhang.", `Danke und liebe Grüße, ${first}`],
+          body: ["Hallo Julia,", "wie besprochen schicke ich dir meinen Reisepass im Anhang.", `Danke und liebe Grüße, ${first}`],
         },
       ],
     },
@@ -90,6 +129,9 @@ const KUNDE: Sender = { name: "Karin Gruber", mail: "k.gruber@kunde-beispiel.dem
 function ownThreads(me: Sender): Thread[] {
   const first = me.name.split(" ")[0];
   const sign = (who: Sender) => ["Liebe Grüße,", who.name, "Makler Winter"];
+  // The customer handover comes from the logged-in user; in her own inbox it comes from Philip Winter.
+  const giver = me.name === LUCY.name ? PHILIP : LUCY;
+  const giverFirst = giver.name.split(" ")[0];
   return [
     {
       id: "t1",
@@ -106,8 +148,8 @@ function ownThreads(me: Sender): Thread[] {
       tags: ["#Übergabe", "@Makler_Winter"],
       unread: false,
       messages: [
-        { id: "o2b", from: me, to: [LUCY], day: "Mi", time: "14:05", long: "Mittwoch, 14:05", body: ["Hallo Lucy,", "danke, ich melde mich diese Woche noch bei Familie Gruber und stelle mich vor.", `Liebe Grüße, ${first}`] },
-        { id: "o2a", from: LUCY, to: [me], day: "Mi", time: "10:18", long: "Mittwoch, 10:18", attachment: { name: "Uebergabe_Gruber.pdf", type: "pdf" }, body: [`Hallo ${first},`, "ab nächster Woche übernimmst du die Betreuung von Familie Gruber. Im Anhang findest du die Übergabe mit allen offenen Punkten.", ...sign(LUCY)] },
+        { id: "o2b", from: me, to: [giver], day: "Mi", time: "14:05", long: "Mittwoch, 14:05", body: [`Hallo ${giverFirst},`, "danke, ich melde mich diese Woche noch bei Familie Gruber und stelle mich vor.", `Liebe Grüße, ${first}`] },
+        { id: "o2a", from: giver, to: [me], day: "Mi", time: "10:18", long: "Mittwoch, 10:18", attachment: { name: "Uebergabe_Gruber.pdf", type: "pdf" }, body: [`Hallo ${first},`, "ab nächster Woche übernimmst du die Betreuung von Familie Gruber. Im Anhang findest du die Übergabe mit allen offenen Punkten.", ...sign(giver)] },
       ],
     },
     {
@@ -155,7 +197,7 @@ function threadsFor(partner: Sender, partnerId: string, mailTime?: string): Thre
       unread: true,
       messages: [
         { id: "m1c", from: LUCY, to: [partner], day: "heute", time: "09:46", long: "Heute, 09:46", attachment: { name: "Haushaltsversicherung_Angebot.pdf", type: "pdf" }, body: [`Hallo ${first},`, "wie besprochen findest du im Anhang das Angebot zur Haushaltsversicherung. Bitte sieh es dir in Ruhe an und gib mir Bescheid, ob alles passt.", ...sign(LUCY)] },
-        { id: "m1b", from: partner, to: [LUCY], day: "Mo", time: "16:20", long: "Montag, 16:20", body: ["Hallo Lucy,", "danke für das Gespräch. Kannst du mir das Angebot noch per Mail schicken?", `Liebe Grüße, ${first}`] },
+        { id: "m1b", from: partner, to: [LUCY], day: "Mo", time: "16:20", long: "Montag, 16:20", body: ["Hallo Julia,", "danke für das Gespräch. Kannst du mir das Angebot noch per Mail schicken?", `Liebe Grüße, ${first}`] },
         { id: "m1a", from: LUCY, to: [partner], day: "Mo", time: "10:05", long: "Montag, 10:05", body: [`Hallo ${first},`, "ich habe mir deine Wohnsituation angesehen. Für die neue Wohnung empfehle ich eine Haushaltsversicherung. Melde dich gerne für einen Termin.", ...sign(LUCY)] },
       ],
     },
@@ -165,7 +207,7 @@ function threadsFor(partner: Sender, partnerId: string, mailTime?: string): Thre
       tags: ["#Bankverbindung"],
       unread: false,
       messages: [
-        { id: "m2", from: partner, to: [LUCY], cc: [CHRISTINE], day: "Mi", time: "12:12", long: "Mittwoch, 12:12", body: ["Hallo Lucy,", "ich habe ein neues Konto bei der Sparkasse Mondsee. Muss ich die neue IBAN irgendwo eintragen oder machst du das für mich?", `Danke und liebe Grüße, ${first}`] },
+        { id: "m2", from: partner, to: [LUCY], cc: [CHRISTINE], day: "Mi", time: "12:12", long: "Mittwoch, 12:12", body: ["Hallo Julia,", "ich habe ein neues Konto bei der Sparkasse Mondsee. Muss ich die neue IBAN irgendwo eintragen oder machst du das für mich?", `Danke und liebe Grüße, ${first}`] },
       ],
     },
     {
@@ -201,32 +243,120 @@ function threadsFor(partner: Sender, partnerId: string, mailTime?: string): Thre
 }
 
 function Avatar({ who, size = 40 }: { who: Sender; size?: number }) {
-  return (
-    who.photo ? (
+  // Figma "Profile Avatar": Winter (internal) = the person's photo; Extern = the light green disc with initials.
+  const photo = who.photo || (isInternal(who) ? photoOf(who.name) : "");
+  if (photo)
+    return (
       <span className="km-avatar" style={{ width: size, height: size }}>
-        <img src={who.photo} alt="" />
+        <img src={photo} alt="" />
         <i className="km-online" />
       </span>
-    ) : (
-      // The partner: the light grey partner icon (as in the Bestand Kunden list).
-      <span className="kd-avatar">
-        <img src={a.avatarBg} alt="" />
-        <img className="glyph" src={a.clientBlank} alt="" />
-      </span>
-    )
+    );
+  const initials = who.name
+    .split(/[\s.@]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+  return (
+    <span className="km-avatar extern" style={{ width: size, height: size }} title={`${who.name} (extern)`}>
+      {initials}
+    </span>
   );
 }
 
 const DISPLAY_MAIL = (who: Sender) => who.mail;
 
+type FolderId = "eingang" | "postbox" | "cc" | "spam" | "entwuerfe" | "ausgang" | "gesendet" | "geplant" | "archiv" | "archivGesendet";
+/** The mailbox folders, in their Figma groups (Eingang …, Entwürfe, Ausgang / Gesendete, Archiv). */
+const FOLDERS: { id: FolderId; label: string; icon: string }[][] = [
+  [
+    { id: "eingang", label: "Eingang", icon: boxEingang },
+    { id: "postbox", label: "Eingang Postbox", icon: boxPostbox },
+    { id: "cc", label: "Eingang CC, BCC", icon: boxCc },
+    { id: "spam", label: "Eingang Spam", icon: boxSpam },
+  ],
+  [{ id: "entwuerfe", label: "Entwürfe", icon: boxEntwuerfe }],
+  [
+    { id: "ausgang", label: "Ausgang", icon: boxAusgang },
+    { id: "gesendet", label: "Gesendete", icon: boxGesendet },
+    { id: "geplant", label: "Senden geplant", icon: mSendPlan },
+  ],
+  [
+    { id: "archiv", label: "Archiv Eingang", icon: boxArchiv },
+    { id: "archivGesendet", label: "Archiv Gesendet", icon: boxArchivGesendet },
+  ],
+];
+/** Which threads a folder holds (folders without a rule are empty for now). */
+const FOLDER_RULE = (me: Sender): Partial<Record<FolderId, (t: Thread) => boolean>> => ({
+  cc: (t) => !t.deleted && t.messages.some((m) => m.cc?.some((c) => c.name === me.name)),
+  gesendet: (t) => !t.deleted && t.messages.some((m) => m.from.name === me.name && !m.scheduled),
+  geplant: (t) => !t.deleted && t.messages.some((m) => m.scheduled),
+  archiv: (t) => !t.deleted && Boolean(t.archived),
+  archivGesendet: (t) => !t.deleted && Boolean(t.archivedSent),
+});
+
 /**
  * `own`: a Mitarbeiter's own Kommunikation mirrored in their Mitarbeiter tab (their Firmen-Mail, same mailbox UI);
  * without it the page shows the open partner file's Kommunikation.
  */
-export function KommunikationPage({ own }: { own?: Sender } = {}) {
+export function KommunikationPage({ own, home }: { own?: Sender; home?: boolean } = {}) {
+  useMailVersion();
   const workflow = useWorkflow();
   const personName = own?.name ?? workflow.personName;
   const [channel, setChannel] = useState<Channel>("email");
+  const [folder, setFolder] = useState<FolderId>("eingang");
+
+  if (home && own) {
+    // Home → Kommunikation → E-Mail: the main mailbox with its folders (Figma 7096:85560).
+    const all = mailboxThreads(own, `ma-${own.name}`, undefined, false);
+    const rule = FOLDER_RULE(own);
+    const count = (id: FolderId) => (id === "eingang" ? all.filter((t) => INBOX(t) && t.unread).length : rule[id] ? all.filter(rule[id]!).length : 0);
+    const current = FOLDERS.flat().find((f) => f.id === folder)!;
+    return (
+      <ShelfBody>
+        <aside className="pp-side km-box-side">
+          <header className="km-box-head">
+            <span className="km-box-avatar">{own.photo ? <img src={own.photo} alt="" /> : null}</span>
+            <span className="km-box-who">
+              <span className="km-box-name">
+                <img src={boxNameMail} alt="" width={22} height={13} />
+                <strong>{own.name}</strong>
+                <img src={boxChevron} alt="" width={36} height={28} className="km-box-chev" />
+              </span>
+              <small>{own.mail}</small>
+            </span>
+          </header>
+          <nav className="km-box-folders" aria-label="Postfach">
+            {FOLDERS.map((group, i) => (
+              <div className="km-box-group" key={i}>
+                {group.map((f) => {
+                  const n = count(f.id);
+                  return (
+                    <button type="button" key={f.id} className={`km-box-folder${folder === f.id ? " active" : ""}`} aria-current={folder === f.id} onClick={() => setFolder(f.id)}>
+                      <img src={f.icon} alt="" width={24} height={24} />
+                      <span>{f.label}</span>
+                      {n > 0 ? <b className="km-box-count">{n}</b> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+        </aside>
+        <main className="pp-main km-main">
+          {folder === "eingang" || rule[folder] ? (
+            <Mailbox key={folder} partner={own} partnerId={`ma-${own.name}`} reisepass={false} only={folder === "eingang" ? undefined : rule[folder]} />
+          ) : (
+            <section className="mb-empty km-tba">
+              <h1>{current.label}</h1>
+              <p>In diesem Ordner liegen keine E-Mails.</p>
+            </section>
+          )}
+        </main>
+      </ShelfBody>
+    );
+  }
 
   return (
     <ShelfBody>
@@ -296,25 +426,178 @@ function NoMail() {
   );
 }
 
-function Mailbox({ partner, partnerId, mailTime, reisepass }: { partner: Sender; partnerId: string; mailTime?: string; reisepass: boolean }) {
+/** Inbox (Eingang): everything but deleted, archived and the user's own new mails (those live in Gesendete / Senden geplant). */
+const INBOX = (t: Thread) => !t.deleted && !t.archived && !t.archivedSent && !t.outbox;
+const boxKey = (partnerId: string, mailTime?: string) => `${partnerId}|${mailTime ?? ""}`;
+function seedThreads(partner: Sender, partnerId: string, mailTime: string | undefined, reisepass: boolean): Thread[] {
+  return threadsFor(partner, partnerId, mailTime).map((t) => (t.id === (reisepass ? "t1" : "t2") ? { ...t, unread: false } : t));
+}
+/** The mailbox's threads (shared store): the same for every folder of this mailbox. */
+function mailboxThreads(partner: Sender, partnerId: string, mailTime: string | undefined, reisepass: boolean): Thread[] {
+  return getBox<Thread>(boxKey(partnerId, mailTime), () => seedThreads(partner, partnerId, mailTime, reisepass));
+}
+
+function Mailbox({
+  partner,
+  partnerId,
+  mailTime,
+  reisepass,
+  only,
+}: {
+  partner: Sender;
+  partnerId: string;
+  mailTime?: string;
+  reisepass: boolean;
+  /** A mailbox folder (Home → E-Mail): only these threads. */
+  only?: (thread: Thread) => boolean;
+}) {
   const filePartnerId = partnerId;
-  const [threads, setThreads] = useState<Thread[]>(() => threadsFor(partner, filePartnerId, mailTime).map((t) => (t.id === (reisepass ? "t1" : "t2") ? { ...t, unread: false } : t)));
-  const [selected, setSelected] = useState<string>(reisepass ? "t1" : "t2");
+  useMailVersion();
+  const key = boxKey(filePartnerId, mailTime);
+  const all = mailboxThreads(partner, filePartnerId, mailTime, reisepass);
+  const setThreads = (fn: (list: Thread[]) => Thread[]) => setBox(key, fn(getBox<Thread>(key, () => [])));
+  const visible = only ?? INBOX;
+  const threads = all.filter(visible);
+  const [selected, setSelected] = useState<string>(() => (threads.some((t) => t.id === (reisepass ? "t1" : "t2")) ? (reisepass ? "t1" : "t2") : threads[0]?.id ?? ""));
   const [preview, setPreview] = useState<Attachment | null>(null);
   const [open, setOpen] = useState<string[]>(["t3"]);
   const current = threads.find((t) => t.id === selected) ?? threads[0];
   const unread = threads.filter((t) => t.unread).length;
+  // The logged-in user writes: in an own inbox that is its owner, in a partner file the user (Julia Atkinson).
+  const me: Sender = filePartnerId.startsWith("ma-") ? partner : LUCY;
+  const [compose, setCompose] = useState<{ mode: ComposeMode; threadId?: string; n: number; files?: MailFile[] } | null>(null);
+  const [renameFile, setRenameFile] = useState<{ threadId: string; msgId: string; index: number; name: string } | null>(null);
+  const [ablegen, setAblegen] = useState<File | null>(null);
+  const [menu, setMenu] = useState<{ threadId: string; x: number; y: number } | null>(null);
+  const [snack, setSnack] = useState<{ message: string; tone?: "ok" | "error"; undo?: () => void } | null>(null);
 
   const select = (id: string) => {
     setSelected(id);
     setThreads((list) => list.map((t) => (t.id === id ? { ...t, unread: false } : t)));
   };
-  const toggleRead = () => current && setThreads((list) => list.map((t) => (t.id === current.id ? { ...t, unread: !t.unread } : t)));
-  const archive = () => {
-    if (!current) return;
-    const rest = threads.filter((t) => t.id !== current.id);
-    setThreads(rest);
-    setSelected(rest[0]?.id ?? "");
+  const patch = (id: string, part: Partial<Thread>) => setThreads((list) => list.map((t) => (t.id === id ? { ...t, ...part } : t)));
+  const toggleRead = () => current && patch(current.id, { unread: !current.unread });
+  /** Moves a mail out of the list (archive, archive as sent, delete) with a Rückgängig snackbar. */
+  const move = (thread: Thread, part: Partial<Thread>, message: string, tone: "ok" | "error" = "ok") => {
+    const before = getBox<Thread>(key, () => []);
+    patch(thread.id, part);
+    if (thread.id === current?.id) setSelected(threads.find((t) => t.id !== thread.id)?.id ?? "");
+    setSnack({ message, tone, undo: () => setBox(key, before) });
+  };
+  const archive = () => current && move(current, { archived: true }, "E-Mail wurde in den Ordner: Archiv verschoben.");
+  const openCompose = (mode: ComposeMode, threadId?: string, files?: MailFile[]) => {
+    if (threadId) select(threadId);
+    setCompose({ mode, threadId: mode === "new" ? undefined : threadId ?? current?.id, n: Date.now(), files });
+  };
+  /** A message's attachments: the seeded one plus files sent from the reply box. */
+  const filesOf = (m: Message): MailFile[] => [...(m.attachment ? [asMailFile(m.attachment)] : []), ...(m.files ?? [])];
+  /** ⋮ of an attachment in a received mail (extern: Herunterladen / Ablegen; intern: Umbenennen … In Spaces anzeigen). */
+  const onAttachment = async (action: AttachmentAction, thread: Thread, m: Message, index: number, file: MailFile) => {
+    const att: Attachment = { name: file.name, type: /^image\//.test(file.mime) || /\.jpe?g$/i.test(file.name) ? "jpg" : "pdf" };
+    if (action === "ansehen") setPreview(att);
+    else if (action === "download") {
+      await downloadAttachment(att);
+      setSnack({ message: "Anhang wurde heruntergeladen." });
+    } else if (action === "ablegen") {
+      const blob = await (await fetch(a.docPage1)).blob();
+      setAblegen(new File([blob], file.name, { type: att.type === "jpg" ? "image/jpeg" : "application/pdf" }));
+    } else if (action === "rename") setRenameFile({ threadId: thread.id, msgId: m.id, index, name: file.name });
+    else if (action === "link") {
+      const url = `${location.origin}${location.pathname}#/mein-bereich/mein-bereich/dokumente?datei=${encodeURIComponent(file.name)}`;
+      void navigator.clipboard?.writeText(url);
+      setSnack({ message: "Link zur Datei wurde kopiert." });
+    } else if (action === "share") openCompose("new", undefined, [file]);
+    else if (action === "spaces") location.hash = "#/mein-bereich/mein-bereich/dokumente";
+  };
+  /** Umbenennen of a received attachment: only in this mail. */
+  const renameAttachment = (name: string) => {
+    if (!renameFile) return;
+    setThreads((list) =>
+      list.map((t) =>
+        t.id !== renameFile.threadId
+          ? t
+          : {
+              ...t,
+              messages: t.messages.map((m) => {
+                if (m.id !== renameFile.msgId) return m;
+                if (m.attachment && renameFile.index === 0) return { ...m, attachment: { ...m.attachment, name } };
+                const offset = m.attachment ? 1 : 0;
+                return { ...m, files: (m.files ?? []).map((f, i) => (i === renameFile.index - offset ? { ...f, name } : f)) };
+              }),
+            },
+      ),
+    );
+    setRenameFile(null);
+    setSnack({ message: "Anhang wurde umbenannt." });
+  };
+  const onMenu = (action: MailMenuAction, thread: Thread) => {
+    if (action === "read") patch(thread.id, { unread: false });
+    else if (action === "unread") patch(thread.id, { unread: true });
+    else if (action === "reply" || action === "replyAll" || action === "forward") openCompose(action, thread.id);
+    else if (action === "delete") move(thread, { deleted: true }, "E-Mail wurde gelöscht.", "error");
+    else if (action === "archive") move(thread, { archived: true }, "E-Mail wurde in den Ordner: Archiv verschoben.");
+    else if (action === "archiveSent") move(thread, { archivedSent: true }, "E-Mail wurde in den Ordner: Archiv Gesendet verschoben.");
+    else if (action === "attachments") {
+      const files = thread.messages.flatMap((m) => (m.attachment ? [m.attachment] : []));
+      files.forEach((f) => void downloadAttachment(f));
+      setSnack({ message: files.length === 1 ? "Anhang wurde heruntergeladen." : "Anhänge wurden heruntergeladen." });
+    }
+  };
+
+  // ---------------- reply box
+  const composeThread = compose?.threadId ? all.find((t) => t.id === compose.threadId) : undefined;
+  const people = (list: Sender[]) => list.filter((p, i, arr) => p.mail !== me.mail && arr.findIndex((x) => x.mail === p.mail) === i);
+  const initial = (): Omit<Draft, "html" | "text" | "files"> & { files?: MailFile[] } => {
+    const last = composeThread?.messages[0];
+    if (!compose || compose.mode === "new" || !last) return { to: [], cc: [], bcc: [], tags: [], subject: compose?.files?.length ? compose.files[0].name : "", files: compose?.files };
+    const sender = last.from.mail === me.mail ? last.to : [last.from];
+    if (compose.mode === "reply") return { to: people(sender), cc: [], bcc: [], tags: composeThread.tags, subject: composeThread.subject };
+    if (compose.mode === "replyAll") return { to: people([...sender, ...last.to]), cc: people(last.cc ?? []), bcc: [], tags: composeThread.tags, subject: composeThread.subject };
+    // Weiterleiten carries the attachments along.
+    return { to: [], cc: [], bcc: [], tags: composeThread.tags, subject: `WG: ${composeThread.subject}`, files: filesOf(last) };
+  };
+  const options: Sender[] = [
+    ...people(all.flatMap((t) => t.messages.flatMap((m) => [m.from, ...m.to, ...(m.cc ?? [])]))),
+    ...TEAM.filter(isEmployee)
+      .filter((m) => m.name !== me.name)
+      .map((m) => ({ name: m.name, mail: WEB[m.name]?.mail || fakeMail(m.name) })),
+  ].filter((p, i, arr) => arr.findIndex((x) => x.mail === p.mail) === i);
+  const suggestions = composeThread
+    ? people(composeThread.messages.flatMap((m) => [m.from, ...m.to])).map((p) => (member(p.name) ? `MA: ${p.name}` : p.name))
+    : filePartnerId.startsWith("ma-")
+      ? []
+      : [partner.name];
+  const signature = ["Liebe Grüße,", me.name, member(me.name) ? `${member(me.name)!.role} · Makler Winter` : "Makler Winter", me.mail];
+  const send = (draft: Draft, scheduled?: { label: string }) => {
+    if (!compose) return;
+    const before = getBox<Thread>(key, () => []);
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const lines = draft.text.split("\n").map((l) => l.trim()).filter(Boolean);
+    const quote = compose.mode === "forward" && composeThread ? ["---------- Weitergeleitete Nachricht ----------", `Von: ${composeThread.messages[0].from.name}`, ...composeThread.messages[0].body] : [];
+    const msg: Message = {
+      id: `m-${now.getTime()}`,
+      from: me,
+      to: draft.to,
+      cc: draft.cc,
+      bcc: draft.bcc,
+      day: "heute",
+      time,
+      long: `Heute, ${time}`,
+      body: [...lines, ...quote],
+      html: draft.html + (quote.length ? `<p class="km-quote">${quote.join("<br>")}</p>` : ""),
+      scheduled: scheduled?.label,
+      files: draft.files.length ? draft.files : undefined,
+    };
+    if (composeThread && compose.mode !== "new") {
+      setThreads((list) => list.map((t) => (t.id === composeThread.id ? { ...t, tags: draft.tags, unread: false, messages: [msg, ...t.messages] } : t)));
+    } else {
+      const id = `n-${now.getTime()}`;
+      setThreads((list) => [{ id, subject: draft.subject.trim() || "(Kein Betreff)", tags: draft.tags, unread: false, outbox: true, messages: [msg] }, ...list]);
+      if (visible({ id, subject: "", tags: [], unread: false, outbox: true, messages: [msg] })) setSelected(id);
+    }
+    setCompose(null);
+    setSnack({ message: scheduled ? `E-Mail wird am ${scheduled.label} versendet.` : "E-Mail wurde gesendet.", undo: () => setBox(key, before) });
   };
 
   return (
@@ -329,11 +612,11 @@ function Mailbox({ partner, partnerId, mailTime, reisepass }: { partner: Sender;
           </span>
         </label>
         <span className="km-tools">
-          <button type="button">
+          <button type="button" onClick={() => openCompose("new")}>
             <img src={a.kmNewMail} alt="" width={26} height={19} />
             Neue Email
           </button>
-          <button type="button" onClick={() => setThreads(threadsFor(partner, filePartnerId, mailTime))}>
+          <button type="button" onClick={() => setBox(key, seedThreads(partner, filePartnerId, mailTime, reisepass))}>
             <span className="km-refresh">
               <img src={a.kmRefreshA} alt="" width={25} height={15} />
               <img src={a.kmRefreshB} alt="" width={15} height={15} />
@@ -350,18 +633,18 @@ function Mailbox({ partner, partnerId, mailTime, reisepass }: { partner: Sender;
             Archivieren
           </button>
           <i className="km-sep" />
-          <button type="button">
+          <button type="button" disabled={!current} onClick={() => openCompose("reply")}>
             <img src={a.kmReply} alt="" width={13} height={20} />
             Antworten
           </button>
-          <button type="button">
+          <button type="button" disabled={!current} onClick={() => openCompose("replyAll")}>
             <span className="km-reply-all">
               <img src={a.kmReplyAllA} alt="" width={12} height={19} />
               <img src={a.kmReplyAllB} alt="" width={12} height={19} />
             </span>
             Allen Antworten
           </button>
-          <button type="button">
+          <button type="button" disabled={!current} onClick={() => openCompose("forward")}>
             <img className="km-forward" src={a.kmForward} alt="" width={13} height={20} />
             Weiterleiten
           </button>
@@ -400,7 +683,15 @@ function Mailbox({ partner, partnerId, mailTime, reisepass }: { partner: Sender;
             const replied = thread.messages.some((m) => m.from.mail === partner.mail) && last.from.mail !== partner.mail;
             return (
               <div className="km-item-wrap" key={thread.id}>
-                <button type="button" className={["km-item", active ? "active" : "", thread.unread ? "unread" : ""].join(" ")} onClick={() => select(thread.id)}>
+                <button
+                  type="button"
+                  className={["km-item", active ? "active" : "", thread.unread ? "unread" : "", menu?.threadId === thread.id ? "menu" : ""].join(" ")}
+                  onClick={() => select(thread.id)}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setMenu({ threadId: thread.id, x: event.clientX, y: event.clientY });
+                  }}
+                >
                   <span className="km-item-top">
                     <strong>
                       {replied ? <img src={a.kmReplySmall} alt="" width={7} height={9} /> : null}
@@ -415,7 +706,13 @@ function Mailbox({ partner, partnerId, mailTime, reisepass }: { partner: Sender;
                       {last.day}, {last.time}
                     </small>
                   </span>
-                  <span className="km-item-text">{last.body.slice(1).join(" ")}</span>
+                  <span className="km-item-text">{(last.html || last.body.length < 2 ? last.body : last.body.slice(1)).join(" ")}</span>
+                  {last.scheduled ? (
+                    <span className="km-item-planned">
+                      <img src={mSendPlan} alt="" width={16} height={16} />
+                      Geplant: {last.scheduled}
+                    </span>
+                  ) : null}
                   {replies > 0 ? (
                     <span
                       className={expanded ? "km-replies open" : "km-replies"}
@@ -452,7 +749,20 @@ function Mailbox({ partner, partnerId, mailTime, reisepass }: { partner: Sender;
         </div>
 
         <div className="km-read">
-          {current ? (
+          {compose ? (
+            <ReplyBox
+              key={compose.n}
+              mode={compose.mode}
+              me={me}
+              initial={initial()}
+              options={options}
+              suggestions={suggestions}
+              signature={signature}
+              onSend={send}
+              onCancel={() => setCompose(null)}
+            />
+          ) : null}
+          {compose?.mode === "new" ? null : current ? (
             current.messages.map((m) => (
               <article className="km-msg" key={m.id}>
                 <header className="km-msg-head">
@@ -483,15 +793,15 @@ function Mailbox({ partner, partnerId, mailTime, reisepass }: { partner: Sender;
                   <div className="km-msg-side">
                     <span>{m.long}</span>
                     <span className="km-round-row">
-                      <button type="button" aria-label="Antworten">
+                      <button type="button" aria-label="Antworten" onClick={() => openCompose("reply")}>
                         <img src={a.kmRoundReply} alt="" width={26} height={26} />
                       </button>
-                      <button type="button" aria-label="Allen Antworten" className="km-round">
+                      <button type="button" aria-label="Allen Antworten" className="km-round" onClick={() => openCompose("replyAll")}>
                         <img src={a.kmRound} alt="" width={26} height={26} />
                         <img className="km-round-glyph a" src={a.kmReplyAllA} alt="" width={8} height={12} />
                         <img className="km-round-glyph b" src={a.kmReplyAllA} alt="" width={8} height={12} />
                       </button>
-                      <button type="button" aria-label="Weiterleiten">
+                      <button type="button" aria-label="Weiterleiten" onClick={() => openCompose("forward")}>
                         <img src={a.kmRoundForward} alt="" width={26} height={26} />
                       </button>
                       <button type="button" aria-label="Mehr" className="km-round">
@@ -501,15 +811,30 @@ function Mailbox({ partner, partnerId, mailTime, reisepass }: { partner: Sender;
                     </span>
                   </div>
                 </header>
-                {m.attachment ? (
-                  <AttachmentChip file={m.attachment} onOpen={() => setPreview(m.attachment!)} />
+                {filesOf(m).length ? (
+                  <div className="km-attach-row">
+                    {filesOf(m).map((f, i) => (
+                      <AttachmentChip key={`${f.name}-${i}`} file={f} internal={isInternal(m.from)} onAction={(action) => void onAttachment(action, current, m, i, f)} />
+                    ))}
+                  </div>
                 ) : null}
                 <hr />
-                <div className="km-msg-body">
-                  {m.body.map((line, i) => (
-                    <p key={i}>{line}</p>
-                  ))}
-                </div>
+                {m.scheduled ? (
+                  <p className="km-msg-planned">
+                    <img src={mSendPlan} alt="" width={18} height={18} />
+                    Geplant: wird am {m.scheduled} versendet
+                  </p>
+                ) : null}
+                {m.html ? (
+                  // Written in the reply box by the user (rich text, kept in this browser only).
+                  <div className="km-msg-body" dangerouslySetInnerHTML={{ __html: m.html }} />
+                ) : (
+                  <div className="km-msg-body">
+                    {m.body.map((line, i) => (
+                      <p key={i}>{line}</p>
+                    ))}
+                  </div>
+                )}
                 <p className="km-disclaimer">{DISCLAIMER}</p>
               </article>
             ))
@@ -521,31 +846,58 @@ function Mailbox({ partner, partnerId, mailTime, reisepass }: { partner: Sender;
           <FilePreview value={{ kind: "file", text: preview.name, type: preview.type, docTyp: preview.docTyp }} onClose={() => setPreview(null)} placeholder />
         ) : null}
       </div>
+      {menu ? (
+        <MailContextMenu
+          at={{ x: menu.x, y: menu.y }}
+          hasAttachments={Boolean(all.find((t) => t.id === menu.threadId)?.messages.some((m) => m.attachment))}
+          onClose={() => setMenu(null)}
+          onPick={(action) => {
+            const thread = all.find((t) => t.id === menu.threadId);
+            if (thread) onMenu(action, thread);
+          }}
+        />
+      ) : null}
+      {renameFile ? <RenameDialog name={renameFile.name} onClose={() => setRenameFile(null)} onSave={renameAttachment} /> : null}
+      {ablegen ? (
+        <UploadWizard
+          context={MAIL_UPLOAD}
+          file={ablegen}
+          onClose={() => setAblegen(null)}
+          onDone={(f) => {
+            setAblegen(null);
+            setSnack({ message: `Anhang wurde in Spaces abgelegt${f.path?.length ? `: ${f.path.join(" / ")}` : ""}.` });
+          }}
+        />
+      ) : null}
+      {snack ? <Snackbar key={snack.message + String(Date.now() % 1000)} message={snack.message} tone={snack.tone} onUndo={snack.undo ? () => (snack.undo?.(), setSnack(null)) : undefined} onClose={() => setSnack(null)} /> : null}
     </section>
   );
 }
 
-/** Attachment of a mail (Figma 6404:16329): icon, name, type and "ansehen"; ⋮ opens Ansehen / Herunterladen. */
-function AttachmentChip({ file, onOpen }: { file: Attachment; onOpen: () => void }) {
+/**
+ * Attachment of a mail (Figma 6404:16329): icon, name, type and "ansehen"; ⋮ = the Figma attachment menu – from an
+ * external mail Herunterladen / Ablegen, from an internal one (Winter) Umbenennen, Link kopieren, Teilen, Herunterladen,
+ * In Spaces anzeigen.
+ */
+function AttachmentChip({ file, internal, onAction }: { file: MailFile; internal: boolean; onAction: (action: AttachmentAction) => void }) {
+  const jpg = /^image\//.test(file.mime) || /\.jpe?g$/i.test(file.name);
   return (
     <div className="km-attach">
-      <span className="km-attach-icon">{file.type === "pdf" ? <img src={a.kmPdf} alt="" /> : <img className="jpg" src={a.jpg} alt="" />}</span>
+      <span className="km-attach-icon">{jpg ? <img className="jpg" src={a.jpg} alt="" /> : <img src={a.kmPdf} alt="" />}</span>
       <span className="km-attach-copy">
         <strong>{file.name}</strong>
         <span>
-          {file.type.toUpperCase()}
-          <button type="button" className="km-attach-open" onClick={onOpen}>
+          {jpg ? "JPG" : (/\.([a-z0-9]+)$/i.exec(file.name)?.[1] ?? "PDF").toUpperCase()}
+          <button type="button" className="km-attach-open" onClick={() => onAction("ansehen")}>
             ansehen
           </button>
         </span>
       </span>
-      <ContextMenu
-        label="Anhang Aktionen"
-        items={[
-          { label: "Ansehen", icon: a.eye, onSelect: onOpen },
-          { label: "Herunterladen", icon: a.download, onSelect: () => void downloadAttachment(file) },
-        ]}
-      />
+      <ContextMenu label="Anhang Aktionen" items={attachmentItems(internal).map((item) => ({ label: item.label, icon: item.icon, onSelect: () => onAction(item.id) }))} />
     </div>
   );
 }
+
+/** Winter (internal) senders have the company domain; everyone else is extern (Figma "Profile Avatar"). */
+const isInternal = (who: Sender) => who.mail.toLowerCase().endsWith(`@${MAIL_DOMAIN}`);
+const asMailFile = (att: Attachment): MailFile => ({ name: att.name, mime: att.type === "jpg" ? "image/jpeg" : "application/pdf", size: 240 * 1024 });

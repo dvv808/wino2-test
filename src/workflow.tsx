@@ -474,7 +474,8 @@ function seedPartnerFiles(): Record<PartnerId, PartnerFile> {
 }
 
 function useWorkflowState() {
-  const [initialRoute] = useState(() => hashToRoute(window.location.hash));
+  // A fresh start (no route) lands on Management: Winter Versicherung → HRM.
+  const [initialRoute] = useState(() => hashToRoute(window.location.hash.replace(/^#\/?/, "") ? window.location.hash : "#/management/hrm/dashboard"));
   const [activeStep, setActiveStep] = useState<StepId>(initialRoute.activeStep ?? "tasks");
   const [done, setDone] = useState<Partial<Record<StepId, boolean>>>({});
 
@@ -578,11 +579,12 @@ function useWorkflowState() {
   /** Management: Bestand (Freigaben …) or HRM (Anträge …), and the list tab. In the URL. */
   /** Kommunikationsdaten of the Maklervereinbarung per partner: picked from the Stammdaten, empty ("Auswahl") at first. */
   const [commsChoices, setCommsChoices] = useState<Record<string, CommsChoice>>({});
-  const [managerNav, setManagerNav] = useState<ManagerNav>(initialRoute.managerNav ?? { area: "bestand", tab: "freigaben" });
+  const [managerNav, setManagerNav] = useState<ManagerNav>(initialRoute.managerNav ?? { area: "hrm", tab: "dashboard" });
   /** The home area behind the logo: Planner, Kommunikation, Bestand, Wissen. */
   const [homeFrom, setHomeFrom] = useState<View | null>(null);
   /** Management (Bestandsmanager, Finanzen) is a tab like the partner files: it stays in the header until it is closed. */
-  const [managementOpen, setManagementOpen] = useState(MANAGEMENT_VIEWS.includes(initialRoute.view ?? "person"));
+  // Open from the start (on HRM), also when the app starts on another page.
+  const [managementOpen, setManagementOpen] = useState(true);
   const [lastManagementView, setLastManagementView] = useState<View>(
     MANAGEMENT_VIEWS.includes(initialRoute.view ?? "person") ? (initialRoute.view as View) : "manager",
   );

@@ -110,6 +110,15 @@ const NAV_LABELS = [
   "Mein Bereich",
   "Profil",
   "Listen",
+  "Arbeitszeit & Kalender",
+  "Zeitübersichten",
+  "Reiselisten",
+  "AZ Aufzeichnungen / Abschlüsse",
+  "AZ Überträge",
+  "Regiestunden",
+  "Beantragungen",
+  "Weiterbildung",
+  "MA Gespräche",
   "Dokumente",
   "Honorare/Forderungen",
   "Schnellsuche",
@@ -119,6 +128,11 @@ const NAV_LABELS = [
   "Schäden",
   "Angebote",
   "Objekte",
+  "Neuigkeiten",
+  "Besonderen Bedingungen",
+  "Mitarbeitendehandbuch",
+  "Weiterbildungen",
+  "Dateien",
 ];
 
 /** "Workflows & To-Dos" → "workflows-und-to-dos", "Übersicht" → "uebersicht". */
@@ -233,7 +247,8 @@ export function routeToHash({
   if (view === "freigabe" && freigabeId) return `#/${MANAGER}/${freigabeId}`;
   if (view === "manager" || view === "freigabe") {
     const place = managerNav ?? { area: "bestand", tab: "freigaben" };
-    return `#/management/${place.area}/${place.tab}`;
+    // Infrastruktur now lives under the Organisation tab: its URL says organisation.
+    return `#/management/${place.area === "infrastruktur" ? "organisation" : place.area}/${place.tab}`;
   }
   const pane = workflowPane && workflowPane !== "workflow" ? PANE_SLUGS[workflowPane] : null;
   if (pane) return `#/${personRoot(partnerId)}/${WORKFLOW}/${pane}`;
@@ -250,7 +265,7 @@ export function hashToRoute(hash: string): Route {
   if (parts[0] === "home") return { view: "home", nav: navOf(parts.slice(1), { area: "Planner", page: "Workflows & To-Dos" }) };
   // Management: management/<area>/<tab>[/<freigabe>]. Older links (bestandsmanager/…) mean the same.
   if (parts[0] === "management" && parts[1] !== "finanzen") {
-    const area = parts[1] === "hrm" ? "hrm" : parts[1] === "infrastruktur" ? "infrastruktur" : "bestand";
+    const area = parts[1] === "hrm" ? "hrm" : parts[1] === "infrastruktur" || parts[1] === "organisation" ? "infrastruktur" : "bestand";
     const tab = parts[2] ?? (area === "hrm" ? "dashboard" : area === "infrastruktur" ? "mail" : "freigaben");
     if (area === "bestand" && tab === "freigaben" && parts[3]) return { view: "freigabe", freigabeId: parts[3], managerNav: { area, tab } };
     return { view: "manager", managerNav: { area, tab } };

@@ -16,7 +16,7 @@ export type HistoryEditor = { name: string; photo: string };
 
 export const EDITOR_ADVISOR: HistoryEditor = { name: "Auer Christine", photo: a.empChristine };
 export const EDITOR_MANAGER: HistoryEditor = { name: "Julia Heigl", photo: a.reqAnna };
-export const EDITOR_LEAD: HistoryEditor = { name: "Dullon Lucy", photo: a.empLucy };
+export const EDITOR_LEAD: HistoryEditor = { name: "Atkinson Julia", photo: a.empLucy };
 
 export type MaklerStep = "tasks" | "comms" | "fee" | "terms" | "scope" | "docs" | "sign";
 
@@ -824,7 +824,7 @@ export function ashVersions(): PersonVersion[] {
     { ...base, id: "ash-v1", legal: true, kind: "added", date: "03.06.2019", time: "09:32", field: "Partner erstellt", to: "Ash Atkinson · Einfache Person · Privatperson", placeLabel: "Stammdaten · Partnerdaten", place: { app: "stammdaten", area: "personendaten", cardId: "partner-ash" } },
     { ...base, id: "ash-v2", kind: "added", date: "03.06.2019", time: "09:35", field: "Hauptwohnsitz", to: "Mondseestrasse 32, A-5310 Mondsee · Postadresse", placeLabel: "Stammdaten · Adressen", place: { app: "stammdaten", area: "adressen" } },
     { ...base, id: "ash-v3", kind: "added", date: "03.06.2019", time: "09:38", field: "Verknüpfung Familie", to: "Julia Atkinson · Mutter", placeLabel: "Stammdaten · Verknüpfung", place: { app: "stammdaten", area: "verknuepfung" } },
-    { ...base, id: "ash-v4", kind: "added", date: "03.06.2019", time: "09:41", field: "Systemdaten", to: "Mandat Makler Winter · Vermittler Winter · Kundenberater Lucy Dullon", placeLabel: "Stammdaten · Systemdaten", place: { app: "stammdaten", area: "systemdaten" } },
+    { ...base, id: "ash-v4", kind: "added", date: "03.06.2019", time: "09:41", field: "Systemdaten", to: "Mandat Makler Winter · Vermittler Winter · Kundenberater Julia Atkinson", placeLabel: "Stammdaten · Systemdaten", place: { app: "stammdaten", area: "systemdaten" } },
     { ...base, id: "ash-v5", kind: "added", date: "14.03.2024", time: "11:12", field: "Bankverbindung", to: "Sparkasse Mondsee · AT 2120 2050 0000 3311 45", placeLabel: "Stammdaten · Bankverbindung", place: { app: "stammdaten", area: "bankverbindungen" }, editor: EDITOR_LEAD },
     { ...base, id: "ash-v6", kind: "added", date: "08.09.2025", time: "15:20", field: "Kontakt", to: "Mobil +43 664 1305423 · ash.atkinson@mail.at", placeLabel: "Stammdaten · Kontakte", place: { app: "stammdaten", area: "kontakte" }, editor: EDITOR_LEAD },
     // Kommunikation: Ash mails the Reisepass to Lucy (the one mail in Ash's E-Mail page).

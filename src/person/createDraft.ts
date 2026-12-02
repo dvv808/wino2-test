@@ -110,7 +110,7 @@ export const EMPTY_DRAFT: PartnerDraft = {
   mandant: "Makler Winter",
   partnerTyp: "Interessent",
   personTyp: "Privatperson",
-  berater: "Lucy Dullon",
+  berater: "Julia Atkinson",
   titelVor: "",
   vorname: "",
   nachname: "",

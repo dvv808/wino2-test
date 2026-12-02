@@ -6,9 +6,15 @@ import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
 import { HomeWorkflows } from "./HomeWorkflows";
 import { KundenList } from "./KundenList";
+import { WissenWeiterbildungen } from "./WissenWeiterbildungen";
 import { GlobalSearch } from "../search/GlobalSearch";
 import { ChatView } from "../chat/ChatView";
 import { ME } from "../chat/chatStore";
+import { member } from "../manager/hrmTeam";
+import { contactOf } from "../manager/MitarbeiterCard";
+import { KommunikationPage } from "../person/KommunikationPage";
+
+const meMember = member(ME);
 
 type Area = "Planner" | "Kommunikation" | "Bestand" | "Wissen";
 const AREAS: Area[] = ["Planner", "Kommunikation", "Bestand", "Wissen"];
@@ -37,7 +43,15 @@ const PAGES: Record<Area, { label: string; icon: string }[]> = {
     { label: "Angebote", icon: a.bestandOffer },
     { label: "Objekte", icon: a.bestandObject },
   ],
-  Wissen: [{ label: "Dashboard", icon: a.dashboard }],
+  // Figma Wino 18526:297132 (Content Nav Wissen); only Weiterbildungen is built yet.
+  Wissen: [
+    { label: "Dashboard", icon: a.dashboard },
+    { label: "Neuigkeiten", icon: a.wissenNews },
+    { label: "Besonderen Bedingungen", icon: a.wissenBedingungen },
+    { label: "Mitarbeitendehandbuch", icon: a.wissenHandbuch },
+    { label: "Weiterbildungen", icon: a.mbEducation },
+    { label: "Dateien", icon: a.wissenFiles },
+  ],
 };
 
 /** Home area behind the logo: Planner (Workflows & To-Dos), Kommunikation, Bestand (partners), Wissen. */
@@ -51,6 +65,8 @@ export function HomeView() {
   const workflows = area === "Planner" && page === "Workflows & To-Dos";
   const kalender = area === "Planner" && page === "Kalender";
   const chat = area === "Kommunikation" && page === "Chat";
+  const mail = area === "Kommunikation" && page === "E-Mail";
+  const wissenWb = area === "Wissen" && page === "Weiterbildungen";
 
   function openArea(next: Area) {
     setHomeNav({ area: next, page: next === "Planner" ? "Workflows & To-Dos" : next === "Bestand" ? "Kunden" : PAGES[next][0].label });
@@ -107,7 +123,12 @@ export function HomeView() {
             {item.label === "Schnellsuche" ? <span className="module-divider" aria-hidden /> : null}
             </span>
           ))}
-          {area === "Bestand" ? null : (
+          {area === "Wissen" ? (
+            <button type="button" className="module-pill ghost module-history">
+              <Icon src={a.wissenAi} size={24} />
+              Frag die KI
+            </button>
+          ) : area === "Bestand" ? null : (
           <button type="button" className="module-pill ghost module-history">
             <Icon src={a.filterLines} size={24} />
             Verlauf
@@ -123,6 +144,13 @@ export function HomeView() {
           <KalenderPage />
         ) : chat ? (
           <ChatView viewer={ME} />
+        ) : mail && meMember ? (
+          // The logged-in user's own inbox: the same mailbox as in her Mitarbeiter tab (Firmen-Mail, internal mails).
+          <KommunikationPage key="me-mail" home own={{ name: meMember.name, mail: contactOf(meMember).mail, photo: meMember.photo }} />
+        ) : wissenWb ? (
+          <div className="content-shell wi-shell">
+            <WissenWeiterbildungen />
+          </div>
         ) : workflows ? (
           <div className="content-shell hw-page">
             <HomeWorkflows />

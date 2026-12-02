@@ -17,6 +17,10 @@ import {
   saveAntraege,
   type HomeofficeAntrag,
 } from "../home/calendar/homeoffice";
+import { ME } from "../chat/chatStore";
+import { markWbNoticesRead, noticesOf, onWeiterbildungChange, type WbNotice } from "../manager/weiterbildung";
+import { requestWbPanel } from "../home/calendar/WeiterbildungCal";
+import { openWbTermin } from "../mein-bereich/wbTermin";
 import { markNoticeRead as markPruefNoticeRead, pruefNotices, showPruefungNext, usePruefungen } from "../person/pruefung";
 
 /** Only the notifications tab is built; the other tabs are shown as in Figma but stay inactive. */
@@ -47,7 +51,47 @@ type Card = {
   open: () => void;
   /** Homeoffice decision: drawn as the Figma notice (22729:226663 / 226700 / 226729). */
   homeoffice?: HoNoticeStatus;
+  /** Weiterbildung (Figma 23191:151305 "Benachrichtigungen"): HR's decision or the own Einreichung. */
+  wb?: WbNotice;
 };
+
+const WB_NOTICE: Record<WbNotice["kind"], { text: string; tone: "ok" | "no" | "info" }> = {
+  akzeptiert: { text: "Deine Modulstunden wurden akzeptiert.", tone: "ok" },
+  abgelehnt: { text: "Deine Modulstunden wurden abgelehnt.", tone: "no" },
+  eingereicht: { text: "Deine Weiterbildung wurde zur Prüfung eingereicht.", tone: "info" },
+  lernerfolg: { text: "Lernerfolgskontrolle bestanden, die Weiterbildung ist abgeschlossen.", tone: "ok" },
+};
+
+/** "Weiterbildung / <Titel>", the status icon in front of the text, "Anzeigen". */
+function WeiterbildungNotice({ notice, wb, onOpen }: { notice: Card; wb: WbNotice; onOpen: () => void }) {
+  const look = WB_NOTICE[wb.kind];
+  return (
+    <article className={notice.read ? "wg-ho wg-wb" : "wg-ho wg-wb unread"}>
+      <div className="wg-ho-head">
+        <span className="wg-ho-ico">
+          <span className="wg-wb-glyph" aria-hidden="true">
+            <img src={a.mbEducation} alt="" width={16} height={16} />
+          </span>
+          {notice.read ? null : <span className="wg-ho-dot" />}
+        </span>
+        <span className="wg-ho-title">
+          <span>Weiterbildung</span>
+          <strong title={wb.titel}>{wb.titel}</strong>
+        </span>
+        <time>{notice.createdAt.slice(11, 16)}</time>
+      </div>
+      <p className="wg-ho-text">
+        <span className={`wg-ho-status ${look.tone === "ok" ? "genehmigt" : look.tone === "no" ? "abgelehnt" : "info"}`}>
+          <img src={look.tone === "ok" ? a.hoStatusGenehmigt : look.tone === "no" ? a.hoStatusAbgelehnt : a.onhold} alt="" />
+        </span>
+        {look.text}
+      </p>
+      <button type="button" className="wg-ho-action" onClick={onOpen}>
+        Anzeigen
+      </button>
+    </article>
+  );
+}
 
 type HoNoticeStatus = "genehmigt" | "abgelehnt" | "zurueckgesetzt";
 
@@ -154,6 +198,9 @@ export function WidgetBar() {
   const [homeoffice, setHomeoffice] = useState(loadAntraege);
   useEffect(() => onAntraegeChange(setHomeoffice), []);
   const { state, markNoticeRead, markNoticesRead } = useHonorar();
+  // Weiterbildung: HR's decisions and the own Einreichung (weiterbildung.ts).
+  const [wbNotices, setWbNotices] = useState(() => noticesOf(ME));
+  useEffect(() => onWeiterbildungChange(() => setWbNotices(noticesOf(ME))), []);
   const [filter, setFilter] = useState<FilterId>("all");
   const [newestFirst, setNewestFirst] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -214,14 +261,37 @@ export function WidgetBar() {
         },
       }),
     );
-    return [...honorar, ...ho, ...pr];
+    const wb = wbNotices.map(
+      (n): Card => ({
+        id: n.id,
+        title: "Weiterbildung",
+        subject: n.titel,
+        text: WB_NOTICE[n.kind].text,
+        createdAt: onDemoDay(localStamp(n.at)),
+        read: !!n.read,
+        icon: a.mbEducation,
+        wb: n,
+        open: () => {
+          markWbNoticesRead([n.id]);
+          if (n.kind === "akzeptiert" || n.kind === "abgelehnt") {
+            requestWbPanel();
+            openHome("Planner", "Kalender");
+          } else {
+            if (n.kind === "lernerfolg") openWbTermin(n.wbId, undefined, "lernerfolg");
+            else setMeinBereichNav({ area: "Mein Bereich", page: "Weiterbildung" });
+            openMeinBereich();
+          }
+        },
+      }),
+    );
+    return [...honorar, ...ho, ...pr, ...wb];
 
     /** The Honorar notices live on the demo date: a decision from today is filed under that same "Heute". */
     function onDemoDay(stamp: string) {
       return stamp.slice(0, 10) === iso(new Date()) ? `${state.today}${stamp.slice(10)}` : stamp;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, homeoffice, pruefList]);
+  }, [state, homeoffice, pruefList, wbNotices]);
   const unread = mine.filter((notice) => !notice.read).length;
 
   const groups = useMemo(() => {
@@ -326,6 +396,7 @@ export function WidgetBar() {
               onClick={() => {
                 markNoticesRead();
                 saveAntraege(markGelesen(loadAntraege()));
+                markWbNoticesRead();
               }}
             >
               Alle als gelesen markieren
@@ -350,7 +421,9 @@ export function WidgetBar() {
               </div>
               <div className="wg-list">
                 {notices.map((notice) => (
-                  notice.homeoffice ? (
+                  notice.wb ? (
+                    <WeiterbildungNotice key={notice.id} notice={notice} wb={notice.wb} onOpen={notice.open} />
+                  ) : notice.homeoffice ? (
                     <HomeofficeNotice key={notice.id} notice={notice} status={notice.homeoffice} onOpen={notice.open} />
                   ) : (
                     <NoticeCard key={notice.id} notice={notice} onOpen={notice.open} />

@@ -13,7 +13,7 @@ export function workflowOwner(correction: NonNullable<Fee["correction"]>, partne
   return correction.requestedBy ?? partner?.advisor ?? ROLE_USER.advisor;
 }
 
-/** The logged-in person (Lucy Dallon by default). */
+/** The logged-in person (Julia Atkinson by default). */
 export function currentUser(state: HonorarState) {
   return ROLE_USER[state.role];
 }

@@ -105,7 +105,7 @@ export function MobileApp() {
               <span>
                 <small>{nav === "kalender" ? "Kalender" : "Kontakte"}</small>
                 <strong>
-                  Lucy Dallon
+                  Julia Atkinson
                   <img src={a.chevronDown} alt="" width={14} height={7} className={drawer ? "m-invert m-chev open" : "m-invert m-chev"} />
                 </strong>
               </span>

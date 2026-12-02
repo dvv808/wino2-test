@@ -1,3 +1,4 @@
+import { withEmployeeProfile } from "./EmployeeProfileBox";
 import { ProfileShelfProvider, ShelfBody, ShelfTitle } from "./ProfileShelf";
 import { useState } from "react";
 import * as a from "../assets/index";
@@ -405,6 +406,7 @@ export function PersonPage() {
     backToFinanzen,
     commsChoice,
     maklerFinished,
+    personName,
   } = useWorkflow();
   // Maklervereinbarung complete (Signaturen approved, or a Kunde): its Kommunikationsdaten show on the cards.
   const maklerDone = maklerFinished || getPartner(filePartnerId).kind === "kunde";
@@ -585,7 +587,8 @@ export function PersonPage() {
                       <div className={empty ? "pp-cards center" : "pp-cards"}>
                         {section.cards.map((card) => (
                           <DataCard
-                            card={withKommunikation(card, kommunikation, maklerDone, isCompanyFile)}
+                            // A partner who is also an employee: "Weitere Profile" at the end of the Systemdaten card.
+                            card={withKommunikation(section.id === "systemdaten" ? withEmployeeProfile(card, personName) : card, kommunikation, maklerDone, isCompanyFile)}
                             key={card.id}
                             onEdit={() => openStammdaten(area, card.id)}
                             // The first contact card is the partner's own and mandatory: no Löschen.

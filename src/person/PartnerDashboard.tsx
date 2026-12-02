@@ -43,7 +43,7 @@ function systemRows(company: boolean, partnerType: string, advisor: string) {
       title: "Vertraulichkeit",
       rows: [
         ["Rollen die Zugriff haben", "Alle"],
-        ["Personen die Zugriff haben", "Michael Sunderland, Omar Suttner, Lucy Dallon, Caroline Jackson"],
+        ["Personen die Zugriff haben", "Michael Sunderland, Omar Suttner, Julia Atkinson, Caroline Jackson"],
       ],
     },
   ];
@@ -187,7 +187,7 @@ export function PartnerDashboard({
         {flipped ? (
           <div className="pd-system">
             <h2>Systemdaten</h2>
-            {systemRows(company, partnerType, "Lucy Dallon").map((group) => (
+            {systemRows(company, partnerType, "Julia Atkinson").map((group) => (
               <div className="pd-system-group" key={group.title}>
                 <small>{group.title}</small>
                 <dl>

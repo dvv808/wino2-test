@@ -21,7 +21,9 @@ export const SOURCE_ITEMS: SourceItem[] = [
   { source: "kunde.polizze", slot: null, module: "Polizzen", label: "Polizze anlegen", entityType: "Partner", dokumenttyp: "polizze" },
   { source: "schaden.dokumente", slot: null, module: "Schaden", label: "Dokumente", entityType: "Schaden", dokumenttyp: "schadendokument" },
   { source: "kommunikation.email", slot: null, module: "Kommunikation", label: "E-Mail-Anhang", entityType: "Partner", dokumenttyp: "korrespondenz" },
+  { source: "kommunikation.email", slot: "email", module: "Kommunikation", label: "E-Mail → Datei anfügen / Ablegen", entityType: null, dokumenttyp: "korrespondenz" },
   { source: "kommunikation.chat", slot: "chat", module: "Kommunikation", label: "Chat-Anhang", entityType: null, dokumenttyp: "korrespondenz" },
+  { source: "hrm.weiterbildung", slot: "zertifikat", module: "HRM", label: "Weiterbildung → Zertifikat", entityType: null, dokumenttyp: "anhang" },
   { source: "versicherer.bedingungen", slot: null, module: "Versicherer", label: "Bedingungen", entityType: "Versicherer", dokumenttyp: "bedingungen" },
 ];
 
@@ -35,6 +37,7 @@ export const SOURCE_LABEL: Record<UploadSource, string> = {
   "kommunikation.email": "Kommunikation → E-Mail-Anhang",
   "kommunikation.chat": "Kommunikation → Chat-Anhang",
   "versicherer.bedingungen": "Versicherer → Bedingungen",
+  "hrm.weiterbildung": "HRM → Weiterbildung → Zertifikat",
   "dms.dragdrop": "DMS → Drag & Drop",
 };
 

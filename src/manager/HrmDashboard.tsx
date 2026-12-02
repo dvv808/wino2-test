@@ -139,7 +139,7 @@ export function HrmDashboard({ onTab, exportSlot }: { onTab: (tab: string) => vo
   /* The Mitarbeiter side nav narrows everything: selected employees and the Zeitpunkt (Anträge by year). */
   const { selected, zeitpunkt } = useAuswahl();
   const TEAM = ALL_TEAM.filter((m) => isEmployee(m) && inAuswahl(selected, m.name));
-  const lucy = inAuswahl(selected, "Lucy Dallon");
+  const lucy = inAuswahl(selected, "Julia Atkinson");
   const workflows = WORKFLOWS.filter((w) => inAuswahl(selected, w.person.name));
 
   const antraege: HrAntrag[] = [...homeofficeRows(homeoffice), ...demo].filter((r) => inAuswahl(selected, r.person.name) && inZeitpunkt(zeitpunkt, r.day));

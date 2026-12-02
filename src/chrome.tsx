@@ -583,7 +583,7 @@ export function ProfileMenu() {
           aria-label="Profil"
           style={popBox ?? undefined}
         >
-          <p className="profile-pop-name">Lucy Dallon (Ich):</p>
+          <p className="profile-pop-name">Julia Atkinson (Ich):</p>
           <div className="profile-pop-widget">
             <span className="profile-pop-item static">
               <ProfileIcon src={a.profileWidget} />
@@ -630,45 +630,24 @@ export function ProfileMenu() {
               <ProfileIcon src={a.profileAdmin} />
               Admin
             </button>
-            <button type="button" className="profile-pop-item" role="menuitem">
+            {/* Management is Winter Versicherung only: one item with its icon, no sub level. */}
+            <button
+              type="button"
+              className="profile-pop-item"
+              role="menuitem"
+              onClick={() => {
+                openManager();
+                setOpen(false);
+              }}
+            >
               <ProfileAreaIcon
-                shelf={a.profileMgmtShelf}
-                mark={a.profileMgmtPerson}
-                shelfInset="17.71% 7.29% 12.5% 6.22%"
-                markInset="45.83% 31.1% 12.5% 29.32%"
+                shelf={a.profileAreaShelf}
+                mark={a.profileAreaWinter}
+                shelfInset="16.67% 3.25% 23.82% 4.17%"
+                markInset="44.79% 26.17% 7.3% 25.92%"
               />
-              Management
+              <span className="profile-pop-oneline">Management: Winter Versicherung</span>
             </button>
-            <div className="profile-pop-subs">
-              <img className="profile-pop-tree short" src={a.profileTreeShort} alt="" />
-              <img className="profile-pop-tree long" src={a.profileTree} alt="" />
-              <button
-                type="button"
-                className="profile-pop-item sub"
-                role="menuitem"
-                onClick={() => {
-                  openManager();
-                  setOpen(false);
-                }}
-              >
-                <ProfileAreaIcon
-                  shelf={a.profileAreaShelf}
-                  mark={a.profileAreaWinter}
-                  shelfInset="16.67% 3.25% 23.82% 4.17%"
-                  markInset="44.79% 26.17% 7.3% 25.92%"
-                />
-                Winter Versicherung
-              </button>
-              <button type="button" className="profile-pop-item sub" role="menuitem">
-                <ProfileAreaIcon
-                  shelf={a.profileAreaShelf}
-                  mark={a.profileAreaBrombauer}
-                  shelfInset="18.75% 3.25% 21.73% 4.17%"
-                  markInset="52.08% 20.6% 18.07% 20.69%"
-                />
-                Brombauer & Partner
-              </button>
-            </div>
             {/* Abteilungen (Wino - Concepts 21825:62494): Lucy's departments, each opens its Abteilung tab */}
             <span className="profile-pop-item static">
               <ProfileIcon src={a.profileAbteilung} />

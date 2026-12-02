@@ -50,7 +50,7 @@ export function seedTermine(today: string): MobileTermin[] {
     return isoDay(x);
   };
   const art = TERMINARTEN.map((t) => t.label);
-  const lucy: Teilnehmer = { name: "Lucy Dallon", status: "ja", host: true };
+  const lucy: Teilnehmer = { name: "Julia Atkinson", status: "ja", host: true };
   return [
     {
       id: "s1", day: day(0), start: h(9), end: h(10), art: art[3], title: "Wochenstart Team Beratung", ort: "Büro Schladming, Salzburgerstraße 304",
@@ -90,7 +90,7 @@ export function seedTermine(today: string): MobileTermin[] {
     },
     {
       id: "s9", day: day(4), start: h(8), end: h(9), art: art[3], title: "Jour fixe Unternehmensleitung", ort: "Büro Schladming", teams: true,
-      winter: [{ name: "Philip Winter", status: "ja", host: true }, { name: "Lucy Dallon", status: "ja" }, { name: "Julia Heigl", status: "nein" }],
+      winter: [{ name: "Philip Winter", status: "ja", host: true }, { name: "Julia Atkinson", status: "ja" }, { name: "Julia Heigl", status: "nein" }],
     },
     { id: "s10", day: day(4), start: h(11), end: h(12), art: art[7], title: "Zahnarzt", ort: "Dr. Huber, Hauptplatz 5, Schladming" },
     {

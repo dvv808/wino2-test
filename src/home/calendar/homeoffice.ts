@@ -203,7 +203,7 @@ export function takeFocus() {
 const KEY = "wino.kalender.homeoffice.v3";
 
 /**
- * Demo: Lucy Dallon has two open Homeoffice requests on the next two working days (no weekend, no holiday),
+ * Demo: Julia Atkinson has two open Homeoffice requests on the next two working days (no weekend, no holiday),
  * so the Kalender, Beantragungen, HRM Anträge, Freigaben and Mein Bereich show them from the start.
  */
 export function seedAntraege(today: string): HomeofficeAntrag[] {

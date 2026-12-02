@@ -5,11 +5,11 @@ import { ABTEILUNGEN, TEAM, isEmployee, photoOf } from "../manager/hrmTeam";
 /**
  * Chat (Figma Wino 5936:100325, "Chat Interface"): one store for every place a chat is shown (Home → Kommunikation →
  * Chat, Mitarbeiter tab → Kommunikation → Chat). Conversations live in localStorage and follow other tabs (storage
- * event). The viewer is whoever the chat is shown for: Lucy Dallon at Home, the Mitarbeiter in their tab.
+ * event). The viewer is whoever the chat is shown for: Julia Atkinson at Home, the Mitarbeiter in their tab.
  * There is no backend: after a message the other side "reads" it and answers with a short made-up reply.
  */
 
-export const ME = "Lucy Dallon";
+export const ME = "Julia Atkinson";
 
 export type ChatMsg = {
   id: string;
@@ -175,7 +175,7 @@ function lucySeed(): ChatConv[] {
       [ME, gertrud],
       [
         [ME, "Guten Morgen, Gertrud!\nIch hoffe, du bist gut in den neuen Tag gestartet :) - Hast du schon die neuen Schadensfotos von Familie Binder gesehen?", 1, 9, 41],
-        [gertrud, "Hi Lucy, danke 🙂 - ich hoffe du auch! Nein, habe ich noch nicht. Kannst du sie mir vielleicht schicken?", 1, 11, 41],
+        [gertrud, "Hi Julia, danke 🙂 - ich hoffe du auch! Nein, habe ich noch nicht. Kannst du sie mir vielleicht schicken?", 1, 11, 41],
         [ME, "Klar, ich lege sie dir in den Ordner Schäden. Sag mir Bescheid, wenn etwas fehlt.", 0, 8, 12],
         [gertrud, "Super, danke! Ich schaue sie mir gleich nach dem Termin an.", 0, 9, 5, false],
       ],
@@ -185,7 +185,7 @@ function lucySeed(): ChatConv[] {
       "single",
       [ME, julia],
       [
-        [julia, "Hallo Lucy, dein Urlaubsantrag für die Weihnachtswoche ist genehmigt.", 2, 14, 20],
+        [julia, "Hallo Julia, dein Urlaubsantrag für die Weihnachtswoche ist genehmigt.", 2, 14, 20],
         [ME, "Danke dir, Julia!", 2, 14, 31],
         [julia, "Wie oft hat Herr Stoviak eigentlich schon wegen der Vertragsänderung angerufen?", 0, 10, 2, false],
         [julia, "Er ist gerade wieder in der Leitung.", 0, 10, 3, false],

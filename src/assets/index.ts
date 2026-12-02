@@ -475,3 +475,17 @@ export { default as w1Creator } from "./wino1/creator.svg";
 export { default as w1Responsible } from "./wino1/responsible.svg";
 export { default as w1Favourite } from "./wino1/favourite.svg";
 export { default as w1Key } from "./wino1/key.svg";
+export { default as delivery } from "./icons/delivery.svg";
+// Home → Wissen content nav (Figma Wino 18526:297132): Icon_Megaphone, Icon_Responsible, Icon_BesondereBedingungen, Icon_File, Icon_Ai.
+export { default as wissenNews } from "./icons/wissen-megaphone.svg";
+export { default as wissenBedingungen } from "./icons/wissen-responsible.svg";
+export { default as wissenHandbuch } from "./icons/wissen-besondere.svg";
+export { default as wissenFiles } from "./icons/wissen-file.svg";
+export { default as wissenAi } from "./icons/wissen-ai.svg";
+export { default as wissenIddBadge } from "./icons/wissen-idd-badge.svg";
+export { default as wissenAddLess } from "./icons/wissen-add-less.svg";
+// Mein Bereich → Weiterbildung: IDD Stunden Gesamt card (Figma Wino 20053:154199).
+export { default as wbmIddBg } from "./icons/wbm-idd-bg.svg";
+export { default as wbmIddPattern } from "./icons/wbm-idd-pattern.svg";
+export { default as wbmIddInfo } from "./icons/wbm-idd-info.svg";
+export { default as wbmIddConfirm } from "./icons/wbm-idd-confirm.svg";

@@ -30,6 +30,14 @@ import { defaultBlocks, loadArbeitszeiten, onArbeitszeitenChange, saveArbeitszei
 import { withoutHomeoffice, workMinutes } from "./overlap";
 import { decide, inCalendar, loadAntraege, sollzeit, onFocus, takeFocus, onAntraegeChange, remove, saveAntraege, saveDay, type HomeofficeAntrag } from "./homeoffice";
 import { readDayParam, writeDayParam } from "../../mobile/dayParam";
+import { useWorkflow } from "../../workflow";
+import { Snackbar } from "../../ui";
+import { member } from "../../manager/hrmTeam";
+import { ME } from "../../chat/chatStore";
+import { findWeiterbildung, kalenderWeiterbildungen, onWeiterbildungChange, patchOf, restorePatch, terminLoeschen, type WbTermin, type Weiterbildung } from "../../manager/weiterbildung";
+import { ModulMarker, WbAnlegenModal, WbKalPanel, WbPopover, takeWbPanel } from "./WeiterbildungCal";
+import { useEinreichen } from "../../mein-bereich/MeineWeiterbildungen";
+import { openWbTermin } from "../../mein-bereich/wbTermin";
 
 /** Home → Planner → Kalender: "Mein Kalender", Ansicht Woche (Figma 16702:185207). Tag/Monat/Jahr follow. */
 
@@ -74,7 +82,7 @@ function Tick({ on, onChange, label }: { on: boolean; onChange: () => void; labe
   );
 }
 
-type SidePanel = "kalender" | "aktivitaeten" | "beantragungen";
+type SidePanel = "kalender" | "aktivitaeten" | "beantragungen" | "weiterbildung";
 
 export type { SidePanel };
 export function SideNav({
@@ -89,7 +97,11 @@ export function SideNav({
   antraege,
   onOpenAntrag,
   onEditAntrag,
+  onWbEdit,
+  onWbOpen,
 }: {
+  onWbEdit?: (w: Weiterbildung) => void;
+  onWbOpen?: (w: Weiterbildung) => void;
   day: string;
   today: string;
   onPick: (d: string) => void;
@@ -115,7 +127,7 @@ export function SideNav({
         <img src={owner ? owner.photo || a.clientBlank : a.empLucy} alt="" className="kal-side-avatar" />
         <span>
           <strong>{owner ? `Kalender (${mine.length})` : `Mein Kalender (${mine.length})`}</strong>
-          <small>{owner ? owner.name : "Lucy Dallon (Ich)"}</small>
+          <small>{owner ? owner.name : "Julia Atkinson (Ich)"}</small>
         </span>
         <Icon src={a.chevronDown} size={12} />
       </header>
@@ -127,7 +139,12 @@ export function SideNav({
             shared={shared.length}
             onBack={() => setPanel("kalender")}
             onBeantragungen={() => setPanel("beantragungen")}
+            onWeiterbildung={() => setPanel("weiterbildung")}
           />
+        </div>
+      ) : panel === "weiterbildung" ? (
+        <div className="kal-side-body">
+          <WbKalPanel person={ME} onBack={() => setPanel("aktivitaeten")} onEdit={(w) => onWbEdit?.(w)} onOpen={(w) => onWbOpen?.(w)} />
         </div>
       ) : panel === "beantragungen" ? (
         <div className="kal-side-body">
@@ -219,6 +236,9 @@ export function SideNav({
             <li>
               <i className="kal-key homeoffice" /> Homeoffice
             </li>
+            <li>
+              <i className="kal-key weiterbildung" /> Weiterbildung
+            </li>
           </ul>
         ) : null}
       </footer>
@@ -267,7 +287,7 @@ function EntryCard({
   return (
     <button
       type="button"
-      className={`kal-entry ${entry.kind}${compact ? " compact" : ""}${selected ? " selected" : ""}${shared ? " shared" : ""}`}
+      className={`kal-entry ${entry.kind}${entry.kind === "weiterbildung" && entry.status === "offen" ? " entwurf" : ""}${compact ? " compact" : ""}${selected ? " selected" : ""}${shared ? " shared" : ""}`}
       style={{
         top: topOf(entry.start, from),
         height,
@@ -283,8 +303,15 @@ function EntryCard({
       {entry.kind !== "privat" ? <i className={`kal-bar ${entry.kind}`} /> : null}
       <span className="kal-entry-text">
         <strong>{hhmm(entry.start)}</strong> {entry.kind === "privat" && compact ? "Privat" : entry.title}
+        {entry.kind === "weiterbildung" && !compact ? <span className="kal-wb-kind">Weiterbildung</span> : null}
       </span>
-      {entry.kind === "privat" ? <img className="kal-lock" src={a.hnLock} alt="Privat" title="Privat: nur für dich sichtbar" /> : <StatusIcon entry={entry} />}
+      {entry.kind === "privat" ? (
+        <img className="kal-lock" src={a.hnLock} alt="Privat" title="Privat: nur für dich sichtbar" />
+      ) : entry.kind === "weiterbildung" ? (
+        <WbMarker id={entry.wbId} />
+      ) : (
+        <StatusIcon entry={entry} />
+      )}
       {shared ? <img className="kal-entry-photo" src={PHOTO[entry.calendar]} alt="" /> : null}
       {!compact && (entry.teams || entry.ort) ? (
         <span className="kal-entry-meta">
@@ -303,6 +330,33 @@ function EntryCard({
         </span>
       ) : null}
     </button>
+  );
+}
+
+function WbMarker({ id }: { id?: string }) {
+  const w = id ? findWeiterbildung(id) : undefined;
+  return w ? <ModulMarker w={w} /> : null;
+}
+
+/** Weiterbildung Termine of the calendar's person, as yellow cards (Figma "Cal Card"). Entwürfe are hatched. */
+function wbEntries(person: string, calendar: string): CalendarEntry[] {
+  const m = member(person);
+  if (!m) return [];
+  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  return kalenderWeiterbildungen(m).flatMap((w) =>
+    w.termine.map((t) => ({
+      id: `wb-${t.id}`,
+      calendar,
+      day: t.day,
+      start: t.ganztags ? 8 * 60 : mins(t.von),
+      end: t.ganztags ? 17 * 60 : mins(t.bis),
+      kind: "weiterbildung" as const,
+      title: w.titel,
+      ort: t.ort,
+      wbId: w.id,
+      terminId: t.id,
+      status: w.entwurf ? ("offen" as const) : undefined,
+    })),
   );
 }
 
@@ -351,7 +405,15 @@ function WeekGrid({
   onShowRequest,
   arbeitszeiten,
   onOpenArbeitszeit,
+  wb,
 }: {
+  /** Weiterbildung popover actions (own calendar only). */
+  wb?: {
+    onEinreichen: (w: Weiterbildung) => void;
+    onTermin: (w: Weiterbildung, termin: WbTermin) => void;
+    onEdit: (w: Weiterbildung, termin: WbTermin) => void;
+    onDelete: (w: Weiterbildung, termin: WbTermin) => void;
+  };
   day: string;
   today: string;
   visible: Set<string>;
@@ -394,7 +456,9 @@ function WeekGrid({
     if (body.current) body.current.scrollTop = full24 ? topOf(6 * 60, 0) : 0;
   }, [full24]);
 
-  const entries = seed.entries.filter((e) => visible.has(e.calendar));
+  const [, setWbVersion] = useState(0);
+  useEffect(() => onWeiterbildungChange(() => setWbVersion((v) => v + 1)), []);
+  const entries = [...seed.entries, ...wbEntries(owner ? owner.name : ME, me)].filter((e) => visible.has(e.calendar));
   const allDay = seed.allDay.filter((e) => visible.has(e.calendar));
   const showOwn = visible.has(me);
   const worked = seed.worked.filter((w) => visible.has(w.calendar) && !(w.calendar === me && arbeitszeiten[w.day]));
@@ -532,6 +596,36 @@ function WeekGrid({
                     onSelect={() => setSelected(e.id)}
                   />
                 ))}
+                {(() => {
+                  const e = wb ? placed.find((x) => x.id === selected && x.kind === "weiterbildung") : undefined;
+                  const w = e?.wbId ? findWeiterbildung(e.wbId) : undefined;
+                  const t = w?.termine.find((x) => x.id === e?.terminId);
+                  if (!e || !w || !t || !wb) return null;
+                  return (
+                    <div className="kal-wb-slot" style={{ top: topOf(e.start, from), left: i >= 4 ? `calc(${(e.lane / e.lanes) * 100}% + 4px)` : `calc(${((e.lane + 1) / e.lanes) * 100}% - 4px)` }}>
+                      <WbPopover
+                        w={w}
+                        termin={t}
+                        side={i >= 4 ? "left" : "right"}
+                        up={e.start >= 13 * 60}
+                        onClose={() => setSelected(null)}
+                        onEinreichen={() => {
+                          setSelected(null);
+                          wb.onEinreichen(w);
+                        }}
+                        onTermin={() => wb.onTermin(w, t)}
+                        onEdit={() => {
+                          setSelected(null);
+                          wb.onEdit(w, t);
+                        }}
+                        onDelete={() => {
+                          setSelected(null);
+                          wb.onDelete(w, t);
+                        }}
+                      />
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}
@@ -764,7 +858,7 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
   useEffect(() => (owner ? undefined : onArbeitszeitenChange(setArbeitszeitenState)), [owner]);
   const [hoOpen, setHoOpen] = useState<string | null>(focused && focused.status !== "zurueckgesetzt" ? focused.id : null);
   // A reset request has no bar in the calendar: show its notice in Beantragungen instead.
-  const [panel, setPanel] = useState<SidePanel>(focused?.status === "zurueckgesetzt" ? "beantragungen" : "kalender");
+  const [panel, setPanel] = useState<SidePanel>(() => (!owner && takeWbPanel() ? "weiterbildung" : focused?.status === "zurueckgesetzt" ? "beantragungen" : "kalender"));
   /** The request highlighted in Beantragungen (opened from the status in the calendar popover). */
   const [highlight, setHighlight] = useState<string | null>(null);
   const setAntraege = (next: HomeofficeAntrag[]) => {
@@ -789,6 +883,28 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
   // Decisions made in Bestand → Freigaben reach the calendar right away.
   useEffect(() => (owner ? undefined : onAntraegeChange(setAntraegeState)), [owner]);
   const holidays = useMemo(() => seedWeek(today).holidays, [today]);
+  // Weiterbildung (own calendar): anlegen / bearbeiten, IDD Stunden eintragen, Terminoberfläche, Löschen.
+  const { openMeinBereich, setMeinBereichNav } = useWorkflow();
+  const [wbModal, setWbModal] = useState<{ edit?: { w: Weiterbildung; termin: WbTermin } } | null>(null);
+  const [newMenu, setNewMenu] = useState(false);
+  const newRef = useDismiss(newMenu, () => setNewMenu(false));
+  const [wbSnack, setWbSnack] = useState<{ message: string; undo?: () => void } | null>(null);
+  const ein = useEinreichen();
+  const openTermin = (w: Weiterbildung, terminId?: string) => {
+    openWbTermin(w.id, terminId ?? w.termine[0]?.id);
+    setMeinBereichNav({ area: "Mein Bereich", page: "Weiterbildung" });
+    openMeinBereich();
+  };
+  const wbActions = {
+    onEinreichen: (w: Weiterbildung) => ein.open(w),
+    onTermin: (w: Weiterbildung, t: WbTermin) => openTermin(w, t.id),
+    onEdit: (w: Weiterbildung, t: WbTermin) => setWbModal({ edit: { w, termin: t } }),
+    onDelete: (w: Weiterbildung, t: WbTermin) => {
+      const before = patchOf(w.id);
+      terminLoeschen(w, t.id);
+      setWbSnack({ message: "Kalendereintrag wurde gelöscht.", undo: () => restorePatch(w.id, before) });
+    },
+  };
   const showAntrag = (x: HomeofficeAntrag) => {
     setDay(x.day);
     setView("Woche");
@@ -829,6 +945,12 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
         antraege={antraege}
         onOpenAntrag={showAntrag}
         onEditAntrag={editAntrag}
+        onWbEdit={(w) => ein.open(w)}
+        onWbOpen={(w) => {
+          const t = w.termine[0];
+          if (t) setDay(t.day);
+          setView("Woche");
+        }}
       />
   );
 
@@ -895,15 +1017,36 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
           {owner ? null : (
           <div className="kal-actions">
             <ZeiterfassungMenu onHomeoffice={() => setHoModal(day < today ? today : day)} onArbeitszeit={() => setAzModal(day)} />
-            <button type="button" className="kal-action" title="Neuer Termin (folgt)">
-              <img src={a.calNeuerTermin} alt="" width={22} height={25} />
-              <span>
-                Neuer
-                <br />
-                Termin
-              </span>
-              <Icon src={a.chevronDown} size={10} />
-            </button>
+            <div className="kal-menu-wrap" ref={newRef}>
+              <button type="button" className="kal-action" title="Neuer Termin" aria-haspopup="menu" aria-expanded={newMenu} onClick={() => setNewMenu(!newMenu)}>
+                <img src={a.calNeuerTermin} alt="" width={22} height={25} />
+                <span>
+                  Neuer
+                  <br />
+                  Termin
+                </span>
+                <Icon src={a.chevronDown} size={10} className={newMenu ? "kal-open" : undefined} />
+              </button>
+              {newMenu ? (
+                <div className="kal-zeit-menu" role="menu" aria-label="Neuer Termin">
+                  <button type="button" role="menuitem" disabled title="Folgt">
+                    <img src={a.zeitArbeitszeit} alt="" width={10} height={10} />
+                    <span>Termin (folgt)</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setNewMenu(false);
+                      setWbModal({});
+                    }}
+                  >
+                    <i className="wbc-dot" />
+                    <span>Weiterbildung</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
           )}
           <i className="kal-divider" />
@@ -966,6 +1109,7 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
             }}
             arbeitszeiten={arbeitszeiten}
             onOpenArbeitszeit={setAzModal}
+            wb={owner ? undefined : wbActions}
           />
         ) : (
           <Placeholder view={view} onBack={() => setView("Woche")} />
@@ -1014,6 +1158,37 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
             setView("Woche");
             setVisible((prev) => new Set(prev).add("lucy"));
           }}
+        />
+      ) : null}
+      {wbModal ? (
+        <WbAnlegenModal
+          person={ME}
+          start={day < today ? today : day}
+          edit={wbModal.edit}
+          onClose={() => setWbModal(null)}
+          onSaved={(w, entwurf) => {
+            const t = w.termine[w.termine.length - 1];
+            setWbModal(null);
+            if (t && !wbModal.edit) setDay(t.day);
+            setView("Woche");
+            setVisible((prev) => new Set(prev).add("lucy"));
+            setWbSnack({ message: wbModal.edit ? "Änderungen wurden erfolgreich gespeichert." : entwurf ? "Weiterbildung wurde als Entwurf gespeichert." : "Weiterbildung wurde im Kalender eingetragen." });
+          }}
+        />
+      ) : null}
+      {ein.node}
+      {wbSnack ? (
+        <Snackbar
+          message={wbSnack.message}
+          onUndo={
+            wbSnack.undo
+              ? () => {
+                  wbSnack.undo?.();
+                  setWbSnack(null);
+                }
+              : undefined
+          }
+          onClose={() => setWbSnack(null)}
         />
       ) : null}
       {settings ? (

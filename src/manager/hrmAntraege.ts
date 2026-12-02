@@ -47,7 +47,7 @@ export const ART_ICON: Record<Art, string> = {
 };
 
 export const HR = "Julia Heigl";
-export const LUCY: Person = { name: "Lucy Dallon", role: "Innendienst", photo: a.empLucy };
+export const LUCY: Person = { name: "Julia Atkinson", role: "CPO", photo: a.empLucy };
 export const MIKE: Person = { name: "Manuel Scott", role: "KFZ-Versicherungen", photo: a.reqMike };
 
 /** The rows of the Figma table. */

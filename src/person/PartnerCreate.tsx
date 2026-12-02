@@ -375,7 +375,7 @@ export function PartnerCreate() {
                 />
               </Field>
               <Field label="Kundenberater">
-                <Select value={draft.berater} onChange={(value) => patch({ berater: value })} options={["Lucy Dullon", "Auer Christine", "Ashley Dutton"]} />
+                <Select value={draft.berater} onChange={(value) => patch({ berater: value })} options={["Julia Atkinson", "Auer Christine", "Ashley Dutton"]} />
               </Field>
             </section>
           ) : null}

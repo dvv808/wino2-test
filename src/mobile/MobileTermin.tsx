@@ -102,7 +102,7 @@ export function MobileTerminForm({ day: startDay, art, onBack, onSaved }: { day:
   const [ortArt, setOrtArt] = useState<string>("Beim Kunden");
   const [ortText, setOrtText] = useState("");
   const [teams, setTeams] = useState(false);
-  const [winter, setWinter] = useState<string[]>(["Lucy Dallon"]);
+  const [winter, setWinter] = useState<string[]>(["Julia Atkinson"]);
   const [extern, setExtern] = useState<string[]>([]);
   const [reise, setReise] = useState(true);
   const [abfahrt, setAbfahrt] = useState(10 * 60);

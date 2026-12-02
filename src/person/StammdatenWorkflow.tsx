@@ -1,3 +1,4 @@
+import { withEmployeeProfile } from "./EmployeeProfileBox";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StepFade, WaveStepper } from "../stepperOverflow";
 import * as a from "../assets/index";
@@ -565,7 +566,17 @@ export function StammdatenWorkflow() {
             {stammdatenArea === "verknuepfung" ? (
               <VerknuepfungPanel key={filePartnerId} memberId={filePartnerId} initialId={stammdatenCardId} />
             ) : blank ? (
-              <p className="sw-blank">Dieser Bereich folgt.</p>
+              <>
+                {stammdatenArea === "systemdaten" && cards.some((card) => withEmployeeProfile(card, personName) !== card) ? (
+                  // The Systemdaten form follows; meanwhile the card shows "Weitere Profile" (e.g. the Mitarbeiterprofil).
+                  <div className="sw-emp-box">
+                    {cards.map((card) => (
+                      <DataCard key={card.id} card={withEmployeeProfile(card, personName)} full />
+                    ))}
+                  </div>
+                ) : null}
+                <p className="sw-blank">Dieser Bereich folgt.</p>
+              </>
             ) : (
               <>
                 <div className="sw-forms">
@@ -755,7 +766,7 @@ export function StammdatenWorkflow() {
                     {cards.map((card) => (
                       <DataCard
                         key={card.id}
-                        card={withKommunikation(card, kommunikation, maklerDone, isCompanyFile)}
+                        card={withKommunikation(stammdatenArea === "systemdaten" ? withEmployeeProfile(card, personName) : card, kommunikation, maklerDone, isCompanyFile)}
                         full
                         selected={card.id === selected?.id}
                         onSelect={() => selectStammdatenCard(card.id)}

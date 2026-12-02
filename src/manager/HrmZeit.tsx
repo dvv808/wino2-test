@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import * as a from "../assets/index";
 import { DmsTable, type DmsColumn } from "../dms/ui";
@@ -6,6 +6,8 @@ import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
 import { StatCard } from "./FreigabenPanel";
 import { ABTEILUNGEN, HOMEOFFICE_GRENZE, TEAM, isEmployee, seeded, slugOf, todayIso, type TeamMember } from "./hrmTeam";
+import { IddSum, ModulSum } from "./IddCard";
+import { iddStand, iddTone, weiterbildungenOf } from "./weiterbildung";
 import { AbteilungScope, inAuswahl, setSelected, useAuswahl, useAuswahlRaw } from "./mitarbeiterAuswahl";
 
 /**
@@ -69,13 +71,20 @@ const hours = (h: number) => `${h > 0 ? "+" : ""}${h.toFixed(1)} h`;
 const days = (n: number) => `${String(n).padStart(2, "0")} Tage`;
 const h1 = (n: number) => `${n.toFixed(1)} h`;
 
+/** This year's counted IDD hours of a person (Weiterbildungen abgeschlossen). */
+function iddOfYear(m: TeamMember, today: string) {
+  const stand = iddStand(weiterbildungenOf(m).filter((w) => w.day.startsWith(today.slice(0, 4))));
+  return { idd: stand.total, idd1: stand.m1, idd2: stand.m2 };
+}
+
 export function zeitRowOf(m: TeamMember, today: string): ZeitRow {
   const random = seeded(hash(m.name));
   const between = (min: number, max: number) => Math.round(min + random() * (max - min));
   const dvArzt = Math.round(m.dv * (0.3 + random() * 0.5));
   const mitBest = Math.round(m.krank * (0.4 + random() * 0.5));
-  const idd = between(50, 240) / 10;
-  const idd1 = Math.round(idd * (0.35 + random() * 0.3) * 10) / 10;
+  // Two draws that used to make up the IDD hours: kept so the other seeded figures stay the same.
+  between(50, 240);
+  random();
   const vorjahr = random() < 0.6 ? between(0, 6) : 0;
   const g = m.gespraech;
   return {
@@ -94,9 +103,8 @@ export function zeitRowOf(m: TeamMember, today: string): ZeitRow {
     mitBest,
     ohneBest: m.krank - mitBest,
     oegk: mitBest,
-    idd,
-    idd1,
-    idd2: Math.round((idd - idd1) * 10) / 10,
+    // IDD hours come from the Weiterbildungen (same figures as HRM Listen → Weiterbildung).
+    ...iddOfYear(m, today),
     ohneIdd: between(0, 120) / 10,
     ho: Math.round(m.homeoffice),
     hoPct: m.soll ? Math.round((m.homeoffice / m.soll) * 100) : 0,
@@ -112,7 +120,7 @@ const tones = {
   zeitVorjahr: (r: ZeitRow): Tone => (r.zeitVorjahr > LIMIT.zeitOver ? "red" : r.zeitVorjahr < 0 ? "yellow" : null),
   dv: (r: ZeitRow): Tone => (r.dv > LIMIT.dv ? "red" : r.dv >= LIMIT.dvWarn ? "yellow" : null),
   krank: (r: ZeitRow): Tone => (r.krank >= LIMIT.krank ? "red" : r.krank >= LIMIT.krankWarn ? "yellow" : null),
-  idd: (r: ZeitRow): Tone => (r.idd < LIMIT.iddRed ? "red" : r.idd < LIMIT.idd ? "yellow" : null),
+  idd: (r: ZeitRow): Tone => iddTone(r.idd),
   ho: (r: ZeitRow): Tone => (r.hoPct > 30 ? "red" : r.hoPct >= HOMEOFFICE_GRENZE * 100 ? "yellow" : null),
 };
 
@@ -122,7 +130,7 @@ const HOT = [
   { id: "zeit", label: "Zeitkonto", note: "negatives Zeitkonto", icon: a.aktClock, is: (r: ZeitRow) => r.zeitHeute < 0 },
   { id: "dv", label: "Dienstverh.", note: "über dem Limit", icon: a.mbBlocked, is: (r: ZeitRow) => r.dv > LIMIT.dv },
   { id: "krank", label: "Krankenst.", note: "über dem Limit", icon: a.mbSickness, is: (r: ZeitRow) => r.krank >= LIMIT.krank },
-  { id: "idd", label: "Weiterbild.", note: `weniger als ${LIMIT.idd}h absolv.`, icon: a.mbEducation, is: (r: ZeitRow) => r.idd < LIMIT.idd },
+  { id: "idd", label: "Weiterbild.", note: "IDD-Pflicht offen", icon: a.mbEducation, is: (r: ZeitRow) => r.idd1 < 5 || r.idd2 < 10 },
   { id: "ho", label: "Homeoffice", note: "über 30% Gesamtstund.", icon: a.house, is: (r: ZeitRow) => r.hoPct > 30 },
   { id: "abschluss", label: "Monatsabsch.", note: "offen", icon: a.aktTimeConfirm, is: (r: ZeitRow) => !r.abschluss },
   { id: "fehler", label: "Eintragungsqualität", note: "fehler", icon: a.edit, is: (r: ZeitRow) => r.fehler > 0 },
@@ -131,8 +139,6 @@ type HotId = (typeof HOT)[number]["id"];
 
 type Fold = "rest" | "dv" | "krank" | "idd";
 const FOLDS: Fold[] = ["rest", "dv", "krank", "idd"];
-/** How long a group takes to open / close (matches the CSS transition). */
-const FOLD_MS = 700;
 
 function Pill({ tone, children, open }: { tone: Tone; children: ReactNode; open?: boolean }) {
   if (!tone) return <span className="hz-val">{children}</span>;
@@ -145,7 +151,7 @@ function Pill({ tone, children, open }: { tone: Tone; children: ReactNode; open?
 }
 
 /** Info icon in a header (Figma Icon_InfoIconFull, the standard table's info dot) with its explanation as a white card on hover / focus. */
-function InfoTip({ text }: { text: string }) {
+export function InfoTip({ text }: { text: string }) {
   const [at, setAt] = useState<{ left: number; bottom: number } | null>(null);
   const show = (el: HTMLElement) => {
     const rect = el.getBoundingClientRect();
@@ -188,11 +194,8 @@ export function HrmZeit() {
   const today = todayIso();
   const monat = lastMonth(today);
   const [hot, setHot] = useState<HotId | null>(null);
-  /** Groups whose sub-columns are in the grid (`shown`) and at full width (`open`): they grow from 0 and shrink back. */
+  /** Open groups: their sub-columns are in the grid and fade in (as in the Weiterbildung IDD fold). */
   const [open, setOpen] = useState<Fold[]>([]);
-  const [shown, setShown] = useState<Fold[]>([]);
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
   const [tableKey, setTableKey] = useState(0);
   const { selected } = useAuswahl();
   const raw = useAuswahlRaw().selected;
@@ -209,27 +212,10 @@ export function HrmZeit() {
   const rows = hotRule ? all.filter(hotRule.is) : all;
   const isOpen = (f: Fold) => open.includes(f);
   const allOpen = FOLDS.every(isOpen);
-  /** Opens / closes groups slowly: add at width 0, grow on the next frames; shrink first, then take them out. */
-  const setFolds = (next: Fold[]) => {
-    const opening = next.filter((f) => !open.includes(f));
-    const closing = open.filter((f) => !next.includes(f));
-    if (opening.length) {
-      setShown((list) => [...new Set([...list, ...opening])]);
-      requestAnimationFrame(() => requestAnimationFrame(() => setOpen((list) => [...new Set([...list.filter((f) => !closing.includes(f)), ...opening])])));
-    }
-    if (closing.length) {
-      setOpen((list) => list.filter((f) => !closing.includes(f)));
-      timers.current.push(window.setTimeout(() => setShown((list) => list.filter((f) => !closing.includes(f) || openRef.current.includes(f))), FOLD_MS));
-    }
-  };
-  const openRef = useRef(open);
-  openRef.current = open;
+  const setFolds = (next: Fold[]) => setOpen(next);
   const toggle = (f: Fold) => setFolds(isOpen(f) ? open.filter((x) => x !== f) : [...open, f]);
-  /** Sub-columns of a group: in the grid while shown, 0 wide until open. */
-  const subs = (f: Fold, cols: DmsColumn<ZeitRow>[]): DmsColumn<ZeitRow>[] =>
-    shown.includes(f) || isOpen(f)
-      ? cols.map((c) => ({ ...c, width: isOpen(f) ? c.width : "minmax(0px, 0fr)", className: isOpen(f) ? "hz-sub" : "hz-sub hz-closed", headClass: isOpen(f) ? "hz-sub" : "hz-sub hz-closed" }))
-      : [];
+  /** Sub-columns of a group: only while it is open; they fade in. */
+  const subs = (f: Fold, cols: DmsColumn<ZeitRow>[]): DmsColumn<ZeitRow>[] => (isOpen(f) ? cols.map((c) => ({ ...c, className: "hz-sub", headClass: "hz-sub" })) : []);
 
   /** The fold strip at the right edge of a group's header (Figma 17601:158776, the standard table's tab): ">" closed, "∨" open. */
   const fold = (f: Fold, label: string) => (
@@ -290,10 +276,10 @@ export function HrmZeit() {
           { key: "ohneBest", label: "ohne Best.", width: W, text: (r: ZeitRow) => days(r.ohneBest) },
           { key: "oegk", label: "ÖGK", width: W, text: (r: ZeitRow) => days(r.oegk) },
         ]),
-    head({ key: "idd", label: "IDD Gesamt", width: "minmax(150px, 150fr)", text: (r) => h1(r.idd), render: (r) => <Pill tone={tones.idd(r)}>{h1(r.idd)}</Pill> }, "idd"),
+    head({ key: "idd", label: "IDD Gesamt", width: "minmax(150px, 150fr)", text: (r) => h1(r.idd), render: (r) => <IddSum total={r.idd} m1={r.idd1} m2={r.idd2} tone={iddTone(r.idd)} /> }, "idd"),
     ...subs("idd", [
-          { key: "idd1", label: "IDD Modul 1", width: "minmax(140px, 140fr)", headExtra: <InfoTip text="IDD-Weiterbildung Modul 1: absolvierte Stunden in diesem Jahr." />, text: (r: ZeitRow) => h1(r.idd1) },
-          { key: "idd2", label: "IDD Modul 2", width: "minmax(140px, 140fr)", headExtra: <InfoTip text="IDD-Weiterbildung Modul 2: absolvierte Stunden in diesem Jahr." />, text: (r: ZeitRow) => h1(r.idd2) },
+          { key: "idd1", label: "IDD Modul 1", width: "minmax(140px, 140fr)", headExtra: <InfoTip text="IDD-Weiterbildung Modul 1: absolvierte Stunden in diesem Jahr." />, text: (r: ZeitRow) => h1(r.idd1), render: (r: ZeitRow) => <ModulSum value={r.idd1} goal={5} /> },
+          { key: "idd2", label: "IDD Modul 2", width: "minmax(140px, 140fr)", headExtra: <InfoTip text="IDD-Weiterbildung Modul 2: absolvierte Stunden in diesem Jahr." />, text: (r: ZeitRow) => h1(r.idd2), render: (r: ZeitRow) => <ModulSum value={r.idd2} goal={10} /> },
           {
             key: "ohneIdd",
             label: "Bildung ohne IDD",
@@ -339,7 +325,7 @@ export function HrmZeit() {
   ];
 
   const runExport = () => {
-    const cols = columns.filter((c) => c.key !== "person" && !c.className?.includes("hz-closed"));
+    const cols = columns.filter((c) => c.key !== "person");
     const lines = [["Mitarbeiter", ...cols.map((c) => c.label.replace(/­/g, ""))], ...rows.map((r) => [r.m.name, ...cols.map((c) => c.text(r))])];
     const csv = lines.map((line) => line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(";")).join("\n");
     const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" }));

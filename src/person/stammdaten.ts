@@ -36,7 +36,9 @@ export type Block =
   | { kind: "note"; caption: string; text: string }
   | { kind: "files"; caption: string; rows: Row[] }
   /** `channel`: a Kanal card (e.g. Office); its head shows the partner the channel belongs to. */
-  | { kind: "person"; caption?: string; tag?: string; name: string; sub: string; party?: "person" | "company"; channel?: boolean }
+  /** `photo`: show the person's photo instead of the blank avatar; `mitarbeiter`: the open icon opens that Mitarbeiter tab (slug). */
+  /** `static`: no open icon. `divider`: the faded stroke above it (several profiles under one caption). `icon`: glyph in the disc (e.g. Lieferant truck). */
+  | { kind: "person"; caption?: string; tag?: string; name: string; sub: string; party?: "person" | "company"; channel?: boolean; photo?: string; icon?: string; mitarbeiter?: string; static?: boolean; divider?: boolean }
   | { kind: "badge"; icon: string; caption?: string; text: string; open?: boolean; above?: boolean }
   | { kind: "usage"; icon: string; caption: string; text: string; rows: Row[] };
 
@@ -634,7 +636,7 @@ const SYSTEMDATEN: Card = {
       rows: [
         { label: "Mandat", value: "Makler Winter" },
         { label: "Vermittler", value: "Winter" },
-        { label: "Kundenberater", value: "Lucy Dullon" },
+        { label: "Kundenberater", value: "Julia Atkinson" },
         { label: "Fachabteilung KFZ", value: "kfz@makler-w1nter.demo" },
         { label: "Fachabteilung SACH", value: "Herbert Miller" },
         { label: "Fachabteilung HAFT", value: "Marianne Mittag" },
@@ -649,7 +651,7 @@ const SYSTEMDATEN: Card = {
         { label: "Rollen die Zugriff haben", value: "Alle" },
         {
           label: "Personen die Zugriff haben",
-          value: "Michael Sunderland\nOmar Suttner\nLucy Dullon\nCaroline Jackson",
+          value: "Michael Sunderland\nOmar Suttner\nJulia Atkinson\nCaroline Jackson",
         },
       ],
     },
@@ -1721,7 +1723,7 @@ export function cloneAshleySections(
               rows: [
                 { label: "Mandat", value: "Makler Winter" },
                 { label: "Vermittler", value: "Winter" },
-                { label: "Kundenberater", value: "Lucy Dullon" },
+                { label: "Kundenberater", value: "Julia Atkinson" },
               ],
             },
             {
@@ -1729,7 +1731,7 @@ export function cloneAshleySections(
               caption: "Vertraulichkeit",
               rows: [
                 { label: "Rollen die Zugriff haben", value: "Alle" },
-                { label: "Personen die Zugriff haben", value: "Lucy Dullon" },
+                { label: "Personen die Zugriff haben", value: "Julia Atkinson" },
               ],
             },
           ],

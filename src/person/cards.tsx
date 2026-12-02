@@ -32,6 +32,25 @@ function PersonOpen({ name }: { name: string }) {
   );
 }
 
+/** Open icon of a person block that points at a Mitarbeiter profile: opens it as its own tab. */
+function MitarbeiterOpen({ slug, name }: { slug: string; name: string }) {
+  const { openMitarbeiter } = useWorkflow();
+  return (
+    <button
+      type="button"
+      className="pp-person-open"
+      aria-label={`Mitarbeiterprofil von ${name} im Tab öffnen`}
+      title="Mitarbeiterprofil im Tab öffnen"
+      onClick={(event) => {
+        event.stopPropagation();
+        openMitarbeiter(slug);
+      }}
+    >
+      <img src={a.openTab} alt="" />
+    </button>
+  );
+}
+
 /** Row labels as the card shows them; the stored label stays short. */
 const ROW_LABEL: Record<string, string> = { Webseite: "Website & Social Media" };
 
@@ -332,9 +351,15 @@ function BlockView({ block, previous }: { block: Block; previous?: Block }) {
     const changed = Boolean(was && (was.name !== block.name || was.sub !== block.sub || was.tag !== block.tag));
     const body = (
       <div className="pp-person">
-        <span className="pp-person-avatar">
-          <img src={a.avatarBg} alt="" width={32} height={32} />
-          <img className="glyph" src={block.party === "company" ? a.companyBlank : a.personSmall} alt="" />
+        <span className={block.photo ? "pp-person-avatar photo" : "pp-person-avatar"}>
+          {block.photo ? (
+            <img className="pp-person-photo" src={block.photo} alt="" width={32} height={32} />
+          ) : (
+            <>
+              <img src={a.avatarBg} alt="" width={32} height={32} />
+              <img className={block.icon ? "glyph wide" : "glyph"} src={block.icon ?? (block.party === "company" ? a.companyBlank : a.personSmall)} alt="" />
+            </>
+          )}
         </span>
         <span className="pp-person-copy">
           {block.tag ? <span className={chipClass(block.tag)}>{block.tag}</span> : null}
@@ -349,13 +374,22 @@ function BlockView({ block, previous }: { block: Block; previous?: Block }) {
           )}
           <small>{block.sub}</small>
         </span>
-        <PersonOpen name={block.name} />
+        {block.static ? null : block.mitarbeiter ? <MitarbeiterOpen slug={block.mitarbeiter} name={block.name} /> : <PersonOpen name={block.name} />}
       </div>
     );
     if (block.caption) {
       return (
         <div className="pp-badge-wrap">
           <span className="pp-caption">{block.caption}</span>
+          {body}
+        </div>
+      );
+    }
+    // Several profiles under one caption: the faded stroke between them.
+    if (block.divider) {
+      return (
+        <div className="pp-person-next">
+          <span className="pp-fade-rule" aria-hidden />
           {body}
         </div>
       );

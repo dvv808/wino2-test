@@ -208,9 +208,11 @@ const COLUMNS: DmsColumn<Antrag>[] = [
   },
 ];
 
-export function MeineListen() {
+/** `tab` + `hideTabs`: Mein Bereich → Module opens one list directly (as the Mitarbeiter tab does). */
+export function MeineListen({ tab: fixedTab, hideTabs = false }: { tab?: ListTab; hideTabs?: boolean } = {}) {
   const { openHome } = useWorkflow();
-  const [tab, setTab] = useState<ListTab>("antraege");
+  const [pickedTab, setTab] = useState<ListTab>("antraege");
+  const tab = fixedTab ?? pickedTab;
   const [homeoffice, setHomeoffice] = useState(loadAntraege);
   useEffect(() => onAntraegeChange(setHomeoffice), []);
   /** Figma: the list opens on the open requests ("Beantragt"); clicking the active status card again shows all. */
@@ -228,14 +230,14 @@ export function MeineListen() {
   return (
     <div className="content-shell mb-listen-body">
       <section className="freigaben mb-listen">
-        <div className="freigaben-tabs mb-listen-tabs">
+        {hideTabs ? null : <div className="freigaben-tabs mb-listen-tabs">
           {TABS.map((t) => (
             <button type="button" key={t.id} className={t.id === tab ? "fg-tab active" : "fg-tab"} onClick={() => setTab(t.id)}>
               <Icon src={t.icon} size={20} />
               {t.label}
             </button>
           ))}
-        </div>
+        </div>}
 
         {tab === "reisen" ? (
           // Reisen / Reiseliste / Reiseübersicht: the HRM list, with Lucy's own trips only.

@@ -8,6 +8,8 @@ import { StatCard } from "./FreigabenPanel";
 import { HrmDashboard } from "./HrmDashboard";
 import { HrmZeit } from "./HrmZeit";
 import { HrmReisen } from "./HrmReisen";
+import { HrmGespraeche } from "./HrmGespraeche";
+import { HrmWeiterbildung } from "./HrmWeiterbildung";
 import { HnKicker } from "../honorar/ui";
 import { AbteilungScope, inAuswahl, inZeitpunkt, setSelected, useAuswahl, useAuswahlRaw } from "./mitarbeiterAuswahl";
 import { ABTEILUNGEN } from "./hrmTeam";
@@ -253,7 +255,7 @@ export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: strin
       }
       saveAntraege(decide(before, row.homeofficeId, next, new Date().toISOString(), HR, note));
       setSnack({
-        message: next === "genehmigt" ? "Antrag wurde erfolgreich genehmigt." : "Antrag wurde zurückgesetzt. Lucy wurde informiert.",
+        message: next === "genehmigt" ? "Antrag wurde erfolgreich genehmigt." : "Antrag wurde zurückgesetzt. Julia wurde informiert.",
         undo: () => saveAntraege(before),
       });
     } else {
@@ -419,6 +421,10 @@ export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: strin
         <HrmZeit />
       ) : tab === "reisen" ? (
         <HrmReisen />
+      ) : tab === "weiterbildungen" ? (
+        <HrmWeiterbildung onReisen={() => setTab("reisen")} />
+      ) : tab === "gespraeche" ? (
+        <HrmGespraeche />
       ) : tab !== "antraege" ? (
         <p className="atab-empty center">Diese Liste folgt.</p>
       ) : (

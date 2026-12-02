@@ -71,7 +71,7 @@ export function InfrastrukturView({ tab }: { tab: InfraTab }) {
   return (
     <div className="content-shell bestand-body">
       <section className="freigaben infra">
-        <HnKicker>Infrastruktur · {meta.label}</HnKicker>
+        <HnKicker>Organisation · {meta.label}</HnKicker>
         {tab === "mail" ? <MailTab /> : tab === "telefonie" ? <TelefonTab /> : <InventarTab kind={tab === "tokens" ? "key" : "asset"} />}
       </section>
     </div>

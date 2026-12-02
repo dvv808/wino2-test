@@ -6,8 +6,15 @@ import { Icon, useClickOutside } from "../ui";
 import { MitarbeiterCreate } from "./MitarbeiterCreate";
 import { useWorkflow } from "../workflow";
 import { GlobalSearch } from "../search/GlobalSearch";
+import { HRM_AREA_MODULES, MODULE_TAB, moduleOfTab, type HrmModule } from "./hrmModules";
 
-const AREAS = ["Dashboard", "HRM", "Bestand", "Finanzen", "Berichte", "Marketing", "Honorare", "Infrastruktur"];
+/**
+ * Management area tabs (Dec 2026): Dashboard, HRM, Finanzen, Bestand, Organisation, Controlling. Berichte, Marketing
+ * and Honorare are gone (they had no content; Honorare lives under Finanzen). Organisation holds what was the
+ * Infrastruktur tab (Mail, Telefonie, Tokens & Schlüssel, Hardware & Software).
+ */
+export const MANAGEMENT_AREAS = ["Dashboard", "HRM", "Finanzen", "Bestand", "Organisation", "Controlling"];
+const AREAS = MANAGEMENT_AREAS;
 
 /** Same dark 24px icon set as the other content navs (Figma Content Nav 17685:117826). */
 const MODULES = [
@@ -18,6 +25,13 @@ const MODULES = [
 ];
 
 /** The Module dropdown: Weiterbildungen and Mitarbeiter anlegen (opens the create flow). */
+/** HRM Module ▾ → Workflows (actions, not lists). */
+export const HRM_WORKFLOWS = [
+  { id: "weiterbildungs-manager", label: "Weiterbildungs-Manager", icon: a.mbEducation },
+  { id: "personalverrechnung", label: "Personalverrechnung", icon: a.personalverrechnung },
+  { id: "mitarbeiter-anlegen", label: "Mitarbeiter anlegen", icon: a.plusCircle },
+] as const;
+
 const MODULE_ITEMS = ["Weiterbildungen", "Personalverrechnung", "Mitarbeiter anlegen"] as const;
 const MODULE_ICON: Record<(typeof MODULE_ITEMS)[number], string> = {
   Weiterbildungen: a.mbEducation,
@@ -193,7 +207,7 @@ export function BestandAreaNav({ active: current = "Bestand", onArea }: { active
               className="area-tab-body"
               onClick={() => {
                 if (area === "Finanzen") openFinanzen();
-                else if (area === "HRM" || area === "Bestand" || area === "Infrastruktur") onArea?.(area);
+                else if (area === "HRM" || area === "Bestand" || area === "Organisation") onArea?.(area);
               }}
             >
               {area}
@@ -205,6 +219,88 @@ export function BestandAreaNav({ active: current = "Bestand", onArea }: { active
         );
       })}
     </nav>
+  );
+}
+
+/**
+ * HRM third nav (as in the Mitarbeiter tab): Dashboard, Module ▾ (the HRM lists, plus Personalverrechnung and the
+ * "Mitarbeiter anlegen" action), Dokumente · Notizen · Mail · Aufgaben Übersicht, Settings.
+ */
+export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab: string; settings?: boolean; onTab: (tab: string) => void; onSettings?: () => void }) {
+  const [menu, setMenu] = useState(false);
+  const [create, setCreate] = useState(false);
+  const current = moduleOfTab(tab);
+  const [last, setLast] = useState<HrmModule>(current ?? "Beantragungen");
+  const shown = current ?? last;
+  const ref = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
+  const open = (m: HrmModule) => {
+    setMenu(false);
+    setLast(m);
+    onTab(MODULE_TAB[m]);
+  };
+  // Workflows do something (start a flow) instead of showing a list: Weiterbildungs-Manager, Personalverrechnung, Mitarbeiter anlegen.
+  const startWorkflow = (id: (typeof HRM_WORKFLOWS)[number]["id"]) => {
+    setMenu(false);
+    if (id === "mitarbeiter-anlegen") setCreate(true);
+    else onTab(id);
+  };
+  return (
+    <div className="module-nav">
+      <button type="button" className={!settings && tab === "dashboard" ? "module-pill active" : "module-pill"} onClick={() => onTab("dashboard")}>
+        <Icon src={a.dashboard} size={24} />
+        Dashboard
+      </button>
+
+      <div className="module-pick" ref={ref}>
+        <div className={`module-pill module-select${menu ? " open" : ""}${!settings && current ? " active" : ""}`}>
+          <button type="button" className="module-select-label" onClick={() => open(shown)}>
+            <Icon src={a.category} size={24} />
+            Module
+          </button>
+          <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            {shown}
+            <Icon src={a.chevronDown} size={16} />
+          </button>
+        </div>
+        {menu ? (
+          <div className="module-menu" role="menu">
+            <span className="module-menu-head">Listen</span>
+            {HRM_AREA_MODULES.map((item) => (
+              <button type="button" role="menuitem" key={item} className={item === current ? "active" : ""} onClick={() => open(item)}>
+                {item}
+              </button>
+            ))}
+            <span className="module-menu-divider" aria-hidden />
+            <span className="module-menu-head">Workflows</span>
+            {HRM_WORKFLOWS.map((wf) => (
+              <button type="button" role="menuitem" key={wf.id} className={`module-menu-wf${tab === wf.id ? " active" : ""}`} onClick={() => startWorkflow(wf.id)}>
+                <span className="module-menu-wf-icon">
+                  <Icon src={wf.icon} size={16} />
+                </span>
+                {wf.label}
+                <Icon src={a.arrowRight} size={14} className="module-menu-wf-go" />
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="module-group">
+        {MODULES.map((module) => (
+          <button type="button" className="module-pill ghost" key={module.label}>
+            <Icon src={module.icon} size={24} />
+            {module.label}
+          </button>
+        ))}
+      </div>
+
+      <button type="button" className={settings ? "module-pill active" : "module-pill"} onClick={onSettings}>
+        <Icon src={a.settings} size={24} />
+        Settings
+      </button>
+
+      {create ? <MitarbeiterCreate onClose={() => setCreate(false)} /> : null}
+    </div>
   );
 }
 

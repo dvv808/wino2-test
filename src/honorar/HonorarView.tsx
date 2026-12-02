@@ -1,3 +1,4 @@
+import { MANAGEMENT_AREAS } from "../manager/BestandChrome";
 import * as a from "../assets/index";
 import { BestandMainNav } from "../manager/BestandChrome";
 import { Icon } from "../ui";
@@ -208,15 +209,7 @@ export function HonorarView() {
 
 function FinanzenAreaNav() {
   const { openManager, openFinanzen, setManagerNav } = useWorkflow();
-  const areas = [
-    "Dashboard",
-    "HRM",
-    "Bestand",
-    "Finanzen",
-    "Berichte",
-    "Marketing",
-    "Honorare",
-  ];
+  const areas = MANAGEMENT_AREAS;
   return (
     <nav className="area-nav">
       {areas.map((area) => {
@@ -246,6 +239,10 @@ function FinanzenAreaNav() {
                   openManager();
                 }
                 if (area === "Finanzen") openFinanzen();
+                if (area === "Organisation") {
+                  setManagerNav({ area: "infrastruktur", tab: "mail" });
+                  openManager();
+                }
               }}
             >
               {area}

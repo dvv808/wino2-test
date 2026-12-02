@@ -203,7 +203,8 @@ export function Snackbar({
   onClose,
 }: {
   message: string;
-  tone?: "ok" | "warn";
+  /** "error": red icon (e.g. E-Mail gelöscht). */
+  tone?: "ok" | "warn" | "error";
   onUndo?: () => void;
   onClose: () => void;
 }) {
@@ -219,7 +220,7 @@ export function Snackbar({
     <div className="snackbar" role="status">
       <div className="snackbar-card">
         <span className="snackbar-icon">
-          <img src={tone === "warn" ? a.attention : a.snackConfirm} alt="" width={36} height={36} />
+          <img src={tone === "warn" ? a.attention : tone === "error" ? a.warningCircle : a.snackConfirm} alt="" width={36} height={36} />
         </span>
         <div className="snackbar-copy">
           <p>{message}</p>

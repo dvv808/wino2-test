@@ -41,7 +41,7 @@ export const JULIA_STAMMDATEN_DIFF: StammdatenDiff = {
       sections: [
         {
           caption: "Zentraler Kontakt",
-          stamp: "Ergänzung 2 von 2 - 22.10.2027, 13:33 Uhr, Lucy Dullon",
+          stamp: "Ergänzung 2 von 2 - 22.10.2027, 13:33 Uhr, Julia Atkinson",
           fields: [
             {
               label: "Mobil Privat",
@@ -59,7 +59,7 @@ export const JULIA_STAMMDATEN_DIFF: StammdatenDiff = {
         },
         {
           caption: "Postadresse",
-          stamp: "Ergänzung 2 von 2 - 06.09.2027, 09:12 Uhr, Lucy Dullon",
+          stamp: "Ergänzung 2 von 2 - 06.09.2027, 09:12 Uhr, Julia Atkinson",
           fields: [
             { label: "Straße", left: "Mondseestrasse", right: "Hinterbergerstrasse" },
             { label: "Hausnummer", left: "32", right: "44" },

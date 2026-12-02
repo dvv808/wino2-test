@@ -130,8 +130,8 @@ export const bereichOf = (abteilung: string) => BEREICHE.find((b) => b.abteilung
 
 export const ABTEILUNGEN: Abteilung[] = [
   // Makler Winter team (makler-winter.at → Kontakt → Team), in its two Bereiche (Management, Beratung & Service).
-  // Lucy Dallon is the prototype user (Kalender, Homeoffice), not part of the HRM team.
-  { name: "Unternehmensführung", lead: ["Leiter des Unternehmens: Philip Winter"], people: ["Philip Winter", "Wolfgang Stadlhofer", "Christian Huber"] },
+  // Julia Atkinson is the prototype user (Kalender, Homeoffice), not part of the HRM team.
+  { name: "Unternehmensführung", lead: ["Leiter des Unternehmens: Philip Winter"], people: ["Philip Winter", "Wolfgang Stadlhofer", "Julia Atkinson", "Christian Huber"] },
   { name: "Finanzmanagement", lead: ["Abteilungsleitung: Maria Straka"], people: ["Maria Straka", "Edith Bindlechner", "Ines Raudaschl", "Alexander Köberl"] },
   { name: "HR-Management", lead: ["Abteilungsleitung: Julia Heigl"], people: ["Julia Heigl"] },
   { name: "Office-Management", lead: ["Abteilungsleitung: Birgit Mayerhofer"], people: ["Birgit Mayerhofer", "Gabriele Huber", "Georg Hauffe", "Lena Niederl", "Hanna Kolb"] },
@@ -176,6 +176,8 @@ const ROLLE: Record<string, string> = {
   "Elisabeth Stocker-Baier": "Fachabteilung Betriebsversicherungen – derzeit in Karenz",
   "Philip Winter": "Geschäftsführer",
   "Wolfgang Stadlhofer": "Geschäftsführer",
+  // Not on makler-winter.at: the demo partner Julia Atkinson, also an employee (Geschäftsführung, CPO).
+  "Julia Atkinson": "CPO",
   "Christian Huber": "Büroleiter - Prokurist",
   "Maria Straka": "Leiterin Finanzen & Controlling",
   "Edith Bindlechner": "Finanzen & Controlling",
@@ -279,7 +281,8 @@ export const TEAM: TeamMember[] = ROWS.map(
   const random = seeded(4242);
   const pick = <T,>(list: T[]) => list[Math.floor(random() * list.length)];
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
-  const used = new Set(TEAM.map((m) => m.name));
+  // Julia Atkinson is added last with fixed figures, so everyone else keeps their seeded figures and photo.
+  const used = new Set([...TEAM.map((m) => m.name), "Julia Atkinson"]);
   for (const dept of ABTEILUNGEN) {
     for (const name of dept.people) {
       if (used.has(name)) continue;
@@ -311,6 +314,28 @@ export const TEAM: TeamMember[] = ROWS.map(
       });
     }
   }
+  TEAM.push({
+    name: "Julia Atkinson",
+    role: ROLLE["Julia Atkinson"],
+    // The logged-in user: the same photo as the avatar top right.
+    photo: a.empLucy,
+    abteilung: "Unternehmensführung",
+    workflows: 1,
+    urlaubAnspruch: 30,
+    urlaubVerbraucht: 21,
+    krank: 2,
+    krankWoche: 0,
+    krankVorwoche: 0,
+    dv: 6,
+    dvWoche: 0,
+    dvVorwoche: 2,
+    homeoffice: 380,
+    soll: SOLL,
+    abschluss: true,
+    fehler: 0,
+    zeitkonto: 540,
+    gespraech: { vorTagen: 12, art: "Jahresgespräch", status: "offen" },
+  });
 })();
 
 /**

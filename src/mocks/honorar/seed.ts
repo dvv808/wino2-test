@@ -28,7 +28,7 @@ function months(): Month[] {
 }
 
 export const PEOPLE = {
-  lucy: "Lucy Dallon",
+  lucy: "Julia Atkinson",
   mike: "Mike Bennett",
   sandra: "Sandra Huber",
   thomas: "Thomas Leitner",

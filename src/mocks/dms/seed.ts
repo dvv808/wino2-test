@@ -29,7 +29,7 @@ export const SPARTEN = [
 // ---------------------------------------------------------------- people & groups
 
 const people: DmsPerson[] = [
-  { id: "lucy", name: "Lucy Dallon", rollen: ["DMS-Admin", "Mitarbeiter:in"] },
+  { id: "lucy", name: "Julia Atkinson", rollen: ["DMS-Admin", "Mitarbeiter:in"] },
   { id: "anna", name: "Anna Chan", rollen: ["Mitarbeiter:in"] },
   { id: "thomas", name: "Thomas Leitner", rollen: ["Mitarbeiter:in"] },
   { id: "mike", name: "Mike Bennett", rollen: ["Mitarbeiter:in"] },

@@ -16,6 +16,8 @@ import type { ChatFile } from "./chatStore";
  */
 
 export const CHAT_UPLOAD: UploadContext = { source: "kommunikation.chat", entityType: null, entityId: null, slot: "chat", knownMetadata: {} };
+/** E-Mail attachments (reply box "Datei anfügen", "Ablegen" of a received attachment). */
+export const MAIL_UPLOAD: UploadContext = { source: "kommunikation.email", entityType: null, entityId: null, slot: "email", knownMetadata: {} };
 /** Larger files fail (Figma "If it somehow fails"). */
 export const MAX_BYTES = 20 * 1024 * 1024;
 
@@ -50,12 +52,12 @@ export function imagePreview(file: File): Promise<string | undefined> {
 // ---------------------------------------------------------------- attach menu
 
 /** 📎 → "Datei hochladen:" Hochladen (system picker via the DMS upload) | Aus Spaces. */
-export function AttachMenu({ onFiles, onSpaces, onClose }: { onFiles: (files: File[]) => void; onSpaces: () => void; onClose: () => void }) {
+export function AttachMenu({ onFiles, onSpaces, onClose, context = CHAT_UPLOAD }: { onFiles: (files: File[]) => void; onSpaces: () => void; onClose: () => void; context?: UploadContext }) {
   const ref = useClickOutside<HTMLDivElement>(true, onClose);
   return (
     <div className="ch-attach-menu" ref={ref} role="menu" aria-label="Datei hochladen">
       <small>Datei hochladen:</small>
-      <DmsUpload context={CHAT_UPLOAD} className="ch-attach-item" note={false} defer onFiles={onFiles}>
+      <DmsUpload context={context} className="ch-attach-item" note={false} defer onFiles={onFiles}>
         <Icon src={a.upload} size={22} />
         Hochladen
       </DmsUpload>
@@ -91,13 +93,13 @@ const baseName = (name: string) => name.replace(/\.[^.]+$/, "");
  * Two steps (Figma "Verschlagwortung" / "Ablageort & Speichern"): a unique name for the file, then the folder in the
  * DMS (Standard view). Hochladen commits the file into the DMS with that folder and hands it to the message box.
  */
-export function UploadWizard({ file, onDone, onClose }: { file: File; onDone: (f: ChatFile) => void; onClose: () => void }) {
+export function UploadWizard({ file, onDone, onClose, context = CHAT_UPLOAD }: { file: File; onDone: (f: ChatFile) => void; onClose: () => void; context?: UploadContext }) {
   const { state } = useDms();
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState(baseName(file.name));
   const [folder, setFolder] = useState<FolderNode | null>(null);
   const [preview, setPreview] = useState(false);
-  const { upload, dialog } = useDmsUpload(CHAT_UPLOAD, folder?.defaults);
+  const { upload, dialog } = useDmsUpload(context, folder?.defaults);
   const finalName = `${name.trim() || baseName(file.name)}${/\.[^.]+$/.exec(file.name)?.[0] ?? ""}`;
   const [busy, setBusy] = useState(false);
 

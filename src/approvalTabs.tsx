@@ -272,7 +272,7 @@ export const MANAGER = {
   photo: a.reqAnna,
 };
 
-export const SUPERVISOR = { name: "Dullon Lucy", role: "Leitung", photo: a.empLucy };
+export const SUPERVISOR = { name: "Atkinson Julia", role: "Leitung", photo: a.empLucy };
 
 export function PersonAvatar({
   person,

@@ -18,6 +18,7 @@ import type { InvAreaId } from "./inventar";
 import type { KoopAreaId } from "./kooperation";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { KalenderPage } from "../home/calendar/KalenderPage";
+import { HRM_MODULES } from "./hrmModules";
 import { HomeWorkflows } from "../home/HomeWorkflows";
 import { KundenList } from "../home/KundenList";
 import { KommunikationPage } from "../person/KommunikationPage";
@@ -62,17 +63,7 @@ const PAGES_AFTER = [
   { label: "Controlling", icon: a.dashboard },
 ] as const;
 type Page = (typeof PAGES_BEFORE)[number]["label"] | (typeof PAGES_AFTER)[number]["label"] | "Module" | "Verlauf";
-export const MA_MODULES = [
-  "Arbeitszeit & Kalender",
-  "Zeitübersichten",
-  "Reiselisten",
-  "AZ Aufzeichnungen / Abschlüsse",
-  "AZ Überträge",
-  "Regiestunden",
-  "Beantragungen",
-  "Weiterbildung",
-  "MA Gespräche",
-] as const;
+export const MA_MODULES = HRM_MODULES;
 type MaModule = (typeof MA_MODULES)[number];
 /** The module behind an HRM Listen tab (dashboard tiles jump there; only Anträge has a list so far). */
 const TAB_MODULE: Record<string, MaModule> = { zeit: "Zeitübersichten", reisen: "Reiselisten", antraege: "Beantragungen", weiterbildungen: "Weiterbildung", gespraeche: "MA Gespräche" };
@@ -313,6 +304,14 @@ export function MitarbeiterView() {
               <div className="content-shell bestand-body ma-hrm">
                 <HrmListen tab="reisen" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />
               </div>
+            ) : page === "Module" && maModule === "Weiterbildung" ? (
+              <div className="content-shell bestand-body ma-hrm">
+                <HrmListen tab="weiterbildungen" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />
+              </div>
+            ) : page === "Module" && maModule === "MA Gespräche" ? (
+              <div className="content-shell bestand-body ma-hrm">
+                <HrmListen tab="gespraeche" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />
+              </div>
             ) : page === "Module" && maModule === "Zeitübersichten" ? (
               <div className="content-shell bestand-body ma-hrm">
                 <HrmListen tab="zeit" hideTabs onTab={(next) => (next === "dashboard" ? setPage("Dashboard") : openModule(TAB_MODULE_NAME(next)))} />
@@ -354,7 +353,7 @@ const EMPTY_TEXT: Record<string, string> = {
 };
 
 /** A module / page without content yet: the standard empty state (orb + plates), per person. */
-function EmptyPage({ title, name }: { title: string; name: string }) {
+export function EmptyPage({ title, name }: { title: string; name: string }) {
   return (
     <div className="content-shell ma-body ma-empty-page">
       <section className="pp-section">

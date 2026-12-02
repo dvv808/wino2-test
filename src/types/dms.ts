@@ -43,6 +43,7 @@ export type UploadSource =
   | "kommunikation.email"
   | "kommunikation.chat"
   | "versicherer.bedingungen"
+  | "hrm.weiterbildung"
   | "dms.dragdrop";
 
 /** Required for every upload: an upload without context does not compile. Unknown parts are explicit nulls. */

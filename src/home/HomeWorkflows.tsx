@@ -82,7 +82,7 @@ const STATUS_LABEL: Record<StatusFilter, string> = {
   abgeschlossen: "Status (Fertig)",
 };
 
-/** "Lucy Dallon" -> "DALU": two letters of the last name, two of the first, as in Figma's Bearb. column. */
+/** "Julia Atkinson" -> "DALU": two letters of the last name, two of the first, as in Figma's Bearb. column. */
 function personCode(name: string) {
   const parts = name.split(" ").filter(Boolean);
   const first = parts[0] ?? "";

@@ -326,7 +326,7 @@ function stammdatenStep(area: StammdatenAreaId) {
 }
 
 /**
- * Stammdaten change requests for the Bestandsmanager. Lucy Dullon edited a
+ * Stammdaten change requests for the Bestandsmanager. Julia Atkinson edited a
  * person file; WICO pushed Firmenbuch data for Lunixo.
  */
 export const STAMMDATEN_REQUESTS: RequestRow[] = [
@@ -602,7 +602,7 @@ export function livePruefungRows(list: Pruefung[]): RequestRow[] {
     });
 }
 
-export const HOMEOFFICE_REQUESTER = { name: "Lucy Dallon", role: "Innendienst", photo: a.empLucy };
+export const HOMEOFFICE_REQUESTER = { name: "Julia Atkinson", role: "CPO", photo: a.empLucy };
 
 /**
  * Homeoffice-Anträge from Kalender → Zeiterfassung (one row per time block, grouped per day). Deciding one here
@@ -621,7 +621,7 @@ export function liveHomeofficeRows(antraege: HomeofficeAntrag[]): RequestRow[] {
       return {
         id: `homeoffice-${x.id}`,
         group: `homeoffice-${x.day}`,
-        partner: { name: "Lucy Dallon", meta: `${WEEKDAY[parseIso(x.day).getDay()]}, ${dmy(x.day)}`, kind: "person", photo: a.empLucy },
+        partner: { name: "Julia Atkinson", meta: `${WEEKDAY[parseIso(x.day).getDay()]}, ${dmy(x.day)}`, kind: "person", photo: a.empLucy },
         types: ["Mitarbeiter"],
         art: "Homeoffice",
         schritt: "Homeoffice freigeben",

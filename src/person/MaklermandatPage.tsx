@@ -308,7 +308,7 @@ function mandateDocCard(
         rows: [
           { label: "Gültig ab", value: done ? "12.12.2025" : EMPTY },
           { label: "Gültig bis", value: done ? "12.12.2028" : EMPTY },
-          { label: "Autor", value: done ? "Lucy Dullon" : EMPTY },
+          { label: "Autor", value: done ? "Julia Atkinson" : EMPTY },
         ],
       },
     ],
@@ -365,7 +365,7 @@ function interessentAgreementCard(): Card {
           { label: "Gültig ab", value: "01.03.2025" },
           { label: "Gültig bis", value: "11.12.2025" },
           { label: "Abgelöst durch", value: "Maklervereinbarung" },
-          { label: "Autor", value: "Lucy Dullon" },
+          { label: "Autor", value: "Julia Atkinson" },
         ],
       },
     ],

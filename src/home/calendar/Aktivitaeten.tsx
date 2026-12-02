@@ -4,6 +4,8 @@ import { AuthorNote, Icon } from "../../ui";
 import { member } from "../../manager/hrmTeam";
 import { addDays, hhmm, parseIso } from "./calendarData";
 import { GENEHMIGER, type HomeofficeAntrag } from "./homeoffice";
+import { wbCounts } from "./WeiterbildungCal";
+import { ME } from "../../chat/chatStore";
 
 /**
  * Kalender Aktivitäten (Figma 17586:114121) and Beantragungen (Figma 22647:286332): they replace the body of
@@ -105,14 +107,17 @@ export function AktivitaetenPanel({
   shared,
   onBack,
   onBeantragungen,
+  onWeiterbildung,
 }: {
   antraege: HomeofficeAntrag[];
   today: string;
   shared: number;
   onBack: () => void;
   onBeantragungen: () => void;
+  onWeiterbildung?: () => void;
 }) {
   const c = counts(antraege, today);
+  const wb = wbCounts(ME);
   const month = parseIso(today).toLocaleDateString("de-AT", { month: "long", year: "numeric" });
   return (
     <div className="kal-akt">
@@ -174,6 +179,23 @@ export function AktivitaetenPanel({
         </span>
         <u>Ansehen</u>
       </button>
+      {onWeiterbildung ? (
+        <button type="button" className="kal-akt-row" onClick={onWeiterbildung}>
+          <span className="kal-akt-ico">
+            <img src={a.mbEducation} alt="" width={18} height={18} />
+          </span>
+          <span className="kal-akt-text">
+            <strong>
+              <Badge n={wb.abgelehnt} />
+              Weiterbildung
+            </strong>
+            <small>
+              {wb.ausstehend} Ausstehend · {wb.abgeschlossen} Abgeschl.
+            </small>
+          </span>
+          <u>Ansehen</u>
+        </button>
+      ) : null}
       <div className="kal-akt-row">
         <span className="kal-akt-ico">
           <img src={a.aktMailSent} alt="" width={18} height={18} />

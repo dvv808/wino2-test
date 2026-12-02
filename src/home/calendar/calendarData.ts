@@ -4,7 +4,7 @@
  */
 
 /** Kalender-Art: decides the colour of the Arbeitszeit bar and the card (Figma "Aufbau Kalendereinträge"). */
-export type EntryKind = "termin" | "urlaub" | "reise" | "privat";
+export type EntryKind = "termin" | "urlaub" | "reise" | "privat" | "weiterbildung";
 
 /** Status icon on a card: a request (Antrag) that is open, approved or rejected. */
 export type EntryStatus = "offen" | "genehmigt" | "abgelehnt";
@@ -25,6 +25,9 @@ export type CalendarEntry = {
   /** Reise: Abfahrt (start) and Ankunft (end) are shown as small chips, the trip as a dashed bar between them. */
   abfahrt?: string;
   ankunft?: string;
+  /** Weiterbildung: the course and its Termin (weiterbildung.ts). */
+  wbId?: string;
+  terminId?: string;
 };
 
 /** Whole-day items above the grid. Green = working at another office (e.g. Kapfenberg), otherwise grey-blue. */
@@ -145,8 +148,8 @@ export const topOf = (min: number, from: number) => ((min - from) / 60) * HOUR_P
 
 /** Calendars in the side nav: "Mein Kalender" (with iCloud below) and the ones shared with me. */
 export const KALENDER: KalenderDef[] = [
-  { id: "lucy", name: "Lucy Dallon (Ich)", owner: "ich" },
-  { id: "icloud", name: "iCloud Cal Lucy", owner: "ich", parent: "lucy" },
+  { id: "lucy", name: "Julia Atkinson (Ich)", owner: "ich" },
+  { id: "icloud", name: "iCloud Cal Julia", owner: "ich", parent: "lucy" },
   { id: "caleb", name: "Caleb Alexander Smith", owner: "geteilt" },
   { id: "lucymaria", name: "Lucy Maria", owner: "geteilt" },
   { id: "andrea", name: "Andrea Sullivan", owner: "geteilt" },

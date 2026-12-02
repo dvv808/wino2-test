@@ -3,7 +3,10 @@ import { decide as decideHomeoffice, loadAntraege, onAntraegeChange, saveAntraeg
 import { useHonorar } from "../honorar/store";
 import { ROLE_USER } from "../mocks/honorar/seed";
 import { useWorkflow } from "../workflow";
-import { BestandAreaNav, BestandMainNav, BestandModuleNav } from "./BestandChrome";
+import { BestandAreaNav, BestandMainNav, BestandModuleNav, HRM_WORKFLOWS, HrmModuleNav } from "./BestandChrome";
+import { ConstructionArt } from "../mein-bereich/MeinBereichView";
+import { HRM_LIST_TABS, moduleOfTab } from "./hrmModules";
+import { EmptyPage } from "./MitarbeiterView";
 import { DeleteWarning } from "./DeleteWarning";
 import { FreigabenPanel, type BestandListenTab } from "./FreigabenPanel";
 import { FreigabePage } from "./FreigabePage";
@@ -59,7 +62,7 @@ export function ManagerView() {
   const { state: honorar, decideInvoiceCorrection } = useHonorar();
   // Area (Bestand / HRM) and list tab live in the URL: management/<area>/<tab>.
   const { managerNav, setManagerNav } = useWorkflow();
-  const area = managerNav.area === "hrm" ? "HRM" : managerNav.area === "infrastruktur" ? "Infrastruktur" : "Bestand";
+  const area = managerNav.area === "hrm" ? "HRM" : managerNav.area === "infrastruktur" ? "Organisation" : "Bestand";
   const infraTab = (INFRA_TABS.some((t) => t.id === managerNav.tab) ? managerNav.tab : "mail") as InfraTab;
   const listenTab = (managerNav.area === "bestand" ? managerNav.tab : "freigaben") as BestandListenTab;
   /** HRM → Settings (management/hrm/organigramm | regelung). */
@@ -155,21 +158,26 @@ export function ManagerView() {
         <BestandAreaNav
           active={area}
           onArea={(next) =>
-            setManagerNav(next === "HRM" ? { area: "hrm", tab: "dashboard" } : next === "Infrastruktur" ? { area: "infrastruktur", tab: "mail" } : { area: "bestand", tab: "freigaben" })
+            setManagerNav(next === "HRM" ? { area: "hrm", tab: "dashboard" } : next === "Organisation" ? { area: "infrastruktur", tab: "mail" } : { area: "bestand", tab: "freigaben" })
           }
         />
-        {area === "Infrastruktur" ? (
+        {area === "Organisation" ? (
           <>
             <InfraNav tab={infraTab} onTab={(tab) => setManagerNav({ area: "infrastruktur", tab })} />
             <InfrastrukturView tab={infraTab} />
           </>
         ) : (
         <>
-        <BestandModuleNav
-          settings={settingsArea !== null}
-          onSettings={area === "HRM" ? () => setManagerNav({ area: "hrm", tab: "organigramm" }) : undefined}
-          onListen={() => setManagerNav(area === "HRM" ? { area: "hrm", tab: "dashboard" } : { area: "bestand", tab: "freigaben" })}
-        />
+        {area === "HRM" ? (
+          <HrmModuleNav
+            tab={managerNav.tab}
+            settings={settingsArea !== null}
+            onTab={(tab) => setManagerNav({ area: "hrm", tab })}
+            onSettings={() => setManagerNav({ area: "hrm", tab: "organigramm" })}
+          />
+        ) : (
+          <BestandModuleNav settings={settingsArea !== null} onListen={() => setManagerNav({ area: "bestand", tab: "freigaben" })} />
+        )}
 
         {settingsArea ? (
           <div className="content-shell bestand-body hrm-settings">
@@ -184,8 +192,18 @@ export function ManagerView() {
         >
         <div className="content-shell bestand-body">
           {sideCollapsed ? null : <MitarbeiterSidebar />}
-          {area === "HRM" ? (
-            <HrmListen tab={managerNav.tab} onTab={(tab) => setManagerNav({ area: "hrm", tab })} />
+          {area === "HRM" && HRM_WORKFLOWS.some((wf) => wf.id === managerNav.tab) ? (
+            // Workflows (Weiterbildungs-Manager, Personalverrechnung) follow.
+            <section className="mb-empty hrm-wf-empty">
+              <ConstructionArt />
+              <h1>{HRM_WORKFLOWS.find((wf) => wf.id === managerNav.tab)?.label}: Workflow noch im Aufbau</h1>
+              <p>Dieser Workflow wird noch erstellt und wird veröffentlicht sobald er fertig entwickelt wurde.</p>
+            </section>
+          ) : area === "HRM" && managerNav.tab !== "dashboard" && !HRM_LIST_TABS.includes(managerNav.tab) ? (
+            // Modules without a list yet (Arbeitszeit & Kalender, AZ …, Regiestunden, Personalverrechnung).
+            <EmptyPage title={moduleOfTab(managerNav.tab) ?? managerNav.tab} name="allen Mitarbeitern" />
+          ) : area === "HRM" ? (
+            <HrmListen tab={managerNav.tab} hideTabs onTab={(tab) => setManagerNav({ area: "hrm", tab })} />
           ) : (
           <FreigabenPanel
             rows={rows}

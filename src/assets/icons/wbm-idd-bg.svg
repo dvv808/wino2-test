@@ -1,0 +1,25 @@
+<svg width="443" height="148" viewBox="0 0 443 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- Figma Wino 20053:154199: Rectangle 8968 (fill) + Rectangle 8970 (stroke) -->
+<g transform="translate(1 1)">
+<path id="Rectangle 8968" d="M0 12C0 5.37259 5.37258 0 12 0L398.699 0C401.147 0 403.538 0.749092 405.548 2.14672L416.635 9.85328C418.645 11.2509 421.035 12 423.484 12H429C435.627 12 441 17.3726 441 24V135C441 141.627 435.627 147 429 147H12C5.37259 147 0 141.627 0 135V12Z" fill="url(#paint0_linear_0_69)"/>
+<defs>
+<linearGradient id="paint0_linear_0_69" x1="220.5" y1="0" x2="220.5" y2="147" gradientUnits="userSpaceOnUse">
+<stop stop-color="#313537"/>
+<stop offset="1" stop-color="#444F56"/>
+</linearGradient>
+</defs>
+</g>
+
+<mask id="stroke0_0_41" maskUnits="userSpaceOnUse" x="0" y="0" width="443" height="148" fill="black">
+<rect fill="white" width="443" height="148"/>
+<path d="M1 13C1 6.37258 6.37258 1 13 1L399.699 1C402.147 1 404.538 1.74909 406.548 3.14672L417.635 10.8533C419.645 12.2509 422.035 13 424.484 13H430C436.627 13 442 18.3726 442 25V135C442 141.627 436.627 147 430 147H13C6.37259 147 1 141.627 1 135V13Z"/>
+</mask>
+<path id="Rectangle 8970" d="M417.635 10.8533L406.548 3.14672C404.538 1.74909 402.147 1 399.699 1L13 1C6.37258 1 1 6.37258 1 13V135C1 141.627 6.37259 147 13 147H430C436.627 147 442 141.627 442 135V25C442 18.3726 436.627 13 430 13H424.484C422.035 13 419.645 12.2509 417.635 10.8533Z" stroke-width="2" stroke="url(#paint0_linear_0_41)" mask="url(#stroke0_0_41)"/>
+<defs>
+<linearGradient id="paint0_linear_0_41" x1="114.5" y1="220.5" x2="221.5" y2="1" gradientUnits="userSpaceOnUse">
+<stop stop-color="#444F56"/>
+<stop offset="1" stop-color="#6C7A84"/>
+</linearGradient>
+</defs>
+
+</svg>

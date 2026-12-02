@@ -1,8 +1,7 @@
 import { useState } from "react";
-import * as a from "../assets/index";
 import { BeschaeftigungWorkflow } from "../manager/BeschaeftigungWorkflow";
 import type { BeschAreaId } from "../manager/beschaeftigung";
-import type { TeamMember } from "../manager/hrmTeam";
+import { member, type TeamMember } from "../manager/hrmTeam";
 import { MitarbeiterInventarWorkflow } from "../manager/InventarWorkflow";
 import type { InvAreaId } from "../manager/inventar";
 import { MitarbeiterKoopWorkflow } from "../manager/KooperationWorkflow";
@@ -10,32 +9,13 @@ import type { KoopAreaId } from "../manager/kooperation";
 import { MitarbeiterProfil, MitarbeiterStammdatenWorkflow, isBeschArea, isInvArea, isKoopArea, levelOf, type EditTarget, type ProfilLevel } from "../manager/MitarbeiterProfil";
 
 /**
- * Mein Bereich → Profil: the user's own (Lucy Dallon, the prototype user) Mitarbeiter Profil – exactly the one of the
+ * Mein Bereich → Profil: the user's own (Julia Atkinson, the prototype user) Mitarbeiter Profil – exactly the one of the
  * Mitarbeiter tab (Stammdaten with Wino Daten + Externe Quellen, Beschäftigungsverhältnis, Organigramm, Inventar &
  * Infrastruktur), without the Wino Berechtigungen level (Wino Zugang) and without Systemdaten. Editieren opens the
- * same workflows in place; Lucy is not part of the HRM team list, so she is described here.
+ * same workflows in place.
  */
-export const ME_MEMBER: TeamMember = {
-  name: "Lucy Dallon",
-  role: "Innendienst",
-  photo: a.empLucy,
-  abteilung: "Fachabteilung KFZ-Versicherungen",
-  workflows: 0,
-  urlaubAnspruch: 25,
-  urlaubVerbraucht: 17,
-  krank: 3,
-  krankWoche: 0,
-  krankVorwoche: 0,
-  dv: 4,
-  dvWoche: 0,
-  dvVorwoche: 0,
-  homeoffice: 310,
-  soll: 1640,
-  abschluss: true,
-  fehler: 0,
-  zeitkonto: 420,
-  typ: "Mitarbeiter",
-};
+/** The logged-in user is Julia Atkinson (CPO, Geschäftsführung): her own team record. */
+export const ME_MEMBER: TeamMember = member("Julia Atkinson")!;
 
 export function MeinProfil() {
   const person = ME_MEMBER;
