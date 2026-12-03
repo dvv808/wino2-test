@@ -6544,25 +6544,78 @@ span.pp-tree-main {
 /* Stammdaten footer: the two buttons line up with the form column. */
 .footer.sw-footer {
   justify-content: flex-start;
-  /* The white panel bottom stays; the bar (top line + buttons) is only as wide as the form column. */
-  padding: 0 32px 24px;
+  /* The white panel bottom stays; the bar (top line + buttons) is only as wide as the form column.
+     Figma Wino 23195:159246: it follows along at the bottom of the screen while the form scrolls. */
+  padding: 0 48px 24px;
   border-top: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+}
+/* The shell clips its rounded corners; `clip` (not `hidden`) so it is no scroll box and the footer can stick. */
+.shell:has(.sw-footer) {
+  overflow: clip;
 }
 
 .sw-footer-actions {
+  position: relative;
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
   width: min(528px, 100%);
-  padding-top: 16px;
-  border-top: 1px solid var(--wino-bg-light);
+  padding-top: 42px;
+}
+.footer.sw-footer {
+  margin-top: -8px;
+}
+/* The form column reaches down to the footer; its last card opens at the bottom (the footer closes it). */
+.sw-body:has(+ .sw-footer) .sw-forms,
+.content-shell:has(> .sw-footer) .sw-forms {
+  align-self: stretch;
+}
+.content-shell:has(> .sw-footer) .sw-forms > .sw-form:last-child {
+  flex: 1;
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+/* Figma 23195:159246: no stroke; the form card stays framed. The footer carries the card's closed bottom edge
+   (sides + rounded bottom), so while the form scrolls under it the card looks cut off cleanly, with the buttons
+   following underneath. The real last card has no bottom edge and runs into this one at the end of the page. */
+.sw-footer-actions::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  border: 1px solid #e2e7ec;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  background: var(--wino-white);
+}
+/* Abbrechen left, Entwurf speichern + Speichern right. */
+.sw-footer-actions > :first-child {
+  margin-right: auto;
 }
 
 .sw-footer-actions .btn-secondary,
 .sw-footer-actions .btn-primary {
-  min-width: 120px;
-  height: 38px;
-  padding: 0 24px;
-  font-size: 14px;
+  min-width: 144px;
+  height: 44px;
+  padding: 0 32px;
+  font-size: 15px;
+  letter-spacing: 0.15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.sw-footer-actions .btn-primary {
+  min-width: 176px;
+  border-color: #444f56;
+  background: linear-gradient(180deg, #313537 0%, #444f56 100%);
 }
 
 .sw-forms {
@@ -30996,3 +31049,21 @@ button.mg-word.more:hover { background: #bacbd5; }
 .wb-modul-sum { display: inline-flex; align-items: center; gap: 4px; }
 .wb-drop.drag-over { background: #ebf1f5; }
 label.wb-drop input[type="file"] { display: none; }
+/* Mitarbeiter Profil → Wino 1 Beschäftigungsdaten: only a note while the cards are reworked. */
+.ma-w1-note { display: flex; align-items: flex-start; gap: 10px; max-width: 760px; margin: 0 auto 44px; padding: 16px 20px; border: 1px solid #d3e7f1; border-radius: 12px; background: linear-gradient(180deg, #f3f8fb 0%, #fff 100%); }
+.ma-w1-note p { margin: 0; font-size: 14px; line-height: 20px; color: #313537; }
+
+/* Four buttons (Kooperation: Abbrechen, Zurück, Entwurf, Weiter) still fit the form column. */
+.sw-footer-actions:has(> button:nth-of-type(4)) {
+  gap: 10px;
+}
+.sw-footer-actions:has(> button:nth-of-type(4)) .btn-secondary,
+.sw-footer-actions:has(> button:nth-of-type(4)) .btn-primary {
+  min-width: 0;
+  padding: 0 20px;
+}
+
+/* Workflow body keeps the 16px grey gap at the sides like the stepper and the footer (white panel never runs to the frame). */
+.sw-body:has(+ .sw-footer) {
+  margin: 0 16px;
+}

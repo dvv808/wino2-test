@@ -127,7 +127,7 @@ export function Shell({
           <button type="button" className="btn-primary" onClick={onNext}>
             {last ? (
               <>
-                <Icon src={a.save} size={16} />
+                <Icon src={a.save} size={24} />
                 Speichern
               </>
             ) : (

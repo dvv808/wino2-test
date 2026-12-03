@@ -755,7 +755,13 @@ export function MitarbeiterProfil({
                     </button>
                   )}
                 </header>
-                {area.id === "organigramm" && employee ? (
+                {area.id === "wino1" ? (
+                  // Wino 1 Beschäftigungsdaten: no cards for now, only the note (Dave, Dec 2026).
+                  <div className="ma-w1-note" role="note">
+                    <img src={a.infoRing} alt="" width={20} height={20} />
+                    <p>Diese werden von Wino 1 hier gespiegelt. Sieht nur HRM vorerst und wird in weiterer Folge neu gemacht.</p>
+                  </div>
+                ) : area.id === "organigramm" && employee ? (
                   // The real Organigramm, scrolled to this person (green outline on their card).
                   <OrganigrammFor person={person.name} />
                 ) : (
@@ -1230,7 +1236,7 @@ export function MitarbeiterStammdatenWorkflow({
             Entwurf speichern
           </button>
           <button type="button" className="btn-primary" onClick={() => save(true)}>
-            <Icon src={a.save} size={16} />
+            <Icon src={a.save} size={24} />
             Speichern
           </button>
         </div>

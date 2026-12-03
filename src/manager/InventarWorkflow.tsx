@@ -269,7 +269,7 @@ export function MitarbeiterInventarWorkflow({
             Entwurf speichern
           </button>
           <button type="button" className="btn-primary" onClick={() => save(true)}>
-            <Icon src={a.save} size={16} />
+            <Icon src={a.save} size={24} />
             Speichern
           </button>
         </div>
