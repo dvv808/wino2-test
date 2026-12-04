@@ -5,6 +5,7 @@ import { HnKicker } from "../honorar/ui";
 import { Field, Select, Text } from "../person/forms";
 import { Icon, Snackbar } from "../ui";
 import { setPhoto } from "../photos";
+import { DmsUpload } from "../dms/upload";
 import { useWorkflow } from "../workflow";
 import { MAIL_DOMAIN as DOMAIN, PHONE_BASE, TEAM, isEmployee, slugOf, type TeamMember } from "./hrmTeam";
 import { ASSET_KATEGORIEN, KEY_TYPEN, STATUS, ausgabeOptions, blankItem, hrmOf, inventarOf, saveInventar, type InvItem, type InvStatus } from "./inventar";
@@ -453,23 +454,13 @@ function readPhoto(file: File): Promise<string> {
 function MarketingTab() {
   const [, setVersion] = useState(0);
   const [snack, setSnack] = useState<{ message: string; tone?: "ok" | "error"; undo?: () => void } | null>(null);
-  const [target, setTarget] = useState<TeamMember | null>(null);
   const apply = (person: TeamMember, src: string) => {
     person.photo = src;
     setPhoto(person.name, src);
     setVersion((n) => n + 1);
   };
-  const pick = (person: TeamMember) => {
-    setTarget(person);
-    const input = document.getElementById("mk-photo-input") as HTMLInputElement | null;
-    if (input) {
-      input.value = "";
-      input.click();
-    }
-  };
-  const onFile = async (file: File | undefined) => {
-    const person = target;
-    if (!file || !person) return;
+  const onFile = async (person: TeamMember, file: File | undefined) => {
+    if (!file) return;
     if (!file.type.startsWith("image/")) return setSnack({ message: "Bitte ein Bild (JPG, PNG, WebP) wählen.", tone: "error" });
     if (file.size > 20 * 1024 * 1024) return setSnack({ message: "Upload fehlgeschlagen: zu groß (max. 20 MB).", tone: "error" });
     const before = person.photo;
@@ -513,10 +504,18 @@ function MarketingTab() {
       text: () => "",
       render: (r) => (
         <span className="mk-actions">
-          <button type="button" className={r.person.photo ? "btn-secondary infra-btn" : "btn-primary infra-btn"} onClick={() => pick(r.person)}>
+          {/* Every upload goes through DmsUpload: same Profilfoto context as Mitarbeiter anlegen (`PhotoUpload`). */}
+          <DmsUpload
+            className={r.person.photo ? "btn-secondary infra-btn mk-upload" : "btn-primary infra-btn mk-upload"}
+            context={{ source: "partner.stammdaten.anhang", entityType: null, entityId: null, slot: "profilfoto", knownMetadata: {} }}
+            accept="image/*"
+            multiple={false}
+            note={false}
+            onFiles={(files) => void onFile(r.person, files[0])}
+          >
             <Icon src={a.upload} size={14} />
             {r.person.photo ? "Foto ersetzen" : "Foto hochladen"}
-          </button>
+          </DmsUpload>
           {r.person.photo ? (
             <button type="button" className="mk-delete" aria-label={`Profilfoto von ${r.person.name} löschen`} title="Foto löschen" onClick={() => remove(r.person)}>
               <img src={a.trash} alt="" width={16} height={16} />
@@ -533,7 +532,6 @@ function MarketingTab() {
           {rows.length} Personen · {ohne ? <strong>{ohne} ohne Profilfoto</strong> : "alle mit Profilfoto"} · Profilfotos gelten in ganz Wino
         </p>
       </div>
-      <input id="mk-photo-input" type="file" accept="image/*" hidden onChange={(event) => void onFile(event.target.files?.[0])} />
       <DmsTable rows={rows} columns={columns} rowKey={(r) => r.person.name} label="Profilfotos" unit="Personen" />
       {snack ? <Snackbar message={snack.message} tone={snack.tone} onUndo={snack.undo} onClose={() => setSnack(null)} /> : null}
     </>

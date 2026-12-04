@@ -32048,3 +32048,5 @@ button.wo-tag:hover {
 .mk-actions { display: inline-flex; align-items: center; gap: 8px; }
 .mk-delete { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #ebf1f5; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .mk-delete:hover { background: #d3e7f1; }
+.mk-upload { cursor: pointer; }
+.mk-upload input { display: none; }
