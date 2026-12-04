@@ -1,6 +1,7 @@
 import * as a from "../assets/index";
 import type { Card } from "../person/stammdaten";
-import { WEB, type Anstellung, type TeamMember } from "./hrmTeam";
+import { type Anstellung, type TeamMember } from "./hrmTeam";
+import { firmenMail } from "./infrastruktur";
 import { LEVEL_LABEL, ROLE_LABEL, dienstOf, isoDate, zStatus, type OrgGroup, type Zuordnung } from "./organigramm";
 
 /**
@@ -168,7 +169,7 @@ export function dienstCard(b: Beschaeftigung, person: TeamMember): Card {
           { label: "Dienstzettel (§ 2 AVRAG)", value: b.dienstzettel ? `Ausgestellt am ${b.dienstzettel}` : "Noch nicht ausgestellt" },
           { label: "Homeoffice (§ 2h AVRAG)", value: or(b.homeoffice) },
           ...(b.karenzVon ? [{ label: "Karenz", value: `${b.karenzVon} – ${or(b.karenzBis)}` }] : []),
-          { label: "Firmen-Mail", value: WEB[person.name]?.mail || "-" },
+          { label: "Firmen-Mail", value: firmenMail(person) || "-" },
         ],
       },
     ],

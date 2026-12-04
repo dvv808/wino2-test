@@ -114,7 +114,7 @@ const ROWS: Row[] = [
   ["Christian Huber", "Büroleiter - Prokurist", "", 25, 7, 3, 1, 0, 0, 0, 0, 150, true, 0, 45],
 ];
 
-export type Abteilung = { name: string; lead: string[]; people: string[]; /** The Bewerber group of the tree: not an Abteilung you can pick. */ bewerber?: true };
+export type Abteilung = { name: string; lead: string[]; people: string[]; /** The Bewerber group of the tree: not an Abteilung you can pick. */ bewerber?: true; /** "Ohne Abteilung": Mitarbeiter whose Abteilung is still open (Später auswählen); not pickable, shown only when someone is in it. */ ohne?: true; /** "Ehemalige Mitarbeiter": whose Dienstverhältnis has ended (Dienstverhältnis auflösen); not pickable, shown only when someone is in it. */ ehemalig?: true };
 
 /** The company tree of the Mitarbeiter side nav and its filter (Makler Winter → Abteilungen → Mitarbeiter). */
 export const FIRMA = "Makler Winter";
@@ -143,6 +143,9 @@ export const ABTEILUNGEN: Abteilung[] = [
   { name: "Fachabteilung KFZ-Versicherungen", lead: ["Abteilungsleitung: Manuel Scott"], people: ["Manuel Scott", "Carina Winter", "Reinhard Fritz", "Theresa Perhab", "Lucia Salatovic", "Natalie Wegscheider", "Martina Bechter", "Simon Helpferer", "Therese Aigner", "Birgit Hofer", "Franz Jaksic", "David Filipovic", "Lukas Vrhovac"] },
   { name: "Fachabteilung Personenversicherungen", lead: ["Abteilungsleitung: Margret Moser"], people: ["Margret Moser", "Martina Habersatter", "Edith Puschnigg", "Nick Hofmann", "Leon Grgic", "Paul Steger"] },
   { name: "Schaden & Leistung", lead: ["Abteilungsleitung: Silvia Fischbacher"], people: ["Silvia Fischbacher", "Elfriede Winter", "Michael Steiner", "Carina Reif", "Sarah Pehab", "Jakob Steinberger", "Philipp Stocker", "Michael Weber", "Nelly Moser", "Larissa Scott", "Alexandra Eder"] },
+  // Mitarbeiter created with "Später auswählen" (or whose Abteilung was deleted): kept visible until one is picked.
+  { name: "Ohne Abteilung", lead: [], people: [], ohne: true },
+  { name: "Ehemalige Mitarbeiter", lead: [], people: [], ehemalig: true },
   // Last in the tree, but a group of its own in the filter: everyone who is not (yet) employed.
   { name: "Bewerber", lead: ["Zuständig: HR-Management"], people: [], bewerber: true },
 ];
@@ -264,7 +267,11 @@ const ROLLE: Record<string, string> = {
 };
 
 /** The Abteilungen you can assign someone to (everything but the Bewerber group). */
-export const ABTEILUNG_NAMEN = ABTEILUNGEN.filter((d) => !d.bewerber).map((d) => d.name);
+/** A real Abteilung (not the Bewerber / Ohne Abteilung / Ehemalige group of the tree). */
+export const isAbteilung = (d: Abteilung) => !d.bewerber && !d.ohne && !d.ehemalig;
+export const ABTEILUNG_NAMEN = ABTEILUNGEN.filter(isAbteilung).map((d) => d.name);
+/** The side-nav group a Mitarbeiter belongs in: their Abteilung, or "Ohne Abteilung" when none is picked (yet). */
+export const deptFor = (abteilung: string) => ABTEILUNGEN.find((d) => d.name === abteilung && isAbteilung(d)) ?? ABTEILUNGEN.find((d) => d.ohne);
 
 const WORKFLOW_COUNT: Record<string, number> = { "Gertrud Badura": 2, "Philip Winter": 3, "Janine Gungl": 2, "Manuel Scott": 1 };
 
@@ -467,7 +474,7 @@ export function registerMember(entry: { name: string; role: string; abteilung: s
     angelegt: entry.angelegt,
   };
   TEAM.push(created);
-  if (entry.typ === "Mitarbeiter") ABTEILUNGEN.find((d) => d.name === entry.abteilung)?.people.push(entry.name);
+  if (entry.typ === "Mitarbeiter") deptFor(entry.abteilung)?.people.push(entry.name);
   else ABTEILUNGEN.find((d) => d.bewerber)?.people.push(entry.name);
   return created;
 }

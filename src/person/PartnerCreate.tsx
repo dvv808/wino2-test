@@ -350,9 +350,6 @@ export function PartnerCreate() {
           {step === "typ" ? (
             <section className="pa-typ">
               <h2>Personen- & Partnertyp</h2>
-              <Field label="Mandant">
-                <Select value={draft.mandant} onChange={(value) => patch({ mandant: value })} options={["Makler Winter"]} />
-              </Field>
               <Field label="Partnertyp">
                 <Select
                   value={draft.partnerTyp}

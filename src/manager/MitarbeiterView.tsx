@@ -1,5 +1,6 @@
 import * as a from "../assets/index";
-import { BeschaeftigungWorkflow } from "./BeschaeftigungWorkflow";
+import { AufloesungWorkflow } from "./AufloesungWorkflow";
+import { BeschaeftigungWorkflow, beschStartOf } from "./BeschaeftigungWorkflow";
 import type { BeschAreaId } from "./beschaeftigung";
 import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab, WorkflowTabNav } from "../chrome";
 import { GlobalSearch } from "../search/GlobalSearch";
@@ -24,6 +25,7 @@ import { KundenList } from "../home/KundenList";
 import { KommunikationPage } from "../person/KommunikationPage";
 import { ChatView } from "../chat/ChatView";
 import { contactOf } from "./MitarbeiterCard";
+import { useInfra } from "./infrastruktur";
 
 /** HRM, then the person's Bestand, Planner and Kommunikation mirrored from Home. */
 const AREAS = ["HRM", "Bestand", "Planner", "Kommunikation"] as const;
@@ -73,14 +75,31 @@ const TAB_MODULE: Record<string, MaModule> = { zeit: "Zeitübersichten", reisen:
  * Dashboard, Profil, Listen and Dokumente. Dashboard and Listen are the HRM Listen pages narrowed to this one
  * person (no side nav); Profil holds the Stammdaten (Anstellung) and what was entered in "Mitarbeiter anlegen".
  */
+/** Open workflow per Mitarbeiter (slug), so its dock tab survives leaving the Mitarbeiter tab. */
+const OPEN_WORKFLOWS = new Map<string, EditTarget>();
+
 export function MitarbeiterView() {
   const { mitarbeiterId } = useWorkflow();
+  useInfra();
   const person = mitarbeiterId ? memberBySlug(mitarbeiterId) : undefined;
   const employee = person ? !person.typ || person.typ === "Mitarbeiter" : false;
   // Right after Partner anlegen the tab may open on Profil or straight in the Stammdaten Workflow.
   const [start] = useState(() => (mitarbeiterId ? takeNextView(mitarbeiterId) : undefined));
   const [page, setPage] = useState<Page>(start?.page ?? (employee ? "Dashboard" : "Profil"));
-  const [editing, setEditing] = useState<EditTarget | null>(start?.edit ?? null);
+  // An open workflow stays in the bar (Maklervereinbarung behaviour): leaving it parks it, its tab brings it back.
+  // Kept per person for the session, so it is still docked after visiting another file tab.
+  const remembered = mitarbeiterId ? OPEN_WORKFLOWS.get(mitarbeiterId) : undefined;
+  const [editing, setEditingState] = useState<EditTarget | null>(start?.edit ?? remembered ?? null);
+  const [parked, setParked] = useState(!start?.edit && Boolean(remembered));
+  const setEditing = (next: EditTarget | null) => {
+    setEditingState(next);
+    setParked(false);
+    if (mitarbeiterId) {
+      if (next) OPEN_WORKFLOWS.set(mitarbeiterId, next);
+      else OPEN_WORKFLOWS.delete(mitarbeiterId);
+    }
+  };
+  const showing = Boolean(editing && !parked);
   // After a workflow, Profil opens on the level it came from (Stammdaten, Inventar or Kooperation).
   const [level, setLevel] = useState<ProfilLevel>("stammdaten");
   const edit = (target: EditTarget | null) => {
@@ -102,7 +121,7 @@ export function MitarbeiterView() {
   const [mirrorPage, setMirrorPage] = useState<Record<"Bestand" | "Planner", string>>({ Bestand: "Kunden", Planner: "Kalender" });
   const [kommPage, setKommPage] = useState<"Chat" | "E-Mail" | "Telefonie">("Chat");
   const openArea = (next: Area) => {
-    setEditing(null);
+    if (editing) setParked(true);
     setArea(next);
   };
   const scope = useMemo(() => (person ? [person.name] : null), [person]);
@@ -126,7 +145,7 @@ export function MitarbeiterView() {
         <nav className="apps-nav ma-apps-nav">
           <div className="app-pills">
             {AREAS.map((item) => {
-              const active = item === area && !(editing && person);
+              const active = item === area && !(showing && person);
               return active ? (
                 <span className="app-pill-tab" key={item}>
                   <img className="tab-ear left" src={a.appTabLeft} alt="" width={10} height={10} />
@@ -144,13 +163,19 @@ export function MitarbeiterView() {
           </div>
           {editing && person ? (
             <div className="workflow-dock">
-              <WorkflowDockTab kicker={isBeschArea(editing) ? "Beschäftigungsdaten Workflow" : isInvArea(editing) ? "Inventar Workflow" : editing === "zugang" ? "Wino Zugang" : editing === "dienstvertrag" ? "Dienstvertrag" : "Stammdaten Workflow"} name={person.name} active onClose={() => setEditing(null)} />
+              <WorkflowDockTab
+                kicker={editing === "aufloesung" ? "Auflösung Workflow" : isBeschArea(editing) || editing === "dienstvertrag" ? "Beschäftigungsdaten Workflow" : isInvArea(editing) ? "Inventar Workflow" : editing === "zugang" ? "Wino Zugang" : "Stammdaten Workflow"}
+                name={person.name}
+                active={!parked}
+                onActivate={() => setParked(false)}
+                onClose={() => setEditing(null)}
+              />
             </div>
           ) : null}
         </nav>
 
-        {editing && person ? <WorkflowTabNav /> : null}
-        {editing && person ? null : area === "Bestand" || area === "Planner" ? (
+        {showing && person ? <WorkflowTabNav /> : null}
+        {showing && person ? null : area === "Bestand" || area === "Planner" ? (
           <div className="module-nav">
             {MIRROR[area].map((item) => (
               <button type="button" key={item.label} className={item.label === mirrorPage[area] ? "module-pill active" : "module-pill"} onClick={() => setMirrorPage({ ...mirrorPage, [area]: item.label })}>
@@ -219,7 +244,30 @@ export function MitarbeiterView() {
         </div>
         )}
 
-        {person && editing && isKoopArea(editing) ? (
+        {person && editing ? <div className="ma-wf-slot" style={parked ? { display: "none" } : undefined}>{person && editing === "aufloesung" ? (
+          <AufloesungWorkflow
+            key={`${person.name}-aufloesung`}
+            person={person}
+            onClose={() => {
+              setEditing(null);
+              setPage("Profil");
+              setVersion((v) => v + 1);
+            }}
+          />
+        ) : person && editing && (isBeschArea(editing) || editing === "dienstvertrag") ? (
+          // Beschäftigungsverhältnis workflow (Maklervereinbarung pattern); the Dienstvertrag opens at its Freigabe / Signaturen.
+          <BeschaeftigungWorkflow
+            key={`${person.name}-besch`}
+            person={person}
+            area={editing === "dienstvertrag" ? beschStartOf(person) : editing}
+            onStammdaten={(target) => setEditing(target)}
+            onClose={() => {
+              setEditing(null);
+              setPage("Profil");
+              setVersion((v) => v + 1);
+            }}
+          />
+        ) : person && editing && isKoopArea(editing) ? (
           <MitarbeiterKoopWorkflow
             key={`${person.name}-${editing}`}
             person={person}
@@ -242,23 +290,12 @@ export function MitarbeiterView() {
               setVersion((v) => v + 1);
             }}
           />
-        ) : person && editing && isBeschArea(editing) ? (
-          <BeschaeftigungWorkflow
-            key={`${person.name}-besch`}
-            person={person}
-            area={editing}
-            onArea={setEditing}
-            onClose={() => {
-              setEditing(null);
-              setPage("Profil");
-              setVersion((v) => v + 1);
-            }}
-          />
+
         ) : person && editing ? (
           <MitarbeiterStammdatenWorkflow
             key={`${person.name}-wf`}
             person={person}
-            area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId | BeschAreaId>}
+            area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId | BeschAreaId | "aufloesung">}
             onArea={setEditing}
             onClose={() => {
               setEditing(null);
@@ -266,7 +303,8 @@ export function MitarbeiterView() {
               setVersion((v) => v + 1);
             }}
           />
-        ) : person && area === "Kommunikation" ? (
+) : null}</div> : null}
+        {showing ? null : person && area === "Kommunikation" ? (
           kommPage === "Chat" ? (
             <ChatView key={person.name} viewer={person.name} />
           ) : kommPage === "E-Mail" ? (

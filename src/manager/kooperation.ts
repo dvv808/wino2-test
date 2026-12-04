@@ -1,6 +1,7 @@
 import * as a from "../assets/index";
 import type { Card } from "../person/stammdaten";
-import { WEB, fakeMail, isEmployee, type TeamMember } from "./hrmTeam";
+import { isEmployee, type TeamMember } from "./hrmTeam";
+import { firmenMail } from "./infrastruktur";
 import { hrmOf, personValue } from "./inventar";
 
 /** The one signed in to Wino in the HRM area (HR lead): new Dienstverträge are created by her. */
@@ -51,6 +52,16 @@ export type Dienstvertrag = {
   /** Who created it in Wino, and when (set on the first Speichern). */
   erstelltVon: string;
   erstelltAm: string;
+  /**
+   * Beschäftigungsverhältnis workflow (like the Maklervereinbarung): Dokumentenfreigabe of the Arbeitsvertrag, then
+   * Signaturen with their own Freigabe. Seeded / older contracts have none: there the signature alone counts.
+   */
+  docsFreigabe?: Freigabe;
+  docsVon?: string;
+  signFreigabe?: Freigabe;
+  signVon?: string;
+  signMode?: "upload" | "digital";
+  gegengezeichnetAm?: string;
 };
 
 export const ROLLEN = ["Berater/in", "Innendienst", "Abteilungsleitung", "HR-Management", "Finanzmanagement", "Administrator"];
@@ -66,7 +77,7 @@ const ascii = (text: string) => text.toLowerCase().replace(/ä/g, "ae").replace(
 export function blankZugang(person: TeamMember): WinoZugang {
   return {
     benutzer: ascii(person.name),
-    mail: WEB[person.name]?.mail || fakeMail(person.name),
+    mail: firmenMail(person),
     mandant: "Makler Winter",
     rolle: /leitung/i.test(person.role) ? "Abteilungsleitung" : person.abteilung === "HR-Management" ? "HR-Management" : "Berater/in",
     abteilung: person.abteilung,
@@ -104,7 +115,11 @@ const seeded = (person: TeamMember) => isEmployee(person) && !person.angelegt;
 
 /** The person's Wino Zugang: as set up in its workflow, else seeded (most seeded employees have an active one). */
 export function zugangOf(person: TeamMember): WinoZugang | null {
-  if (zugaenge.has(person.name)) return zugaenge.get(person.name) ?? null;
+  // The Firmen-Mail always follows Organisation → Mail.
+  if (zugaenge.has(person.name)) {
+    const saved = zugaenge.get(person.name);
+    return saved ? { ...saved, mail: firmenMail(person) || saved.mail } : null;
+  }
   if (!seeded(person) || hash(person.name) % 17 === 4) return null;
   const h = hash(person.name);
   return { ...blankZugang(person), gueltigAb: `01.${String((h % 12) + 1).padStart(2, "0")}.${2018 + (h % 7)}`, freigabe: "granted", freigabeVon: "IT-Management" };
@@ -123,7 +138,8 @@ export const saveZugang = (person: TeamMember, zugang: WinoZugang) => zugaenge.s
 export const saveVertrag = (person: TeamMember, vertrag: Dienstvertrag) => vertraege.set(person.name, vertrag);
 
 export const zugangAktiv = (zugang: WinoZugang | null) => zugang?.freigabe === "granted";
-export const vertragSigned = (vertrag: Dienstvertrag | null) => Boolean(vertrag && (vertrag.signatur || vertrag.signFile));
+export const vertragSigned = (vertrag: Dienstvertrag | null) =>
+  Boolean(vertrag && (vertrag.signFreigabe ? vertrag.signFreigabe === "granted" : vertrag.signatur || vertrag.signFile));
 export const koopAreaDone = (id: KoopAreaId, zugang: WinoZugang | null, vertrag: Dienstvertrag | null) =>
   id === "zugang" ? zugangAktiv(zugang) : vertragSigned(vertrag);
 

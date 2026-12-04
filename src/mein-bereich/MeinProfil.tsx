@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BeschaeftigungWorkflow } from "../manager/BeschaeftigungWorkflow";
+import { BeschaeftigungWorkflow, beschStartOf } from "../manager/BeschaeftigungWorkflow";
 import type { BeschAreaId } from "../manager/beschaeftigung";
 import { member, type TeamMember } from "../manager/hrmTeam";
 import { MitarbeiterInventarWorkflow } from "../manager/InventarWorkflow";
@@ -32,16 +32,17 @@ export function MeinProfil() {
     setVersion((v) => v + 1);
   };
 
+  if (editing === "dienstvertrag") return <BeschaeftigungWorkflow key="me-besch" person={person} area={beschStartOf(person)} onStammdaten={setEditing} onClose={close} />;
   if (editing && isKoopArea(editing)) return <MitarbeiterKoopWorkflow key={`me-${editing}`} person={person} area={editing} onClose={close} />;
   if (editing && isInvArea(editing)) return <MitarbeiterInventarWorkflow key="me-inv" person={person} area={editing} onArea={setEditing} onClose={close} />;
-  if (editing && isBeschArea(editing)) return <BeschaeftigungWorkflow key="me-besch" person={person} area={editing} onArea={setEditing} onClose={close} />;
+  if (editing && isBeschArea(editing)) return <BeschaeftigungWorkflow key="me-besch" person={person} area={editing} onStammdaten={setEditing} onClose={close} />;
   if (editing)
     return (
       <MitarbeiterStammdatenWorkflow
         key="me-wf"
         own
         person={person}
-        area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId | BeschAreaId>}
+        area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId | BeschAreaId | "aufloesung">}
         onArea={setEditing}
         onClose={close}
       />

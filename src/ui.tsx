@@ -13,7 +13,7 @@ export type ContextItem = {
  * table rows. The corner nearest the button stays square so the card reads as
  * hanging off it, the way the Figma frame draws it.
  */
-export function ContextMenu({ items, label = "Weitere Aktionen" }: { items: ContextItem[]; label?: string }) {
+export function ContextMenu({ items, label = "Weitere Aktionen", icon }: { items: ContextItem[]; label?: string; /** Trigger icon instead of ⋮ (e.g. a "+"). */ icon?: string }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -44,7 +44,7 @@ export function ContextMenu({ items, label = "Weitere Aktionen" }: { items: Cont
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <Icon src={a.contextMenu} size={18} />
+        <Icon src={icon ?? a.contextMenu} size={18} />
       </button>
 
       {open ? (

@@ -11,7 +11,8 @@ import boxNameMail from "../assets/mailbox/name-mail.svg";
 import boxPostbox from "../assets/mailbox/postbox.svg";
 import boxSpam from "../assets/mailbox/spam.svg";
 import { useState } from "react";
-import { TEAM, WEB, fakeMail, isEmployee, member } from "../manager/hrmTeam";
+import { TEAM, isEmployee, member } from "../manager/hrmTeam";
+import { firmenMail } from "../manager/infrastruktur";
 import { Snackbar } from "../ui";
 import { MailContextMenu, RenameDialog, ReplyBox, attachmentItems, type AttachmentAction, type ComposeMode, type Draft, type MailFile, type MailMenuAction } from "./MailCompose";
 import { MAIL_UPLOAD, UploadWizard } from "../chat/ChatFiles";
@@ -560,7 +561,8 @@ function Mailbox({
     ...people(all.flatMap((t) => t.messages.flatMap((m) => [m.from, ...m.to, ...(m.cc ?? [])]))),
     ...TEAM.filter(isEmployee)
       .filter((m) => m.name !== me.name)
-      .map((m) => ({ name: m.name, mail: WEB[m.name]?.mail || fakeMail(m.name) })),
+      .map((m) => ({ name: m.name, mail: firmenMail(m) }))
+      .filter((p) => p.mail),
   ].filter((p, i, arr) => arr.findIndex((x) => x.mail === p.mail) === i);
   const suggestions = composeThread
     ? people(composeThread.messages.flatMap((m) => [m.from, ...m.to])).map((p) => (member(p.name) ? `MA: ${p.name}` : p.name))

@@ -17,6 +17,8 @@ import { PhotoUpload, areasOf, setNextView, type AreaId } from "./MitarbeiterPro
  * Contact data is private here: a Bewerber has no company phone or mail yet (that comes once they are Mitarbeiter).
  */
 type Step = "typ" | "daten" | "summary";
+/** Abteilung option: pick it later (Kooperation → Organigramm). */
+const LATER = "Später auswählen";
 const STEPS: { id: Step; label: string }[] = [
   { id: "typ", label: "Personen- & Partnertyp" },
   { id: "daten", label: "Daten" },
@@ -27,7 +29,6 @@ const STEPS: { id: Step; label: string }[] = [
 const TYPEN: MitarbeiterTyp[] = ["Bewerber Potential", "Bewerber", "Mitarbeiter"];
 const PERSONENTYPEN = ["Privatperson", "Unternehmen (Firmenb.)", "Öffentl. Einrichtung", "Vereine (ZVR-Nr.)", "Mitarbeiter"];
 const personentypFor = (typ: MitarbeiterTyp) => (typ === "Mitarbeiter" ? "Mitarbeiter" : "Privatperson");
-const MANDANTEN = ["Makler Winter", "Brombauer & Partner"];
 
 type Draft = {
   mandant: string;
@@ -67,7 +68,7 @@ const EMPTY: Draft = {
   typ: "Mitarbeiter",
   personentyp: "Mitarbeiter",
   verantwortlich: "Julia Heigl",
-  abteilung: ABTEILUNG_NAMEN[0],
+  abteilung: "", // Später auswählen
   titelVor: "",
   vorname: "",
   nachname: "",
@@ -320,9 +321,6 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
           {step === "typ" ? (
             <section className="pa-typ">
               <h2>Personen- &amp; Partnertyp</h2>
-              <Field label="Mandant">
-                <Select value={draft.mandant} onChange={(v) => patch({ mandant: v })} options={MANDANTEN} />
-              </Field>
               <Field label="Partnertyp">
                 <Select value={draft.typ} onChange={(v) => patch({ typ: v as MitarbeiterTyp, personentyp: personentypFor(v as MitarbeiterTyp) })} options={TYPEN} />
               </Field>
@@ -332,7 +330,8 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
               <HrBeraterPick value={draft.verantwortlich} onPick={(v) => patch({ verantwortlich: v })} />
               {draft.typ === "Mitarbeiter" ? (
                 <Field label="Abteilung">
-                  <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={ABTEILUNG_NAMEN} />
+                  {/* "Später auswählen" (the default): the person lands under "Ohne Abteilung" until Kooperation → Organigramm sets one. */}
+                  <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={ABTEILUNG_NAMEN} placeholder={LATER} />
                 </Field>
               ) : null}
             </section>
@@ -538,4 +537,15 @@ function HrBeraterPick({ value, onPick }: { value: string; onPick: (name: string
       ) : null}
     </div>
   );
+}
+
+/**
+ * Test person (Dave): a Bewerber as just created in Mitarbeiter anlegen with nothing but Vorname and Nachname, to try
+ * every workflow and the Organigramm on an empty record. In memory only, so every reload starts fresh; his tab opens
+ * on every start (`TEST_PERSON` in workflow.tsx).
+ */
+{
+  const d: Draft = { ...EMPTY, typ: "Bewerber", personentyp: "Privatperson", vorname: "Dave", nachname: "Vice" };
+  const created = registerMember({ name: fullName(d), role: d.typ, abteilung: "", typ: d.typ, urlaubAnspruch: 25, angelegt: {} });
+  created.stamm ??= stammFrom(d);
 }

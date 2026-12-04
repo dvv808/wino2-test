@@ -34,6 +34,8 @@ export type Block =
   /** `note`: a Bemerkung inside the grey box, under the rows (Wino 1 Beschäftigungsdaten). */
   | { kind: "group"; caption: string; rows: Row[]; note?: { caption: string; text: string } }
   | { kind: "note"; caption: string; text: string }
+  /** `chips`: a list as bubbles in the grey box (Über mich & Kompetenzen). */
+  | { kind: "chips"; caption: string; items: string[] }
   | { kind: "files"; caption: string; rows: Row[] }
   /** `channel`: a Kanal card (e.g. Office); its head shows the partner the channel belongs to. */
   /** `photo`: show the person's photo instead of the blank avatar; `mitarbeiter`: the open icon opens that Mitarbeiter tab (slug). */
@@ -1619,15 +1621,6 @@ export const NAV_GROUPS = [
 ];
 
 /** The Plausibilitäts-Check panel in the page header. */
-export const PLAUSI = [
-  { label: "Adressen", state: "Abgeschlossen", icon: a.house, done: true },
-  { label: "Verknüpfung", state: "Offen", icon: a.verknuepfung, done: false },
-  { label: "Bankdaten", state: "Abgeschlossen", icon: a.bank, done: true },
-  { label: "Anhänge", state: "Offen", icon: a.paperclip, done: false },
-];
-
-export const ASHLEY_PLAUSI = PLAUSI.map((entry) => ({ ...entry, state: "Offen", done: false }));
-
 function emptyLinkCard(id: string, icon: string, title: string, link: string): Card {
   return {
     id,

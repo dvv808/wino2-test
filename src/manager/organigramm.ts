@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ABTEILUNGEN, member } from "./hrmTeam";
+import { ABTEILUNGEN, TEAM, isAbteilung, member } from "./hrmTeam";
 
 /**
  * HRM → Settings → Organigramm. Its main job: who may grant holidays (Urlaub genehmigen).
@@ -16,12 +16,40 @@ export type OrgRole = "mitglied" | "vorgesetzter" | "leiter" | "leiterStv";
 /** A Führung function; a person without one is plain Mitglied. */
 export type OrgFn = Exclude<OrgRole, "mitglied">;
 export type OrgPerson = { name: string; fns: OrgFn[]; /** Mitglied of the group; a Vorgesetzter can hold the function without being Mitglied. */ member: boolean; /** Not on the payroll: only in H3 groups. */ extern?: boolean; info?: string };
-export type OrgGroup = { id: string; level: OrgLevel; /** H3 base groups: always there, not deletable. */ fixed?: boolean; name: string; people: OrgPerson[]; /** Admin: Berechtigungen of this group only, on top of its Ebene. */ extras: string[]; /** H2 only: Innendienst or Außendienst (umbrella). */ dienst?: Dienst };
+export type OrgGroup = { id: string; level: OrgLevel; /** H3 base groups: always there, not deletable. */ fixed?: boolean; name: string; people: OrgPerson[]; /** Admin: Berechtigungen of this group only, on top of its Ebene. */ extras: string[]; /** H2 only: Einsatzbereich Innendienst / Außendienst, or "ohne" (none). Unterabteilungen take their Abteilung's. */ dienst?: Dienst | "ohne"; /** H2 only: the Unternehmensbereich (H1 id) of an Abteilung, or the Abteilung (H2 id) of an Unterabteilung. */ parent?: string };
 
-/** H2 umbrella: every Abteilung is Innendienst or Außendienst. */
+/**
+ * Aufbauorganisation: Unternehmensbereich (H1, e.g. Geschäftsführung) → optional Einsatzbereich (Innendienst /
+ * Außendienst) → Abteilung (H2) → Unterabteilung (H2 with an Abteilung as parent).
+ */
 export type Dienst = "Innendienst" | "Außendienst";
 export const DIENSTE: Dienst[] = ["Innendienst", "Außendienst"];
-export const dienstOf = (group: OrgGroup): Dienst | null => (group.level !== 2 ? null : group.dienst ?? (/Kundenberater/.test(group.name) ? "Außendienst" : "Innendienst"));
+/** An Unterabteilung: an H2 group whose parent is another H2 group. */
+export const parentAbteilung = (group: OrgGroup): OrgGroup | null => {
+  if (group.level !== 2 || !group.parent) return null;
+  const parent = S.groups.find((g) => g.id === group.parent);
+  return parent && parent.level === 2 ? parent : null;
+};
+export const isUnterabteilung = (group: OrgGroup) => Boolean(parentAbteilung(group));
+/** An Abteilung added right under a Unternehmensbereich (HRM Settings "+" on it): the H1 id it sits in, else null. */
+export const directBereichOf = (group: OrgGroup): string | null =>
+  group.level === 2 && group.parent && S.groups.some((g) => g.id === group.parent && g.level === 1) ? group.parent : null;
+export const unterabteilungenOf = (groups: OrgGroup[], id: string) => groups.filter((g) => g.level === 2 && g.parent === id);
+export function dienstOf(group: OrgGroup): Dienst | null {
+  if (group.level !== 2) return null;
+  const parent = parentAbteilung(group);
+  if (parent) return dienstOf(parent);
+  if (group.dienst === "ohne") return null;
+  return group.dienst ?? (/Kundenberater/.test(group.name) ? "Außendienst" : "Innendienst");
+}
+/** The Unternehmensbereich (H1) an Abteilung / Unterabteilung belongs to: its own parent, else the first H1. */
+export function bereichOf(group: OrgGroup): OrgGroup | null {
+  if (group.level === 1) return group;
+  if (group.level !== 2) return null;
+  const parent = parentAbteilung(group);
+  if (parent) return bereichOf(parent);
+  return S.groups.find((g) => g.id === group.parent && g.level === 1) ?? S.groups.find((g) => g.level === 1) ?? null;
+}
 
 /**
  * A dated place in the Organigramm (Mitarbeiter → Beschäftigung → Organigramm): Mitglied of a group and / or a
@@ -94,7 +122,7 @@ function seed(): OrgGroup[] {
     extras: [],
   });
   for (const dept of ABTEILUNGEN) {
-    if (dept.bewerber || dept === top) continue;
+    if (!isAbteilung(dept) || dept === top) continue;
     const people: OrgPerson[] = dept.people.map((name) => ({ name, fns: [], member: true }));
     const give = (name: string, fn: OrgFn) => {
       const inGroup = people.find((p) => p.name === name);
@@ -151,6 +179,8 @@ type OrgStore = {
   dms: Record<PermScope, DmsAccess>;
   /** Per person: their dated Zuordnungen (only once edited; before that they are read from the groups). */
   zuordnungen?: Record<string, Zuordnung[]>;
+  /** Einsatzbereich names as renamed in HRM Settings (the ids stay Innendienst / Außendienst). */
+  dienstNames?: Partial<Record<Dienst, string>>;
   listeners: Set<() => void>;
 };
 /** One store per page, kept on globalThis so a hot reload of this module never splits it (buttons and lists stay in sync). */
@@ -162,6 +192,8 @@ const S: OrgStore = ((globalThis as { __winoOrganigramm?: OrgStore }).__winoOrga
   listeners: new Set(),
 });
 const notify = () => S.listeners.forEach((listener) => listener());
+/** The shown name of an Einsatzbereich (renamable in HRM Settings); "Außendienst" reads "Aussendienst" as in Figma. */
+export const dienstLabel = (d: Dienst | null) => (d ? S.dienstNames?.[d] ?? (d === "Außendienst" ? "Aussendienst" : d) : "Ohne Einsatzbereich");
 
 /**
  * Demo of a planned move (Wino - Concepts 21848:50853): a member of Fachabteilung Betriebliche Vorsorge moves to the
@@ -283,17 +315,93 @@ function claimMember(next: OrgGroup[], id: string, name: string): OrgGroup[] {
 /** The group where someone is Mitglied (other than the given one). */
 export const memberOf = (name: string, except?: string) => S.groups.find((g) => g.level !== 3 && g.id !== except && g.people.some((p) => p.name === name && p.member)) ?? null;
 
+/**
+ * HRM Settings edits reach the rest of Wino: an Abteilung (H2) renamed / added / deleted here is renamed / added /
+ * removed in `ABTEILUNGEN` and on its people (`TEAM[].abteilung`), which the HRM side nav, filters, Mitarbeiter cards
+ * and lists read. The Organigramm views (Wissen, Profil, Beschäftigung, Admin) read this store directly.
+ */
+function syncAbteilung(oldName: string, newName: string | null) {
+  const at = ABTEILUNGEN.findIndex((d) => d.name === oldName && isAbteilung(d));
+  if (newName === null) {
+    if (at >= 0) {
+      // Its people stay visible under "Ohne Abteilung" until they get a new one.
+      const [gone] = ABTEILUNGEN.splice(at, 1);
+      ABTEILUNGEN.find((d) => d.ohne)?.people.push(...gone.people);
+    }
+    for (const m of TEAM) if (m.abteilung === oldName) m.abteilung = "";
+    return;
+  }
+  if (at >= 0) ABTEILUNGEN[at].name = newName;
+  else if (!ABTEILUNGEN.some((d) => d.name === newName)) {
+    const bewerber = ABTEILUNGEN.findIndex((d) => !isAbteilung(d));
+    ABTEILUNGEN.splice(bewerber < 0 ? ABTEILUNGEN.length : bewerber, 0, { name: newName, lead: [], people: [] });
+  }
+  for (const m of TEAM) if (m.abteilung === oldName) m.abteilung = newName;
+}
+
 const patch = (id: string, change: (group: OrgGroup) => OrgGroup) => set(S.groups.map((group) => (group.id === id ? change(group) : group)));
 
 export const org = {
-  rename: (id: string, name: string) => patch(id, (g) => ({ ...g, name })),
-  setDienst: (id: string, dienst: Dienst) => patch(id, (g) => ({ ...g, dienst })),
+  rename: (id: string, name: string) => {
+    const g = S.groups.find((x) => x.id === id);
+    if (g?.level === 2 && name.trim()) syncAbteilung(g.name, name);
+    patch(id, (x) => ({ ...x, name }));
+  },
+  setDienst: (id: string, dienst: Dienst | "ohne") => patch(id, (g) => ({ ...g, dienst })),
+  /**
+   * Drag & drop in HRM Settings: moves an Abteilung into an Einsatzbereich ("ohne" = none), before `before` (another
+   * Abteilung) or at the end of that Einsatzbereich.
+   */
+  moveUnit: (id: string, dienst: Dienst | "ohne", before?: string, bereich?: string) => {
+    const moving = S.groups.find((g) => g.id === id);
+    if (!moving || id === before) return;
+    const rest = S.groups.filter((g) => g.id !== id);
+    const moved = { ...moving, dienst: bereich ? ("ohne" as const) : dienst, parent: bereich };
+    let at = before ? rest.findIndex((g) => g.id === before) : -1;
+    if (at < 0) {
+      const same = rest
+        .map((g, i) => [g, i] as const)
+        .filter(([g]) => g.level === 2 && !parentAbteilung(g) && (bereich ? directBereichOf(g) === bereich : !directBereichOf(g) && (dienstOf(g) ?? "ohne") === dienst));
+      const last = same.length ? same[same.length - 1][1] : rest.map((g) => g.level).lastIndexOf(2);
+      at = last + 1;
+    }
+    set([...rest.slice(0, at), moved, ...rest.slice(at)]);
+  },
+  renameDienst: (d: Dienst, name: string) => {
+    S.dienstNames = { ...(S.dienstNames ?? {}), [d]: name };
+    notify();
+  },
+  /** Removes an Einsatzbereich: its Abteilungen move to "Ohne Einsatzbereich". */
+  removeDienst: (d: Dienst) => set(S.groups.map((g) => (g.level === 2 && !parentAbteilung(g) && dienstOf(g) === d ? { ...g, dienst: "ohne" } : g))),
+  /** Organisationseinheit bearbeiten: name, Unternehmensbereich / Abteilung (parent) and Einsatzbereich in one go. */
+  updateUnit: (id: string, next: { name: string; parent?: string; dienst?: Dienst | "ohne" }) =>
+    patch(id, (g) => ({ ...g, name: next.name, ...(g.level === 2 ? { parent: next.parent, ...(next.dienst ? { dienst: next.dienst } : {}) } : {}) })),
   addGroup: (level: 2 | 3) => {
     const group: OrgGroup = { id: newId(), level, name: level === 2 ? "Neue Abteilung" : "Neue Gruppe", people: [], extras: [] };
     set([...S.groups, group]);
     return group.id;
   },
-  removeGroup: (id: string) => set(S.groups.filter((g) => g.id !== id || g.fixed)),
+  /** Organisationseinheit anlegen (HRM Settings): Unternehmensbereich (H1), Abteilung or Unterabteilung (H2). */
+  addUnit: (unit: { art: "bereich" | "abteilung" | "unterabteilung"; name: string; parent?: string; dienst?: Dienst | "ohne" }) => {
+    const group: OrgGroup =
+      unit.art === "bereich"
+        ? { id: newId(), level: 1, name: unit.name, people: [], extras: [] }
+        : unit.art === "abteilung"
+          ? { id: newId(), level: 2, name: unit.name, people: [], extras: [], parent: unit.parent, dienst: unit.dienst ?? "ohne" }
+          : { id: newId(), level: 2, name: unit.name, people: [], extras: [], parent: unit.parent };
+    if (group.level === 2) syncAbteilung(group.name, group.name);
+    // An Unterabteilung goes right after its Abteilung (and its other Unterabteilungen); everything else at the end.
+    const at = unit.art === "unterabteilung" ? S.groups.reduce((last, g, i) => (g.id === unit.parent || g.parent === unit.parent ? i : last), -1) : -1;
+    set(at < 0 ? [...S.groups, group] : [...S.groups.slice(0, at + 1), group, ...S.groups.slice(at + 1)]);
+    return group.id;
+  },
+  /** Deleting an Abteilung takes its Unterabteilungen with it; a Unternehmensbereich keeps its Abteilungen (they fall back to the first one). */
+  removeGroup: (id: string) => {
+    const gone = S.groups.find((g) => g.id === id);
+    if (gone?.level === 2) syncAbteilung(gone.name, null);
+    org.removeGroupRaw(id);
+  },
+  removeGroupRaw: (id: string) => set(S.groups.filter((g) => (g.id !== id && !(g.level === 2 && g.parent === id && S.groups.find((x) => x.id === id)?.level === 2)) || g.fixed)),
   addPerson: (id: string, person: OrgPerson) => {
     const g = S.groups.find((x) => x.id === id);
     if (!g || g.people.some((p) => p.name === person.name)) return;

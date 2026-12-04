@@ -462,6 +462,23 @@ function BlockView({ block, previous }: { block: Block; previous?: Block }) {
     );
   }
 
+  if (block.kind === "chips") {
+    return (
+      <div className="pp-note pp-chips">
+        <small>{block.caption}</small>
+        {block.items.length ? (
+          <div className="ma-card-komp">
+            {block.items.map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+          </div>
+        ) : (
+          <p>–</p>
+        )}
+      </div>
+    );
+  }
+
   if (block.kind === "note") {
     const was = previous?.kind === "note" ? previous.text : undefined;
     const changed = was !== undefined && was !== block.text;

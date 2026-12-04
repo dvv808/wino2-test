@@ -34,9 +34,8 @@ import {
   type PartyKind,
 } from "./konzernLinks";
 import {
-  ASHLEY_PLAUSI,
   NAV_GROUPS,
-  PLAUSI,
+  STAMMDATEN_AREAS,
   areaForSection,
   countedTitle,
   navLabel,
@@ -319,13 +318,23 @@ function Sidebar() {
   );
 }
 
+const PLAUSI_AREAS: StammdatenAreaId[] = ["personendaten", "wirtschaftsdaten", "kontakte", "adressen", "bankverbindungen", "verknuepfung"];
+
 /** The partner at a glance, next to the note and the Plausibilitäts-Check. */
-function IdentityStrip() {
-  const { filePartnerId, openStammdaten } = useWorkflow();
+/** `links`: Familie + Konzern Verknüpfungen (they live outside the sections). */
+function IdentityStrip({ links }: { links: number }) {
+  const { filePartnerId, openStammdaten, displaySections } = useWorkflow();
   const file = getPartner(filePartnerId);
-  const plausi = filePartnerId === "ashley" ? ASHLEY_PLAUSI : PLAUSI;
-  // Every entry opens its area in the Stammdaten Workflow (Anhänge live in the Allgemeine Partnerdaten).
-  const PLAUSI_AREA: Record<string, StammdatenAreaId> = { Adressen: "adressen", Verknüpfung: "verknuepfung", Bankdaten: "bankverbindungen", Anhänge: "personendaten", Kontakte: "kontakte" };
+  // The Plausibilitäts Check covers the Stammdaten you are in: one entry per data area of this file (Allgemeine
+  // Partnerdaten, Wirtschaftsdaten for companies, Kontakte, Adressen, Bankverbindung, Verknüpfung), Abgeschlossen once
+  // the area holds data. Systemdaten / Externe Quellen are not checked. Every entry opens its area in the workflow.
+  const plausi = PLAUSI_AREAS.flatMap((id) => {
+    const section = displaySections.find((entry) => entry.id === id);
+    if (!section) return [];
+    const meta = STAMMDATEN_AREAS.find((entry) => entry.id === id)!;
+    const done = id === "verknuepfung" ? links > 0 : section.cards.some((card) => !card.empty);
+    return [{ id, label: meta.label.replace("\n", " "), icon: meta.icon, done, state: done ? "Abgeschlossen" : "Offen" }];
+  });
 
   return (
     <div className="pp-strip">
@@ -347,11 +356,11 @@ function IdentityStrip() {
         </header>
         <ul>
           {plausi.map((entry) => (
-            <li key={entry.label}>
+            <li key={entry.id}>
               <button
                 type="button"
                 className="pp-plausi-link"
-                onClick={() => PLAUSI_AREA[entry.label] && openStammdaten(PLAUSI_AREA[entry.label])}
+                onClick={() => openStammdaten(entry.id)}
                 aria-label={`${entry.label} im Stammdaten Workflow öffnen`}
               >
                 <span className="pp-plausi-icon">
@@ -366,7 +375,6 @@ function IdentityStrip() {
             </li>
           ))}
         </ul>
-        <a href="#plausi">+2 weitere</a>
       </div>
     </div>
   );
@@ -522,7 +530,7 @@ export function PersonPage() {
               </span>
             </header>
 
-            <IdentityStrip />
+            <IdentityStrip links={vkCount} />
 
             {sectionsShown.map((section) => {
               const area = areaForSection(section.id);

@@ -332,6 +332,8 @@ function withContactData(file: FilePartner, sections: Section[]): Section[] {
 }
 
 /** The partner a Kanal of this file belongs to: shown at the top of every Kanal card. */
+const TEST_PERSON = "dave-vice";
+
 export function channelOwner(file: FilePartner): ChannelOwner {
   const company = file.fileKind === "company";
   return { name: file.name, tag: partnerKindText(partnerKind(file)), sub: company ? (file.fn ? `FN ${file.fn}` : "-") : file.born ?? "-", company };
@@ -568,7 +570,8 @@ function useWorkflowState() {
   const [adminOpen, setAdminOpen] = useState(initialRoute.view === "admin");
   const [adminFrom, setAdminFrom] = useState<View | null>(null);
   /** Employee tabs (opened from the Mitarbeiter side nav): the open ones, the shown one, and where it was opened from. */
-  const [mitarbeiterTabs, setMitarbeiterTabs] = useState<string[]>(initialRoute.mitarbeiterId ? [initialRoute.mitarbeiterId] : []);
+  // The test Bewerber Dave Vice (fresh, only Vor- / Nachname; seeded in MitarbeiterCreate.tsx) is open on every start.
+  const [mitarbeiterTabs, setMitarbeiterTabs] = useState<string[]>(() => [...new Set([...(initialRoute.mitarbeiterId ? [initialRoute.mitarbeiterId] : []), TEST_PERSON])]);
   const [mitarbeiterId, setMitarbeiterId] = useState<string | null>(initialRoute.mitarbeiterId ?? null);
   const [mitarbeiterFrom, setMitarbeiterFrom] = useState<View | null>(null);
   /** Department tabs (open icon on a department in the Mitarbeiter side nav): slugs of the Abteilungen. */

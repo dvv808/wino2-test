@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StepFade, WaveStepper } from "../stepperOverflow";
 import * as a from "../assets/index";
 import { BESCH_AREAS, beschaeftigungOf, dienstCard, dienstDone, entgeltCard, entgeltDone, organigrammCard, type BeschAreaId } from "./beschaeftigung";
-import { useOrganigramm, zuordnungenOf } from "./organigramm";
+import { useOrganigramm, zStatus, zuordnungenOf } from "./organigramm";
 import { ContextMenu, DateField, Icon, Snackbar } from "../ui";
 import { DataCard, focusForm } from "../person/cards";
 import { DmsUpload } from "../dms/upload";
@@ -11,11 +11,16 @@ import type { BankForm } from "../person/stammdaten";
 import { ProfileShelfProvider, ShelfBody, ShelfTitle } from "../person/ProfileShelf";
 import type { Card } from "../person/stammdaten";
 import { contactOf } from "./MitarbeiterCard";
+import { useInfra } from "./infrastruktur";
 import { Halo } from "../person/MaklermandatPage";
 import { INV_AREAS, hasM365, hasOfficeKey, invAreaDone, invCards, inventarOf, type InvAreaId } from "./inventar";
 import { useWino1Version, wino1Cards, wino1Of, type W1CardId, type Wino1Input } from "./wino1";
 import { Wino1Editor } from "./Wino1Editor";
-import { OrganigrammFor } from "./HrmSettings";
+import { KompetenzenEditor } from "./KompetenzenEditor";
+import { bioOf, defaultBio, isFemaleRole, kompetenzenOf, useKompetenzenVersion } from "./kompetenzen";
+import { OrganigrammOf } from "../home/WissenOrganigramm";
+import { aufloesungCard, aufloesungOf, endetAm, ehemaligAb, isEhemalig, partnertypLabel, useAufloesungVersion } from "./aufloesung";
+import { KooperationCreate } from "./KooperationCreate";
 import { KOOP_AREAS, koopAreaDone, koopCards, vertragOf, vertragSigned, zugangAktiv, zugangOf, type KoopAreaId } from "./kooperation";
 import {
   ABTEILUNGEN,
@@ -29,6 +34,7 @@ import {
   type MaStamm,
   type MitarbeiterTyp,
   type TeamMember,
+  deptFor,
 } from "./hrmTeam";
 
 /**
@@ -224,9 +230,9 @@ export function areasOf(person: TeamMember): Area[] {
       {
         kind: "rows",
         rows: [
-          { label: "Telefon Firma", value: phone, icon: a.phone, action: true },
-          { label: "Mail Firma", value: mail, icon: a.mail, action: true },
-          { label: "Chat", value: `@${mail.split("@")[0]}`, icon: a.comment },
+          { label: "Telefon Firma", value: phone || "-", icon: a.phone, action: Boolean(phone) },
+          { label: "Mail Firma", value: mail || "-", icon: a.mail, action: Boolean(mail) },
+          { label: "Chat", value: mail ? `@${mail.split("@")[0]}` : "-", icon: a.comment },
         ],
       },
     ],
@@ -287,7 +293,10 @@ export function areasOf(person: TeamMember): Area[] {
         caption: "Allgemein",
         rows: [
           { label: "Personentyp", value: s.personentyp || "Mitarbeiter" },
-          { label: "Partnertyp", value: typ },
+          {
+            label: "Partnertyp",
+            value: isEhemalig(person) ? `${partnertypLabel(person)} (seit ${ehemaligAb(person)})` : endetAm(person) ? `${typ} (bis ${endetAm(person)})` : typ,
+          },
         ],
       },
       {
@@ -318,7 +327,8 @@ export function areasOf(person: TeamMember): Area[] {
 }
 
 /** What Editieren opens: a Stammdaten, Inventar or Kooperation area (each in its own workflow). */
-export type EditTarget = AreaId | InvAreaId | KoopAreaId | BeschAreaId;
+/** `aufloesung`: the Dienstverhältnis auflösen workflow (Kooperation → Editieren). */
+export type EditTarget = AreaId | InvAreaId | KoopAreaId | BeschAreaId | "aufloesung";
 export const isBeschArea = (target: EditTarget): target is BeschAreaId => BESCH_AREAS.some((area) => area.id === target);
 export const isInvArea = (target: EditTarget): target is InvAreaId => INV_AREAS.some((area) => area.id === target);
 export const isKoopArea = (target: EditTarget): target is KoopAreaId => KOOP_AREAS.some((area) => area.id === target);
@@ -333,7 +343,7 @@ export type ProfilLevel = "stammdaten" | "beschaeftigung" | "organigramm" | "inv
 export const levelOf = (target: EditTarget): ProfilLevel =>
   target === "organigramm"
     ? "organigramm"
-    : isBeschArea(target) || target === "beschaeftigung" || target === "dienstvertrag"
+    : isBeschArea(target) || target === "beschaeftigung" || target === "dienstvertrag" || target === "aufloesung"
       ? "beschaeftigung"
       : isInvArea(target)
         ? "inventar"
@@ -348,6 +358,7 @@ const kuerzelOf = (s: MaStamm) => `${s.nachname.replace(/[^A-Za-zÄÖÜäöü]/g
  * Bewerber: only Telefon Privat and Mail Privat (no company phone yet), no status.
  */
 export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaStamm }) {
+  useInfra();
   const s = stamm ?? stammOf(person);
   const employee = isEmployee(person);
   const { phone, mail } = contactOf(person);
@@ -355,8 +366,8 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
     ? [
         { caption: "Telefon Firma", value: phone, icon: a.phone },
         { caption: "Mail Firma", value: mail, icon: a.mail },
-        { caption: "Chat", value: `@${mail.split("@")[0]}`, icon: a.comment },
-      ]
+        { caption: "Chat", value: mail ? `@${mail.split("@")[0]}` : "", icon: a.comment },
+      ].filter((c) => c.value)
     : [
         { caption: "Telefon Privat", value: s.phones.find((c) => filled(c.value))?.value ?? "", icon: a.phone },
         { caption: "Mail Privat", value: s.mails.find((c) => filled(c.value))?.value ?? "", icon: a.mail },
@@ -387,7 +398,7 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
           {employee ? <img className="ma-bizcard-dot" src={a.statusDot} alt="Online" /> : null}
         </span>
         <div className="ma-bizcard-who">
-          <span className={employee ? "chip kunde" : "chip einfach"}>{employee ? (weiblich ? "Mitarbeiterin" : "Mitarbeiter") : person.typ}</span>
+          <span className={employee && !isEhemalig(person) ? "chip kunde" : "chip einfach"}>{employee ? `${weiblich ? "Mitarbeiterin" : "Mitarbeiter"}${isEhemalig(person) ? " ehemalig" : ""}` : person.typ}</span>
           <span className="ma-bizcard-name">
             {employee ? (
               <span className="ma-bizcard-mark">
@@ -423,7 +434,7 @@ type ProfilArea = { id: string; label: string; nav: string; icon: string; cards:
 
 export function MitarbeiterProfil({
   person,
-  onEdit,
+  onEdit: onEditTarget,
   level: startLevel = "stammdaten",
   own = false,
 }: {
@@ -434,12 +445,20 @@ export function MitarbeiterProfil({
   own?: boolean;
 }) {
   const employee = isEmployee(person);
+  useInfra();
   const [level, setLevel] = useState<ProfilLevel>(startLevel);
   // Bewerber → Mitarbeiter (as Einfache Person → Interessent in the Maklermandat): card, then a confirm dialog.
   const [converting, setConverting] = useState(false);
   const [, rerender] = useState(0);
   const [w1Edit, setW1Edit] = useState<W1CardId | null>(null);
   useWino1Version();
+  // "Über mich & Kompetenzen" (first Stammdaten item): edited only here, in its own dialog (no workflow step).
+  const [kompEdit, setKompEdit] = useState(false);
+  useKompetenzenVersion();
+  useAufloesungVersion();
+  // Kooperation → Gültig → Editieren: the "Kooperation bearbeiten" overlay (Neues Dienstverhältnis / auflösen), as in the Maklermandat.
+  const [koopCreate, setKoopCreate] = useState(false);
+  const onEdit = (target: EditTarget) => ((target as string) === "ueber" ? setKompEdit(true) : (target as string) === "gueltig" ? setKoopCreate(true) : onEditTarget(target));
   const [open, setOpen] = useState<Record<ProfilLevel, boolean>>({ stammdaten: true, beschaeftigung: true, organigramm: true, inventar: true, berechtigungen: true });
   // Beschäftigung (own level and workflow): Dienstverhältnis, Arbeitszeit & Entgelt, Organigramm.
   const orgGroups = useOrganigramm();
@@ -459,7 +478,12 @@ export function MitarbeiterProfil({
         };
       })
     : [];
-  const areas = areasOf(person).filter((x) => !own || x.id !== "systemdaten");
+  const fallbackBio = defaultBio(person.name, person.role, person.abteilung, besch.eintritt.slice(-4), isFemaleRole(person.role));
+  const bio = bioOf(person.name, fallbackBio);
+  const kompetenzen = kompetenzenOf(person.name, person.abteilung, person.role);
+  const ueber: ProfilArea = { id: "ueber", label: "Über mich & Kompetenzen", nav: "Über mich & Kompetenzen", icon: a.moduleProfile, done: true,
+    cards: [{ id: "ma-ueber", icon: a.moduleProfile, title: "Über mich & Kompetenzen", blocks: [{ kind: "note", caption: "Über mich", text: bio }, { kind: "chips", caption: "Kompetenzen", items: kompetenzen }] }] };
+  const areas = [ueber, ...areasOf(person).filter((x) => !own || x.id !== "systemdaten")];
   const s = stammOf(person);
   // Inventar and Kooperation: Mitarbeiter only (a Bewerber gets equipment, access and contract once hired).
   const items = inventarOf(person);
@@ -478,12 +502,22 @@ export function MitarbeiterProfil({
   const vertragArea = area(koopAreas, "dienstvertrag");
   const signed = vertragSigned(vertrag);
   const liveCards = (x?: ProfilArea) => (x ? x.cards.filter((c) => !c.empty) : []);
-  const gueltigCards: { card: Card; edit: EditTarget }[] = [
+  const contractCards: { card: Card; edit: EditTarget }[] = [
     ...liveCards(dienst).map((card) => ({ card, edit: "dienstverhaeltnis" as EditTarget })),
     ...liveCards(entgelt).map((card) => ({ card, edit: "entgelt" as EditTarget })),
     ...(signed ? liveCards(vertragArea).map((card) => ({ card, edit: "dienstvertrag" as EditTarget })) : []),
   ];
-  const entwurfCards: { card: Card; edit: EditTarget }[] = signed ? [] : liveCards(vertragArea).map((card) => ({ card, edit: "dienstvertrag" as EditTarget }));
+  // Dienstverhältnis auflösen: a draft sits in Entwürfe; abgeschlossen it heads Gültig until the Ende, after that the
+  // whole Dienstverhältnis (with the Auflösung) is Abgelaufen and the person is Mitarbeiter ehemalig.
+  const aufl = employee ? aufloesungOf(person) : null;
+  const ehemalig = employee && isEhemalig(person);
+  const auflEntry = aufl ? [{ card: aufloesungCard(aufl, person), edit: "aufloesung" as EditTarget }] : [];
+  const gueltigCards = ehemalig ? [] : [...(aufl?.status === "abgeschlossen" ? auflEntry : []), ...contractCards];
+  const abgelaufenCards = ehemalig ? [...auflEntry, ...contractCards] : [];
+  const entwurfCards: { card: Card; edit: EditTarget }[] = [
+    ...(aufl?.status === "entwurf" ? auflEntry : []),
+    ...(signed ? [] : liveCards(vertragArea).map((card) => ({ card, edit: "dienstvertrag" as EditTarget }))),
+  ];
   const emptyCard = (id: string, title: string, link: string, icon: string): Card => ({ id, empty: { icon, title, lead: "Du kannst", link } }) as Card;
   const verhaeltnis: ProfilArea[] = employee
     ? [
@@ -492,10 +526,11 @@ export function MitarbeiterProfil({
           label: `Gültig (${gueltigCards.length})`,
           nav: "Gültig",
           icon: a.confirmOutline,
-          edit: "dienstverhaeltnis",
-          cards: gueltigCards.length ? gueltigCards.map((x) => x.card) : [emptyCard("ma-gueltig-leer", "Noch kein gültiges Beschäftigungsverhältnis", "ein Dienstverhältnis hier anlegen", a.suitcaseWork)],
+          // Editieren opens the "Kooperation bearbeiten" overlay (see onEdit).
+          edit: "gueltig" as EditTarget,
+          cards: gueltigCards.length ? gueltigCards.map((x) => x.card) : [emptyCard("ma-gueltig-leer", ehemalig ? "Kein gültiges Beschäftigungsverhältnis mehr" : "Noch kein gültiges Beschäftigungsverhältnis", "ein Dienstverhältnis hier anlegen", a.suitcaseWork)],
           edits: gueltigCards.map((x) => x.edit),
-          done: Boolean(dienst?.done && entgelt?.done && signed),
+          done: ehemalig || Boolean(dienst?.done && entgelt?.done && signed),
         },
         {
           id: "entwuerfe",
@@ -506,7 +541,14 @@ export function MitarbeiterProfil({
           cards: entwurfCards.length ? entwurfCards.map((x) => x.card) : [emptyCard("ma-entwurf-leer", "Keine Entwürfe", "einen Dienstvertrag hier erstellen", a.drafts)],
           edits: entwurfCards.map((x) => x.edit),
         },
-        { id: "abgelaufen", label: "Abgelaufen", nav: "Abgelaufen", icon: a.docMissing, readonly: true, cards: [emptyCard("ma-abgelaufen-leer", "Keine abgelaufenen Beschäftigungsverhältnisse", "", a.docMissing)] },
+        {
+          id: "abgelaufen",
+          label: `Abgelaufen (${abgelaufenCards.length})`,
+          nav: "Abgelaufen",
+          icon: a.docMissing,
+          readonly: true,
+          cards: abgelaufenCards.length ? abgelaufenCards.map((x) => x.card) : [emptyCard("ma-abgelaufen-leer", "Keine abgelaufenen Beschäftigungsverhältnisse", "", a.docMissing)],
+        },
       ]
     : [];
   // Externe Quellen: what came over from Wino 1; each card is edited in the modal (Wino1Editor).
@@ -536,7 +578,7 @@ export function MitarbeiterProfil({
         { label: "Externe Quellen", items: [wino1] },
       ],
     },
-    { id: "beschaeftigung", label: "Beschäftigungsverhältnis", icon: a.suitcaseWork, tree: [{ items: verhaeltnis }] },
+    { id: "beschaeftigung", label: "Kooperation", icon: a.suitcaseWork, tree: [{ items: verhaeltnis }] },
     // No second level: the page is the Organigramm itself.
     { id: "organigramm", label: "Organigramm", icon: a.mOvGroup, flat: true, tree: [{ items: beschAreas.filter((x) => x.id === "organigramm") }] },
     { id: "inventar", label: "Inventar & Infrastruktur", icon: a.inventory, tree: [{ items: invAreas }] },
@@ -550,21 +592,39 @@ export function MitarbeiterProfil({
     if (id) window.setTimeout(() => document.getElementById(`ma-area-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   };
   const done = (id: AreaId) => !areas.find((area) => area.id === id)?.cards.some((card) => card.empty);
-  const plausi = [
-    { label: "Kontakte", target: "kontakte" as EditTarget, icon: a.contacts, done: s.phones.some((c) => filled(c.value)) || s.mails.some((c) => filled(c.value)) },
-    { label: "Adressen", target: "adressen" as EditTarget, icon: a.house, done: done("adressen") },
-    { label: "Bankverbindung", target: "bank" as EditTarget, icon: a.bank, done: done("bank") },
-    { label: "Beschäftigungsdaten", target: "dienstverhaeltnis" as EditTarget, icon: a.suitcaseWork, done: employee && dienstDone(besch) && entgeltDone(besch) },
-    // Mandatory for a Mitarbeiter: Microsoft 365, an office key or badge, an active Wino Zugang, a signed Dienstvertrag.
-    ...(employee
+  // The Plausibilitäts Check covers only the level you are on (Stammdaten → its data, Beschäftigungsverhältnis → the
+  // contract data, …), never the whole Profil. Every entry opens its own workflow tab on that area.
+  type PlausiEntry = { label: string; target: EditTarget; icon: string; done: boolean };
+  const areaIcon = (id: AreaId) => areas.find((area) => area.id === id)?.icon ?? a.navPerson;
+  const activeMember = zs.some((z) => z.member && z.gruppe && zStatus(z) === "aktiv");
+  const beschIcon = (id: string) => BESCH_AREAS.find((area) => area.id === id)?.icon ?? a.suitcaseWork;
+  const plausiByLevel: Record<ProfilLevel, PlausiEntry[]> = {
+    stammdaten: [
+      { label: "Allg. Personendaten", target: "personendaten", icon: areaIcon("personendaten"), done: done("personendaten") },
+      { label: "Kontakte", target: "kontakte", icon: a.contacts, done: s.phones.some((c) => filled(c.value)) || s.mails.some((c) => filled(c.value)) },
+      { label: "Adressen", target: "adressen", icon: a.house, done: done("adressen") },
+      { label: "Bankverbindung", target: "bank", icon: a.bank, done: done("bank") },
+    ],
+    beschaeftigung: employee
       ? [
-          { label: "Inventar", target: "inventar" as EditTarget, icon: a.inventory, done: hasM365(items) },
-          { label: "Schlüssel & Badges", target: "schluessel" as EditTarget, icon: a.key, done: hasOfficeKey(items) },
-          ...(own ? [] : [{ label: "Wino Zugang", target: "zugang" as EditTarget, icon: a.winoIconLogo, done: zugangAktiv(zugang) }]),
-          { label: "Dienstvertrag", target: "dienstvertrag" as EditTarget, icon: a.docList, done: vertragSigned(vertrag) },
+          { label: "Dienstverhältnis", target: "dienstverhaeltnis", icon: beschIcon("dienstverhaeltnis"), done: dienstDone(besch) },
+          { label: "Arbeitszeit & Entgelt", target: "entgelt", icon: beschIcon("entgelt"), done: entgeltDone(besch) },
+          { label: "Dienstvertrag", target: "dienstvertrag", icon: a.docList, done: vertragSigned(vertrag) },
         ]
-      : []),
-  ];
+      : [],
+    organigramm: employee ? [{ label: "Abteilung (Mitglied)", target: "organigramm", icon: a.mOvGroup, done: activeMember }] : [],
+    // Mandatory for a Mitarbeiter: Microsoft 365 and an office key or badge.
+    inventar: employee
+      ? [
+          { label: "Inventar", target: "inventar", icon: a.inventory, done: hasM365(items) },
+          { label: "Schlüssel & Badges", target: "schluessel", icon: a.key, done: hasOfficeKey(items) },
+        ]
+      : [],
+    berechtigungen: employee ? [{ label: "Wino Zugang", target: "zugang", icon: a.winoIconLogo, done: zugangAktiv(zugang) }] : [],
+  };
+  // Mein Bereich → Profil is read only (except Über mich & Kompetenzen) and has no Plausibilitäts Check.
+  const plausi = own ? [] : plausiByLevel[level];
+  const locked = (id: string) => own && id !== "ueber";
 
   return (
     <ProfileShelfProvider>
@@ -617,7 +677,7 @@ export function MitarbeiterProfil({
                             {area.done === false ? <Icon src={a.onhold} size={16} className="ma-tree-open" /> : null}
                           </button>
                           {/* Second level (as in the partner Stammdaten): no arrow; ⋮ Editieren shows on hover. */}
-                          {area.readonly ? null : (
+                          {area.readonly || locked(area.id) ? null : (
                             <span className="pp-tree-trail">
                               <span className="pp-tree-menu">
                                 <ContextMenu
@@ -661,7 +721,7 @@ export function MitarbeiterProfil({
               <div className="mm-overview mm-convert ma-convert">
                 <header>
                   <Icon src={a.suitcaseWork} size={22} />
-                  Beschäftigungsverhältnis
+                  Kooperation
                 </header>
                 <Halo />
                 <strong>
@@ -674,7 +734,7 @@ export function MitarbeiterProfil({
                   Umwandlung starten
                 </button>
               </div>
-            ) : (
+            ) : plausi.length ? (
             <div className="pp-plausi">
               <header>
                 <Icon src={a.plausiCheck} size={22} />
@@ -697,10 +757,26 @@ export function MitarbeiterProfil({
                   </li>
                 ))}
               </ul>
-              <a href="#plausi">+2 weitere</a>
             </div>
-            )}
+            ) : null}
           </div>
+          {koopCreate ? (
+            <KooperationCreate
+              name={person.name}
+              gueltig={contractCards.length > 0 && !ehemalig}
+              aufloesung={aufl}
+              onClose={() => setKoopCreate(false)}
+              onNeu={() => {
+                setKoopCreate(false);
+                onEditTarget("dienstverhaeltnis");
+              }}
+              onAufloesen={() => {
+                setKoopCreate(false);
+                onEditTarget("aufloesung");
+              }}
+            />
+          ) : null}
+          {kompEdit ? <KompetenzenEditor name={person.name} bio={bio} fallback={fallbackBio} kompetenzen={kompetenzen} onClose={() => setKompEdit(false)} /> : null}
           {w1Edit ? <Wino1Editor name={person.name} card={w1Edit} data={wino1Of(w1Input)} onClose={() => setW1Edit(null)} /> : null}
           {converting ? (
             <ConvertDialog
@@ -730,7 +806,7 @@ export function MitarbeiterProfil({
                       <Icon src={group.icon} size={40} />
                     </span>
                   </div>
-                  <strong>Noch kein {group.label}</strong>
+                  <strong>Noch keine Daten unter {group.label}</strong>
                   <p>{group.label} gibt es ab dem Partnertyp Mitarbeiter (Systemdaten).</p>
                 </article>
               </div>
@@ -747,7 +823,7 @@ export function MitarbeiterProfil({
                     <Icon src={area.icon} size={32} />
                     {area.label}
                   </span>
-                  {area.readonly ? (
+                  {area.readonly || locked(area.id) ? (
                     area.id === "wino1" ? <span className="ma-source-chip">Quelle: Wino 1</span> : null
                   ) : (
                     <button type="button" className="btn-primary pp-edit" onClick={() => onEdit(target)}>
@@ -762,8 +838,8 @@ export function MitarbeiterProfil({
                     <p>Diese werden von Wino 1 hier gespiegelt. Sieht nur HRM vorerst und wird in weiterer Folge neu gemacht.</p>
                   </div>
                 ) : area.id === "organigramm" && employee ? (
-                  // The real Organigramm, scrolled to this person (green outline on their card).
-                  <OrganigrammFor person={person.name} />
+                  // Wissen Organigramm design, only the groups this person is in (their card marked).
+                  <OrganigrammOf person={person.name} />
                 ) : (
                 <div className={isEmpty ? "pp-cards center" : "pp-cards"}>
                   {area.cards.map((card, i) => (
@@ -773,11 +849,11 @@ export function MitarbeiterProfil({
                         onEdit={
                           area.id === "wino1" && employee && !card.empty
                             ? () => setW1Edit(card.id.replace(/^w1-/, "") as W1CardId)
-                            : card.empty || area.readonly
+                            : card.empty || area.readonly || locked(area.id)
                               ? undefined
                               : () => onEdit(area.edits?.[i] ?? target)
                         }
-                        onAdd={area.readonly ? undefined : () => onEdit(target)}
+                        onAdd={area.readonly || locked(area.id) ? undefined : () => onEdit(target)}
                       />
                     </div>
                   ))}
@@ -795,7 +871,7 @@ export function MitarbeiterProfil({
 /** Bewerber → Mitarbeiter: the person moves from the Bewerber group into the chosen Abteilung. */
 export function convertToMitarbeiter(person: TeamMember, abteilung: string) {
   for (const dept of ABTEILUNGEN) dept.people = dept.people.filter((name) => name !== person.name);
-  ABTEILUNGEN.find((dept) => dept.name === abteilung)?.people.push(person.name);
+  deptFor(abteilung)?.people.push(person.name);
   person.typ = "Mitarbeiter";
   person.abteilung = abteilung;
   person.role = person.anstellung?.position || "Mitarbeiter/in";
@@ -931,7 +1007,7 @@ function applyDraft(person: TeamMember, draft: WorkDraft) {
   if (nowEmployee) {
     person.anstellung = draft.anstellung;
     person.abteilung = draft.abteilung;
-    ABTEILUNGEN.find((d) => d.name === draft.abteilung)?.people.push(person.name);
+    deptFor(draft.abteilung)?.people.push(person.name);
     if (!person.typ || person.typ !== "Mitarbeiter") person.role = draft.anstellung.position || "Mitarbeiter/in";
   } else {
     person.abteilung = "";

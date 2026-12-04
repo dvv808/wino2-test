@@ -2,8 +2,9 @@ import { useState } from "react";
 import * as a from "../assets/index";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
-import { kompetenzenOf } from "./kompetenzen";
-import { ABTEILUNGEN, WEB, fakeMail, fakePhone, member, slugOf, type TeamMember } from "./hrmTeam";
+import { bioOf, defaultBio, isFemaleRole, kompetenzenOf, useKompetenzenVersion } from "./kompetenzen";
+import { ABTEILUNGEN, member, slugOf, type TeamMember } from "./hrmTeam";
+import { firmenMail, firmenPhone, useInfra } from "./infrastruktur";
 
 /**
  * The profile card of the Mitarbeiter tab: the partner dashboard card (Figma 20638:17154) for an employee.
@@ -12,18 +13,17 @@ import { ABTEILUNGEN, WEB, fakeMail, fakePhone, member, slugOf, type TeamMember 
  */
 const hash = (text: string) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-/** Firmen contact: the scrambled WEB entry, else made up (fakeMail / fakePhone). */
+/** Firmen contact as set up in Management → Organisation (Mail / Telefonie): the one source, edits there show everywhere. */
 export function contactOf(person: TeamMember) {
-  const web = WEB[person.name];
-  const mail = web?.mail || fakeMail(person.name);
-  const phone = web?.phone || fakePhone(person.name);
-  return { phone, mail };
+  return { phone: firmenPhone(person), mail: firmenMail(person) };
 }
 
 export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage: (page: "Profil" | "Dokumente") => void }) {
   const { openMitarbeiter } = useWorkflow();
   const [tab, setTab] = useState<"kontakt" | "abteilung" | "kompetenzen">("kontakt");
   const [flipped, setFlipped] = useState(false);
+  useKompetenzenVersion();
+  useInfra();
   const { phone, mail } = contactOf(person);
   const dept = ABTEILUNGEN.find((d) => d.name === person.abteilung);
   const colleagues = (dept?.people ?? []).filter((name) => name !== person.name).map(member).filter((m): m is TeamMember => !!m);
@@ -32,6 +32,8 @@ export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage
   const eintritt = anstellung?.eintrittJahr
     ? `${anstellung.eintrittTag}.${anstellung.eintrittMonat}.${anstellung.eintrittJahr}`
     : `01.${String((hash(person.name) % 12) + 1).padStart(2, "0")}.${2008 + (hash(person.name) % 18)}`;
+
+  const fallbackBio = defaultBio(person.name, person.role, person.abteilung, eintritt.slice(-4), isFemaleRole(person.role));
 
   const system: [string, string][] = [
     ["Personalnummer", `MW-${String(1000 + (hash(person.name) % 9000))}`],
@@ -162,12 +164,16 @@ export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage
                   {person.name}
                 </span>
                 <div className="pd-folder-body">
-                  {/* Same Kompetenzen as the Wissen Organigramm card and the person modal ("Mein Wissen"). */}
+                  {/* Same Über mich + Kompetenzen as the Wissen Organigramm card / overlay and the person modal ("Mein Wissen"). */}
+                  <p className="ma-card-bio">{bioOf(person.name, fallbackBio)}</p>
                   <div className="ma-card-komp">
                     {kompetenzenOf(person.name, person.abteilung, person.role).map((k) => (
                       <span key={k}>{k}</span>
                     ))}
                   </div>
+                  <button type="button" className="hn-link pd-more" onClick={() => onPage("Profil")}>
+                    Im Profil bearbeiten
+                  </button>
                 </div>
               </div>
             ) : (

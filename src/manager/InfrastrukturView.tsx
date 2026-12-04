@@ -6,10 +6,11 @@ import { Field, Select, Text } from "../person/forms";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
 import { MAIL_DOMAIN as DOMAIN, PHONE_BASE, TEAM, isEmployee, slugOf, type TeamMember } from "./hrmTeam";
-import { inventarOf, type InvItem } from "./inventar";
+import { ASSET_KATEGORIEN, KEY_TYPEN, STATUS, ausgabeOptions, blankItem, hrmOf, inventarOf, saveInventar, type InvItem, type InvStatus } from "./inventar";
 import { setNextView } from "./MitarbeiterProfil";
 import {
   GERAETE,
+  KEINE_LIZENZ,
   LIZENZEN,
   durchwahlOf,
   nextDurchwahl,
@@ -47,16 +48,34 @@ export function InfraNav({ tab, onTab }: { tab: InfraTab; onTab: (tab: InfraTab)
 
 const staff = () => TEAM.filter(isEmployee);
 
-function Who({ person }: { person: TeamMember }) {
+/** The Mitarbeiter cell of every Organisation table: photo, name, role and the open-in-tab button (Mitarbeiter tab). */
+function Who({ person, open = true }: { person: TeamMember; open?: boolean }) {
+  const { openMitarbeiter } = useWorkflow();
   return (
-    <span className="infra-who">
-      <span className="og-avatar">
-        <img className={person.photo ? undefined : "blank"} src={person.photo || a.clientBlank} alt="" />
+    <span className="hz-person">
+      <span className="infra-who">
+        <span className="og-avatar">
+          <img className={person.photo ? undefined : "blank"} src={person.photo || a.clientBlank} alt="" />
+        </span>
+        <span className="og-person-name">
+          <strong>{person.name}</strong>
+          <small>{person.role}</small>
+        </span>
       </span>
-      <span className="og-person-name">
-        <strong>{person.name}</strong>
-        <small>{person.role}</small>
-      </span>
+      {open ? (
+        <button
+          type="button"
+          className="hz-open"
+          aria-label={`${person.name} öffnen`}
+          title="Im Mitarbeiter öffnen"
+          onClick={(event) => {
+            event.stopPropagation();
+            openMitarbeiter(slugOf(person.name));
+          }}
+        >
+          <img src={a.openTab} alt="" width={15} height={15} />
+        </button>
+      ) : null}
     </span>
   );
 }
@@ -143,7 +162,7 @@ function PostfachModal({ value, onClose }: { value: Postfach; onClose: () => voi
           <Text value={p.adresse} onChange={(v) => set({ adresse: v.trim() })} />
         </Field>
         <Field label="Lizenz">
-          <Select value={p.lizenz} onChange={(v) => set({ lizenz: v })} options={LIZENZEN} />
+          <Select value={p.lizenz} onChange={(v) => set({ lizenz: v })} options={p.person ? [...LIZENZEN, KEINE_LIZENZ] : LIZENZEN} />
         </Field>
         <Field label="Aliase (optional)">
           <Text value={p.aliase} onChange={(v) => set({ aliase: v })} />
@@ -251,10 +270,13 @@ function TelefonTab() {
 
 function InventarTab({ kind }: { kind: "key" | "asset" }) {
   const { openMitarbeiter } = useWorkflow();
+  // The inventar store has no listeners: bump after a save so the table re-reads it.
+  const [, setVersion] = useState(0);
+  const [edit, setEdit] = useState<{ item: InvItem; person: TeamMember | null; isNew: boolean } | null>(null);
   type Row = { item: InvItem; person: TeamMember };
   const rows: Row[] = staff().flatMap((m) => inventarOf(m).filter((i) => i.kind === kind).map((item) => ({ item, person: m })));
   const area = kind === "key" ? "schluessel" : "inventar";
-  const manage = (person: TeamMember) => {
+  const openPerson = (person: TeamMember) => {
     setNextView(slugOf(person.name), { page: "Profil", edit: area });
     openMitarbeiter(slugOf(person.name));
   };
@@ -270,24 +292,128 @@ function InventarTab({ kind }: { kind: "key" | "asset" }) {
     {
       key: "aktion",
       label: "Aktion",
-      width: "minmax(170px, 170fr)",
+      width: "minmax(150px, 150fr)",
       text: () => "",
       render: (r) => (
-        <button type="button" className="btn-secondary infra-btn" onClick={() => manage(r.person)}>
-          Im Mitarbeiter verwalten
+        <button type="button" className="btn-secondary infra-btn" onClick={() => setEdit({ item: { ...r.item }, person: r.person, isNew: false })}>
+          Bearbeiten
         </button>
       ),
     },
   ];
   const active = rows.filter((r) => r.item.status === "Aktiv").length;
+  const noun = kind === "key" ? "Schlüssel / Badge" : "Gerät / Lizenz";
+  const save = () => {
+    if (!edit?.person) return;
+    const items = inventarOf(edit.person);
+    saveInventar(edit.person, edit.isNew ? [...items, edit.item] : items.map((i) => (i.id === edit.item.id ? edit.item : i)));
+    setEdit(null);
+    setVersion((v) => v + 1);
+  };
+  const remove = () => {
+    if (!edit?.person) return;
+    saveInventar(edit.person, inventarOf(edit.person).filter((i) => i.id !== edit.item.id));
+    setEdit(null);
+    setVersion((v) => v + 1);
+  };
+  const set = (patch: Partial<InvItem>) => edit && setEdit({ ...edit, item: { ...edit.item, ...patch } });
   return (
     <>
       <div className="infra-head">
         <p>
-          {rows.length} {kind === "key" ? "Schlüssel, Badges & Tokens" : "Geräte, Software & Lizenzen"} · {active} aktiv · ausgegeben und zurückgenommen wird im Inventar des Mitarbeiters
+          {rows.length} {kind === "key" ? "Schlüssel, Badges & Tokens" : "Geräte, Software & Lizenzen"} · {active} aktiv
         </p>
+        <button type="button" className="btn-primary infra-btn" onClick={() => setEdit({ item: { ...blankItem(kind), datum: today() }, person: null, isNew: true })}>
+          + {noun} ausgeben
+        </button>
       </div>
       <DmsTable rows={rows} columns={columns} rowKey={(r) => `${r.person.name}-${r.item.id}`} label={kind === "key" ? "Tokens & Schlüssel" : "Hardware & Software"} unit="Einträge" />
+      {edit ? (
+        // Edit in place (overlay); the same item shows in the person's Profil → Inventar & Infrastruktur.
+        <div className="wmodal" role="dialog" aria-label={edit.isNew ? `${noun} ausgeben` : `${noun} bearbeiten`}>
+          <button type="button" className="wmodal-scrim" aria-label="Schließen" onClick={() => setEdit(null)} />
+          <div className="wmodal-body infra-modal infra-inv-modal">
+            <button type="button" className="wmodal-close" aria-label="Schließen" onClick={() => setEdit(null)}>
+              <img src={a.iconCloseDark} alt="" width={16} height={16} />
+            </button>
+            <h2>{edit.isNew ? `${noun} ausgeben` : `${edit.item.name || noun} bearbeiten`}</h2>
+            {edit.isNew ? (
+              <Field label="Mitarbeiter" required>
+                <Select
+                  value={edit.person?.name ?? ""}
+                  onChange={(name) => {
+                    const person = staff().find((m) => m.name === name) ?? null;
+                    setEdit({ ...edit, person, item: { ...edit.item, ausgabe: edit.item.ausgabe || (person ? hrmOf(person) : "") } });
+                  }}
+                  options={staff().map((m) => m.name)}
+                  placeholder="Mitarbeiter wählen"
+                />
+              </Field>
+            ) : edit.person ? (
+              <div className="infra-inv-who">
+                <Who person={edit.person} open={false} />
+              </div>
+            ) : null}
+            <div className="infra-inv-grid">
+              <Field label={kind === "key" ? "Typ" : "Kategorie"}>
+                <Select value={edit.item.kategorie} onChange={(v) => set({ kategorie: v })} options={kind === "key" ? KEY_TYPEN : ASSET_KATEGORIEN} />
+              </Field>
+              <Field label="Bezeichnung" required>
+                <Text value={edit.item.name} onChange={(v) => set({ name: v })} placeholder={kind === "key" ? "z. B. Büro-Zugangskarte" : "z. B. ThinkPad X1 Carbon"} />
+              </Field>
+              <Field label={kind === "key" ? "Nummer" : "Inventar- / Seriennummer"}>
+                <Text value={edit.item.nummer} onChange={(v) => set({ nummer: v })} />
+              </Field>
+              {kind === "key" ? (
+                <Field label="Gebäude / Bereich">
+                  <Text value={edit.item.beschreibung} onChange={(v) => set({ beschreibung: v })} />
+                </Field>
+              ) : null}
+              <Field label="Ausgegeben am">
+                <Text value={edit.item.datum} onChange={(v) => set({ datum: v })} placeholder="TT.MM.JJJJ" />
+              </Field>
+              {kind === "key" ? (
+                <Field label="Rückgabe am">
+                  <Text value={edit.item.rueckgabe} onChange={(v) => set({ rueckgabe: v })} placeholder="TT.MM.JJJJ" />
+                </Field>
+              ) : null}
+              <Field label="Ausgegeben von">
+                <Select value={edit.item.ausgabe} onChange={(v) => set({ ausgabe: v })} options={edit.person ? ausgabeOptions(edit.person) : []} />
+              </Field>
+              <Field label="Status">
+                <Select value={edit.item.status} onChange={(v) => set({ status: (v || "Aktiv") as InvStatus, rueckgabe: v === "Zurückgegeben" && !edit.item.rueckgabe ? today() : edit.item.rueckgabe })} options={STATUS} />
+              </Field>
+            </div>
+            <Field label="Notiz">
+              <textarea className="text-field infra-inv-note" value={edit.item.notiz} onChange={(event) => set({ notiz: event.target.value })} rows={3} />
+            </Field>
+            {edit.person && !edit.isNew ? (
+              <button type="button" className="infra-inv-link" onClick={() => edit.person && openPerson(edit.person)}>
+                Im Inventar von {edit.person.name} öffnen
+              </button>
+            ) : null}
+            <footer className="wmodal-foot infra-inv-foot">
+              {!edit.isNew ? (
+                <button type="button" className="btn-secondary infra-inv-delete" onClick={remove}>
+                  Löschen
+                </button>
+              ) : null}
+              <span />
+              <button type="button" className="btn-secondary" onClick={() => setEdit(null)}>
+                Abbrechen
+              </button>
+              <button type="button" className="btn-primary" disabled={!edit.person || !edit.item.name.trim()} onClick={save}>
+                {edit.isNew ? "Ausgeben" : "Speichern"}
+              </button>
+            </footer>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
+
+const today = () => {
+  const d = new Date();
+  return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+};

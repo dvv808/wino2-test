@@ -6,12 +6,12 @@ import { member, photoOf, slugOf } from "../manager/hrmTeam";
 import { startCall } from "../call/callStore";
 import { anstellungOf } from "../manager/MitarbeiterProfil";
 import { beschaeftigungOf } from "../manager/beschaeftigung";
-import { DIENSTE, FNS, dienstOf, useOrganigramm, zStatus, zuordnungenOf, type OrgGroup, type OrgPerson } from "../manager/organigramm";
+import { DIENSTE, FNS, directBereichOf, dienstLabel, dienstOf, isUnterabteilung, useOrganigramm, zStatus, zuordnungenOf, type OrgGroup, type OrgPerson } from "../manager/organigramm";
 import { CardStroke, fnLabel, isFemale } from "../manager/HrmSettings";
 import { contactOf } from "../manager/MitarbeiterCard";
 import { ME, openChatWith } from "../chat/chatStore";
 import { useWorkflow } from "../workflow";
-import { KOMPETENZ_CHIPS, kompetenzenOf } from "../manager/kompetenzen";
+import { KOMPETENZ_CHIPS, bioOf, defaultBio, kompetenzenOf, useKompetenzenVersion } from "../manager/kompetenzen";
 
 /**
  * Home → Wissen → Organigramm (Wino - Concepts 21887:70670): the Organigramm for every employee, read only and a bit
@@ -66,12 +66,15 @@ export function WissenOrganigramm() {
   const q = query.trim().toLowerCase();
 
   const h1 = groups.filter((g) => g.level === 1);
-  const h2 = groups.filter((g) => g.level === 2);
+  // Abteilungen added right under a Unternehmensbereich (HRM Settings) sit in that section, not under "Abteilungen".
+  const h2 = groups.filter((g) => g.level === 2 && !directBereichOf(g));
+  const ownOf = (h1Id: string) => groups.filter((g) => g.level === 2 && directBereichOf(g) === h1Id);
+  const kVersion = useKompetenzenVersion();
   const entries = useMemo(() => {
     const map = new Map<string, Entry[]>();
-    for (const g of [...h1, ...h2]) map.set(g.id, ordered(g).map((p) => entryOf(p, g)));
+    for (const g of groups.filter((x) => x.level !== 3)) map.set(g.id, ordered(g).map((p) => entryOf(p, g)));
     return map;
-  }, [groups]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [groups, kVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** With a query: the people of a group that match (all of them when the group name matches). */
   const shown = (g: OrgGroup) => {
@@ -152,8 +155,24 @@ export function WissenOrganigramm() {
   const chipList = [...KOMPETENZ_CHIPS, ...extraChips];
 
   const sq = sideQuery.trim().toLowerCase();
-  const sideGroups = (d: string) => h2.filter((g) => dienstOf(g) === d && (!sq || g.name.toLowerCase().includes(sq)));
+  const sideGroups = (d: string | null) => h2.filter((g) => dienstOf(g) === d && (!sq || g.name.toLowerCase().includes(sq)));
 
+  const groupRow = (g: OrgGroup) => {
+    const isOpen = Boolean(q) || isOpenGroup(g.id);
+    const people = shown(g);
+    return (
+      <div className={`wo-group${isOpen ? " open" : ""}${isUnterabteilung(g) ? " unter" : ""}`} id={`wo-${g.id}`} key={g.id}>
+        <button type="button" className="wo-group-head" aria-expanded={isOpen} onClick={() => toggle(g.id)} disabled={Boolean(q)}>
+          <span className="wo-group-name" title={g.name}>
+            {isUnterabteilung(g) ? <small className="wo-group-sub">Unterabteilung</small> : null}
+            {short(g.name)}
+          </span>
+          <img className="wo-group-chev" src={a.woChevronDisc} alt="" width={35} height={35} />
+        </button>
+        {isOpen ? <GroupCards list={people} query={q} onKompetenz={pick} /> : null}
+      </div>
+    );
+  };
   return (
     <div className="wo-page">
       <section className="wo-hero">
@@ -229,20 +248,20 @@ export function WissenOrganigramm() {
               </button>
               {abtOpen ? (
                 <div className="wo-side-tree">
-                  {DIENSTE.map((d) => {
+                  {[...DIENSTE, null].map((d) => {
                     const list = sideGroups(d);
                     return list.length ? (
-                      <div className="wo-side-dienst" key={d}>
-                        <span className="wo-side-label">{d === "Außendienst" ? "Aussendienst" : d}</span>
+                      <div className="wo-side-dienst" key={d ?? "ohne"}>
+                        <span className={d ? "wo-side-label" : "wo-side-label ohne"}>{dienstLabel(d)}</span>
                         {list.map((g) => (
-                          <button type="button" key={g.id} className={active === g.id ? "wo-side-sub on" : "wo-side-sub"} title={g.name} onClick={() => (setActive(g.id), openGroup(g.id))}>
+                          <button type="button" key={g.id} className={`wo-side-sub${active === g.id ? " on" : ""}${isUnterabteilung(g) ? " unter" : ""}`} title={g.name} onClick={() => (setActive(g.id), openGroup(g.id))}>
                             <span>{short(g.name)}</span>
                           </button>
                         ))}
                       </div>
                     ) : null;
                   })}
-                  {sq && !DIENSTE.some((d) => sideGroups(d).length) ? <p className="wo-side-empty">Keine Abteilung gefunden.</p> : null}
+                  {sq && ![...DIENSTE, null].some((d) => sideGroups(d).length) ? <p className="wo-side-empty">Keine Abteilung gefunden.</p> : null}
                 </div>
               ) : null}
             </nav>
@@ -268,6 +287,9 @@ export function WissenOrganigramm() {
                   {g.name}
                 </h2>
                 <GroupCards list={list} query={q} onKompetenz={pick} />
+                {ownOf(g.id).filter((x) => !q || shown(x).length).length ? (
+                  <div className="wo-bereich-groups">{ownOf(g.id).filter((x) => !q || shown(x).length).map(groupRow)}</div>
+                ) : null}
               </section>
             ) : null;
           })}
@@ -277,30 +299,16 @@ export function WissenOrganigramm() {
               <img src={a.ogAbteilungen} alt="" width={48} height={48} />
               Abteilungen
             </h2>
-            {DIENSTE.map((d) => {
+            {[...DIENSTE, null].map((d) => {
               const list = h2.filter((g) => dienstOf(g) === d && (!q || shown(g).length));
               return list.length ? (
-                <div className="wo-dienst" key={d}>
+                <div className="wo-dienst" key={d ?? "ohne"}>
                   <div className="wo-dienst-head">
                     <span className="wo-dienst-line" aria-hidden />
-                    <span className="wo-dienst-chip">{d}</span>
+                    <span className={d ? "wo-dienst-chip" : "wo-dienst-chip ohne"}>{dienstLabel(d)}</span>
                     <span className="wo-dienst-line" aria-hidden />
                   </div>
-                  {list.map((g) => {
-                    const isOpen = Boolean(q) || isOpenGroup(g.id);
-                    const people = shown(g);
-                    return (
-                      <div className={isOpen ? "wo-group open" : "wo-group"} id={`wo-${g.id}`} key={g.id}>
-                        <button type="button" className="wo-group-head" aria-expanded={isOpen} onClick={() => toggle(g.id)} disabled={Boolean(q)}>
-                          <span className="wo-group-name" title={g.name}>{short(g.name)}</span>
-                          <img className="wo-group-chev" src={a.woChevronDisc} alt="" width={35} height={35} />
-                        </button>
-                        {isOpen ? (
-                          <GroupCards list={people} query={q} onKompetenz={pick} />
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                  {list.map(groupRow)}
                 </div>
               ) : null;
             })}
@@ -312,16 +320,46 @@ export function WissenOrganigramm() {
 }
 
 /**
+ * Mitarbeiter tab → Profil → Organigramm: the Wissen Organigramm design, but only the Unternehmensbereiche / Abteilungen
+ * the person is in (Mitglied or a Führung function), each as an open row with its cards; the person's own card is marked.
+ */
+export function OrganigrammOf({ person }: { person: string }) {
+  const groups = useOrganigramm();
+  useKompetenzenVersion();
+  const mine = groups.filter((g) => g.level !== 3 && g.people.some((p) => p.name === person));
+  const [closed, setClosed] = useState<string[]>([]);
+  if (!mine.length) return <p className="wo-of-empty">{person} ist noch keiner Abteilung zugeordnet.</p>;
+  return (
+    <div className="wo-of">
+      {mine.map((g) => {
+        const isOpen = !closed.includes(g.id);
+        return (
+          <div className={`wo-group${isOpen ? " open" : ""}`} key={g.id}>
+            <button type="button" className="wo-group-head" aria-expanded={isOpen} onClick={() => setClosed((list) => (isOpen ? [...list, g.id] : list.filter((id) => id !== g.id)))}>
+              <span className="wo-group-name" title={g.name}>
+                {short(g.name)}
+              </span>
+              <img className="wo-group-chev" src={a.woChevronDisc} alt="" width={35} height={35} />
+            </button>
+            {isOpen ? <GroupCards list={ordered(g).map((x) => entryOf(x, g))} query="" onKompetenz={() => undefined} focus={person} /> : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * One group's cards in one grid: the Führung of this group first (Vorgesetzter, Leiter, Leiter Stv., Mitglied or not –
  * e.g. Philip Winter as Vorgesetzter of most Abteilungen), then the Mitglieder. No Führung / Mitglieder headings here.
  */
-function GroupCards({ list, query, onKompetenz }: { list: Entry[]; query: string; onKompetenz: (k: string) => void }) {
+function GroupCards({ list, query, onKompetenz, focus }: { list: Entry[]; query: string; onKompetenz: (k: string) => void; focus?: string }) {
   const rank = (e: Entry) => (e.person.fns.length ? Math.min(...e.person.fns.map((fn) => FNS.indexOf(fn))) : FNS.length);
   const sorted = list.map((e, i) => [e, i] as const).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(([e]) => e);
   return (
     <div className="wo-grid">
       {sorted.map((e, i) => (
-        <PersonTile key={e.person.name} entry={e} index={i} query={query} onKompetenz={onKompetenz} />
+        <PersonTile key={e.person.name} entry={e} index={i} query={query} onKompetenz={onKompetenz} focus={focus === e.person.name} />
       ))}
     </div>
   );
@@ -349,7 +387,6 @@ const CHIP_ROWS_MAX = 56;
 const WO_CARD_PATH =
   "M0.5 12C0.5 5.65 5.65 0.5 12 0.5H224.042C226.918 0.5 229.698 1.533 231.877 3.411L239.623 10.089C241.802 11.967 244.582 13 247.458 13H262C268.351 13 273.5 18.149 273.5 24.5V396C273.5 404.56 266.56 411.5 258 411.5H16C7.44 411.5 0.5 404.56 0.5 396V12Z";
 
-const FIRMA_LONG = "Winter Versicherungsmakler";
 
 /**
  * Person card overlay (Wino - Concepts 21910:1424435), opened by a card click: blurred photo background, seit, photo in
@@ -357,7 +394,7 @@ const FIRMA_LONG = "Winter Versicherungsmakler";
  * panel with Rolle (group + Mitglied / Funktionen) and Kompetenzen.
  */
 function PersonPop({ entry, seit, roles, photo, onClose }: { entry: Entry; seit: string; roles: string[]; photo: string; onClose: () => void }) {
-  const { setHomeNav } = useWorkflow();
+  const { setHomeNav, openMitarbeiter } = useWorkflow();
   const { person, group, role, abteilung, kompetenzen } = entry;
   const m = person.extern ? undefined : member(person.name);
   const female = isFemale(role);
@@ -368,9 +405,7 @@ function PersonPop({ entry, seit, roles, photo, onClose }: { entry: Entry; seit:
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
-  const bio = person.extern
-    ? `Ich bin ${person.name} und arbeite als ${role} mit ${FIRMA_LONG} zusammen.`
-    : `Ich bin ${person.name} und arbeite${jahr ? ` seit ${jahr}` : ""} bei ${FIRMA_LONG}${abteilung ? ` im Bereich ${abteilung}` : ""}. Als ${role || (female ? "Mitarbeiterin" : "Mitarbeiter")} bringe ich mein Fachwissen in das Team ein.`;
+  const bio = bioOf(person.name, defaultBio(person.name, role, abteilung, jahr, female, person.extern));
   const chat = () => {
     onClose();
     openChatWith(person.name);
@@ -414,7 +449,23 @@ function PersonPop({ entry, seit, roles, photo, onClose }: { entry: Entry; seit:
             ) : null}
           </span>
         ) : null}
-        <h2 className="wo-pop-name">{person.name}</h2>
+        <h2 className="wo-pop-name">
+          {person.name}
+          {m ? (
+            <button
+              type="button"
+              className="wo-pop-open"
+              aria-label={`${person.name} in neuem Tab öffnen`}
+              title="In neuem Tab öffnen"
+              onClick={() => {
+                onClose();
+                openMitarbeiter(slugOf(person.name));
+              }}
+            >
+              <Icon src={a.openTab} size={16} />
+            </button>
+          ) : null}
+        </h2>
         {role ? <span className="wo-pop-role">{role}</span> : null}
         <StaggerBio text={bio} />
         <KompPanel rolle={[group.name, ...roles]} kompetenzen={kompetenzen} />
@@ -535,7 +586,7 @@ const RINGS: [number, number][] = [
  * Person card (Figma 21897:180510): notched photo card with the rings and a soft glow, name in Syncopate, job pill,
  * tabs Rolle | Kompetenzen with chips (two rows max, then "+N weitere"). The card opens `PersonPop`.
  */
-function PersonTile({ entry, index, query, onKompetenz }: { entry: Entry; index: number; query: string; onKompetenz: (k: string) => void }) {
+function PersonTile({ entry, index, query, onKompetenz, focus }: { entry: Entry; index: number; query: string; onKompetenz: (k: string) => void; focus?: boolean }) {
   const { person, group, role, kompetenzen } = entry;
   // A Kompetenz search opens the cards on Kompetenzen.
   const kMatch = Boolean(query) && kompetenzen.some((k) => k.toLowerCase().includes(query));
@@ -568,7 +619,7 @@ function PersonTile({ entry, index, query, onKompetenz }: { entry: Entry; index:
     <>
       {modal ? <PersonPop entry={entry} seit={seit} roles={roles} photo={photo} onClose={() => setModal(false)} /> : null}
       <div
-        className="wo-card"
+        className={focus ? "wo-card focus" : "wo-card"}
         role="button"
         tabIndex={0}
         aria-label={`${person.name} ansehen`}

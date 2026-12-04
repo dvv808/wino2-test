@@ -31,7 +31,11 @@ import {
   type WinoZugang,
 } from "./kooperation";
 
-export type Step = { id: string; label: string; icon: string; done?: boolean };
+/** `n` overrides the step number; `tasks` draws the Offene Aufgaben ring instead of a number (Maklervereinbarung). */
+/** Re-exported so the Beschäftigung workflow loads them in this order (SignStep ↔ workflow import cycle). */
+export { DmsUpload, SignaturePad };
+
+export type Step = { id: string; label: string; icon: string; done?: boolean; n?: string; tasks?: boolean };
 
 /**
  * Profil → Kooperation → Editieren: Wino Zugang and Dienstvertrag each run as their own workflow, built like the
@@ -54,6 +58,9 @@ export function Shell({
   onNext,
   last,
   saved,
+  actions,
+  className,
+  page,
 }: {
   person: TeamMember;
   steps: Step[];
@@ -66,18 +73,31 @@ export function Shell({
   onNext: () => void;
   last: boolean;
   saved: string | null;
+  /** Replaces the Weiter / Speichern button (e.g. Freigabe selbst erteilen / anfordern). */
+  actions?: ReactNode;
+  className?: string;
+  /** Maklervereinbarung layout: no business card strip, `left` / `right` sit straight in `<main className={page}>`. */
+  page?: string;
 }) {
   const index = steps.findIndex((entry) => entry.id === step);
   return (
-    <div className="content-shell ma-wf">
+    <div className={`content-shell ma-wf${className ? ` ${className}` : ""}`}>
       <WaveStepper active={step} className="sw-stepper">
         {(overflow) =>
           steps.map((entry, at) => (
             <button key={entry.id} type="button" className={`step${step === entry.id ? " active" : ""}`} onClick={() => onStep(entry.id)}>
-              <span className={`step-num${step === entry.id ? " active" : ""}`}>
-                <img src={step === entry.id ? a.stepActive : a.stepDone} alt="" />
-                <span>{at + 1}</span>
-              </span>
+              {entry.tasks ? (
+                <span className="step-tasks">
+                  <img src={a.stepRing} alt="" />
+                  <img src={a.tasksInner} alt="" />
+                  <img className="glyph" src={a.tasks} alt="" />
+                </span>
+              ) : (
+                <span className={`step-num${step === entry.id ? " active" : ""}`}>
+                  <img src={step === entry.id ? a.stepActive : a.stepDone} alt="" />
+                  <span>{entry.n ?? at + 1}</span>
+                </span>
+              )}
               {overflow && at === steps.length - 1 ? <StepFade /> : null}
               <span className="step-label">{entry.label}</span>
               {entry.done === undefined ? null : entry.done ? (
@@ -96,6 +116,12 @@ export function Shell({
         }
       </WaveStepper>
 
+      {page ? (
+        <main className={page}>
+          {left}
+          {right}
+        </main>
+      ) : (
       <div className="sw-body">
         <div className="sw-strip">
           <MaBizCard person={person} />
@@ -109,7 +135,41 @@ export function Shell({
           {right}
         </main>
       </div>
+      )}
 
+      {page ? (
+        // Maklervereinbarung footer: Abbrechen / Zurück left, Entwurf speichern + Weiter (or the Freigabe buttons) right.
+        <footer className="footer ma-bv-footer">
+          <div className="ma-bv-foot-left">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              Abbrechen
+            </button>
+            {index > 0 ? (
+              <button type="button" className="btn-secondary" onClick={() => onStep(steps[index - 1].id)}>
+                Zurück
+              </button>
+            ) : null}
+            {saved ? <span className="ma-wf-saved">{saved}</span> : null}
+          </div>
+          <div className="footer-actions">
+            <button type="button" className="btn-secondary" onClick={onDraft}>
+              Entwurf speichern
+            </button>
+            {actions ?? (
+              <button type="button" className="btn-primary" onClick={onNext}>
+                {last ? (
+                  <>
+                    <Icon src={a.save} size={24} />
+                    Speichern
+                  </>
+                ) : (
+                  "Weiter"
+                )}
+              </button>
+            )}
+          </div>
+        </footer>
+      ) : (
       <footer className="footer sw-footer">
         <div className="sw-footer-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>
@@ -124,6 +184,7 @@ export function Shell({
           <button type="button" className="btn-secondary" onClick={onDraft}>
             Entwurf speichern
           </button>
+          {actions ?? (
           <button type="button" className="btn-primary" onClick={onNext}>
             {last ? (
               <>
@@ -134,8 +195,10 @@ export function Shell({
               "Weiter"
             )}
           </button>
+          )}
         </div>
       </footer>
+      )}
     </div>
   );
 }
@@ -210,7 +273,8 @@ function ZugangWorkflow({ person, onClose }: { person: TeamMember; onClose: () =
           <Text value={draft.benutzer} onChange={(v) => patch({ benutzer: v })} />
         </Field>
         <Field label="Firmen-Mail">
-          <Text value={draft.mail} onChange={(v) => patch({ mail: v })} />
+          {/* Set up in Management → Organisation → Mail (the one source), read only here. */}
+          <input className="text-field locked" value={draft.mail || "Noch kein Postfach eingerichtet"} readOnly tabIndex={-1} title="Wird in Management → Organisation → Mail eingerichtet" />
         </Field>
         <Field label="Mandant">
           <Select value={draft.mandant} onChange={(v) => patch({ mandant: v })} options={["Makler Winter"]} />

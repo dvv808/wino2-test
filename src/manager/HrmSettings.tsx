@@ -9,8 +9,9 @@ import { setKept } from "../lib/keptState";
 import { FIRMA, TEAM, isEmployee, member, photoOf, slugOf } from "./hrmTeam";
 import { anstellungOf, setNextView } from "./MitarbeiterProfil";
 import { beschaeftigungOf } from "./beschaeftigung";
-import { kompetenzenOf } from "./kompetenzen";
-import { DIENSTE, FNS, LEVEL_LABEL, ROLE_LABEL, dienstOf, isLead, memberOf, leadsOf, missingFns, org, plannedIn, plannedMoveOf, useOrganigramm, zStatus, zuordnungenOf, type Dienst, type OrgFn, type OrgGroup, type OrgLevel, type OrgPerson } from "./organigramm";
+import { bioOf, defaultBio, kompetenzenOf, useKompetenzenVersion } from "./kompetenzen";
+import { Field, Text } from "../person/forms";
+import { DIENSTE, FNS, directBereichOf, dienstLabel, LEVEL_LABEL, ROLE_LABEL, dienstOf, isLead, isUnterabteilung, memberOf, leadsOf, missingFns, org, plannedIn, plannedMoveOf, useOrganigramm, zStatus, zuordnungenOf, type Dienst, type OrgFn, type OrgGroup, type OrgLevel, type OrgPerson } from "./organigramm";
 
 /**
  * HRM → Settings (Wino - Concepts 21833:22890): side nav Organigramm (Mitarbeiter → Geschäftsführung / Abteilungen,
@@ -39,7 +40,6 @@ const isBewerberGroup = (g: OrgGroup) => g.level === 3 && g.id.startsWith("h3-be
 const inScope = (scope: OrgScope, g: OrgGroup) =>
   scope === "alle" ? true : scope === "mitarbeiter" ? g.level !== 3 : scope === "bewerber" ? isBewerberGroup(g) : g.level === 3 && !isBewerberGroup(g);
 
-const FIRMA_LONG = "Winter Versicherungsmakler";
 const scrollToSection = (id: string) => window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
 
 export function HrmSettings({ area, onArea }: { area: SettingsArea; onArea: (area: SettingsArea) => void }) {
@@ -169,7 +169,7 @@ export function HrmSettings({ area, onArea }: { area: SettingsArea; onArea: (are
             ) : null}
           </header>
           {isOrg ? (
-            <Organigramm key={area} scope={sub?.scope ?? "alle"} searching={searching} onCloseSearch={() => setSearching(false)} />
+            <Organigramm key={area} scope={sub?.scope ?? "alle"} searching={searching} onCloseSearch={() => setSearching(false)} structure />
           ) : (
             <section className="mb-empty km-tba">
               <ConstructionArt />
@@ -213,7 +213,11 @@ export function OrganigrammFor({ person }: { person: string }) {
   );
 }
 
-function Organigramm({ scope, searching, onCloseSearch, focus }: { scope: OrgScope; searching: boolean; onCloseSearch: () => void; focus?: string }) {
+/**
+ * `structure` (HRM Settings): Unternehmensbereiche and Abteilungen show only the Aufbauorganisation (names, hierarchy,
+ * counts, ⋮), no person panels; people are placed in the Mitarbeiter's Beschäftigung → Organigramm. H3 keeps its panels.
+ */
+function Organigramm({ scope, searching, onCloseSearch, focus, structure }: { scope: OrgScope; searching: boolean; onCloseSearch: () => void; focus?: string; structure?: boolean }) {
   const groups = useOrganigramm().filter((g) => inScope(scope, g));
   const [query, setQuery] = useState("");
   const q = searching ? query.trim().toLowerCase() : "";
@@ -237,6 +241,17 @@ function Organigramm({ scope, searching, onCloseSearch, focus }: { scope: OrgSco
     const id = org.addGroup(level);
     setOpen((list) => [...list, id]);
   };
+  // "Organisationseinheit anlegen": Unternehmensbereich, Abteilung or Unterabteilung (with its parent preset).
+  const [newUnit, setNewUnit] = useState<UnitDraft | null>(null);
+  const [editUnit, setEditUnit] = useState<string | null>(null);
+  const [deleteUnit, setDeleteUnit] = useState<string | null>(null);
+  const [dienstEdit, setDienstEdit] = useState<{ d: Dienst; del: boolean } | null>(null);
+  const [dienstRename, setDienstRename] = useState<Dienst | null>(null);
+  // Drag & drop of Abteilungen (structure view): the dragged id and where it would land.
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [dropAt, setDropAt] = useState<string | null>(null);
+  const deleting = groups.find((g) => g.id === deleteUnit);
+  const created = (id: string, parent?: string) => setOpen((list) => [...list, id, ...(parent ? [parent] : [])]);
 
   /* Search: a group matches by its name / Ebene (then all its people show), else by the people that match. */
   const shown = groups
@@ -251,6 +266,48 @@ function Organigramm({ scope, searching, onCloseSearch, focus }: { scope: OrgSco
   const of = (level: OrgLevel) => shown.filter((x) => x.group.level === level);
   const isOpen = (id: string) => Boolean(q) || open.includes(id);
   const h3Title = scope === "bewerber" ? "Bewerber" : scope === "extern" ? "Extern" : "Weitere";
+  // Drag & drop: a block (Einsatzbereich or Unternehmensbereich) takes the dragged Abteilung, before a row or at its end.
+  const dropZone = (key: string, dienst: Dienst | "ohne", bereich?: string) => ({
+    onDragOver: (event: React.DragEvent) => {
+      if (!dragging) return;
+      event.preventDefault();
+      if (!(event.target as HTMLElement).closest(".og-row")) setDropAt(`end:${key}`);
+    },
+    onDrop: (event: React.DragEvent) => {
+      event.preventDefault();
+      if (!dragging) return;
+      const before = dropAt?.startsWith("before:") ? dropAt.slice(7) : undefined;
+      org.moveUnit(dragging, dienst, before, bereich);
+      setDragging(null);
+      setDropAt(null);
+    },
+  });
+  // "+" opens the name field right where the new unit will sit (no overlay).
+  const newAt = (key: string) =>
+    newUnit && newKey(newUnit) === key ? <InlineNewUnit key={key} draft={newUnit} onClose={() => setNewUnit(null)} onCreated={created} /> : null;
+  const rowOf = (x: Shown) => (
+    <GroupRow
+      x={x}
+      query={q}
+      open={isOpen(x.group.id)}
+      onToggle={() => toggle(x.group.id)}
+      structure={structure}
+      drag={
+        structure && !q
+          ? {
+              dragging: dragging === x.group.id,
+              dropBefore: dropAt === `before:${x.group.id}`,
+              onStart: () => setDragging(x.group.id),
+              onEnd: () => {
+                setDragging(null);
+                setDropAt(null);
+              },
+              onOver: () => dragging && dragging !== x.group.id && setDropAt(`before:${x.group.id}`),
+            }
+          : undefined
+      }
+    />
+  );
 
   return (
     <JumpCtx.Provider value={{ target: jump?.target ?? null, go: goJump }}>
@@ -268,28 +325,101 @@ function Organigramm({ scope, searching, onCloseSearch, focus }: { scope: OrgSco
         </div>
       ) : null}
 
+      {structure && !q && scope !== "extern" && scope !== "bewerber" ? (
+        <button type="button" className="og-add-top" onClick={() => setNewUnit({ art: "bereich" })}>
+          <Icon src={a.plusCircle} size={18} />
+          Unternehmensbereich anlegen
+        </button>
+      ) : null}
+      {newAt("bereich")}
       {(!q && scope !== "extern" && scope !== "bewerber") || of(1).length
         ? of(1).map((x) => (
-            <section className="og-section" id="og-h1" key={x.group.id}>
-              <SectionHead icon={a.ogGroupOfCompanies}>
-                <GroupName group={x.group} query={q} big />
+            <section className="og-section" id={x.group.id === of(1)[0]?.group.id ? "og-h1" : `og-${x.group.id}`} key={x.group.id}>
+              <SectionHead
+                icon={a.ogGroupOfCompanies}
+                title={x.group.name}
+                menu={q || structure ? undefined : [{ label: "Bearbeiten", icon: a.edit, onSelect: () => setEditUnit(x.group.id) }]}
+              >
+                <GroupName group={x.group} query={q} big editing={editUnit === x.group.id} onEditEnd={() => setEditUnit(null)} />
+                {structure && !q && editUnit !== x.group.id ? (
+                  <UnitTools
+                    name={x.group.name}
+                    onEdit={() => setEditUnit(x.group.id)}
+                    onDelete={of(1).length > 1 ? () => setDeleteUnit(x.group.id) : undefined}
+                    add={() => setNewUnit({ art: "abteilung", bereich: x.group.id, dienst: "ohne" })}
+                    addLabel="Abteilung anlegen"
+                  />
+                ) : null}
               </SectionHead>
-              <GroupPanels group={x.group} only={x.people} query={q} />
+              {structure ? null : <GroupPanels group={x.group} only={x.people} query={q} />}
+              {(() => {
+                // Abteilungen added right under this Unternehmensbereich sit here, not under "Abteilungen".
+                const own = of(2).filter((y) => directBereichOf(y.group) === x.group.id);
+                const key = `bereich-${x.group.id}`;
+                const adding = newAt(key);
+                return own.length || adding || (dragging && structure) ? (
+                  <div className={`og-dienst-block og-bereich-block${dropAt === `end:${key}` ? " drop" : ""}`} {...dropZone(key, "ohne", x.group.id)}>
+                    {own.length ? (
+                      own.map((y) => (
+                        <div className="og-unit" key={y.group.id}>
+                          {rowOf(y)}
+                        </div>
+                      ))
+                    ) : adding ? null : (
+                      <p className="og-drop-hint">Hierher ziehen</p>
+                    )}
+                    {adding}
+                  </div>
+                ) : null;
+              })()}
             </section>
           ))
         : null}
 
       {(!q && scope !== "extern" && scope !== "bewerber") || of(2).length ? (
         <section className="og-section" id="og-h2">
-          <SectionHead icon={a.ogAbteilungen} title="Abteilungen" menu={q ? undefined : [{ label: "Abteilung hinzufügen", icon: a.plusCircle, onSelect: () => add(2) }]} />
-          {DIENSTE.map((d) => {
-            const list = of(2).filter((x) => dienstOf(x.group) === d);
-            return list.length ? (
-              <div className="og-dienst-block" key={d}>
-                <span className="og-dienst">{d === "Außendienst" ? "Aussendienst" : d}</span>
-                {list.map((x) => (
-                  <GroupRow key={x.group.id} x={x} query={q} open={isOpen(x.group.id)} onToggle={() => toggle(x.group.id)} />
+          <SectionHead icon={a.ogAbteilungen} title="Abteilungen">
+            <h2 className="og-section-title">Abteilungen</h2>
+          </SectionHead>
+          {[...DIENSTE, null].map((d) => {
+            const list = of(2).filter((x) => !directBereichOf(x.group) && dienstOf(x.group) === d);
+            const ids = new Set(list.map((x) => x.group.id));
+            // Abteilungen first, each followed by its Unterabteilungen (indented).
+            const tops = list.filter((x) => !isUnterabteilung(x.group) || !ids.has(x.group.parent ?? ""));
+            const key = d ?? "ohne";
+            // While dragging, an empty Einsatzbereich still shows so an Abteilung can be dropped into it.
+            const adding = newAt(`dienst-${key}`);
+            return list.length || adding || (dragging && d) ? (
+              <div className={`og-dienst-block${dropAt === `end:${key}` ? " drop" : ""}`} key={key} {...dropZone(key, d ?? "ohne")}>
+                <div className="og-dienst-head">
+                  {d && dienstRename === d ? (
+                    <InlineRename value={dienstLabel(d)} label="Name des Einsatzbereichs" onSave={(name) => org.renameDienst(d, name)} onClose={() => setDienstRename(null)} />
+                  ) : (
+                    <span className={d ? "og-dienst" : "og-dienst ohne"}>{dienstLabel(d)}</span>
+                  )}
+                  {d && !q && dienstRename !== d ? (
+                    <UnitTools
+                      name={dienstLabel(d)}
+                      onEdit={() => setDienstRename(d)}
+                      onDelete={() => setDienstEdit({ d, del: true })}
+                      add={() => setNewUnit({ art: "abteilung", dienst: d })}
+                      addLabel="Abteilung anlegen"
+                    />
+                  ) : null}
+                </div>
+                {tops.map((x) => (
+                  <div className="og-unit" key={x.group.id}>
+                    {rowOf(x)}
+                    {list
+                      .filter((sub) => sub.group.parent === x.group.id && isUnterabteilung(sub.group))
+                      .map((sub) => (
+                        <div className="og-sub" key={sub.group.id}>
+                          <GroupRow x={sub} query={q} open={isOpen(sub.group.id)} onToggle={() => toggle(sub.group.id)} structure={structure} />
+                        </div>
+                      ))}
+                  </div>
                 ))}
+                {adding}
               </div>
             ) : null;
           })}
@@ -313,6 +443,8 @@ function Organigramm({ scope, searching, onCloseSearch, focus }: { scope: OrgSco
       ) : null}
 
       {q && !hits ? <p className="og-empty">Keine Personen oder Gruppen gefunden.</p> : null}
+      {deleting ? <DeleteGroup group={deleting} onClose={() => setDeleteUnit(null)} /> : null}
+      {dienstEdit ? <DienstDialog d={dienstEdit.d} del={dienstEdit.del} onClose={() => setDienstEdit(null)} /> : null}
     </div>
     </JumpCtx.Provider>
   );
@@ -341,10 +473,37 @@ function SectionHead({ icon, title, hint, menu, children }: { icon: string; titl
     <header className="og-section-head">
       <Icon src={icon} size={32} />
       {children ?? <h2 className="og-section-title">{title}</h2>}
+      {menu?.length ? <ContextMenu label={`Aktionen für ${title ?? "Gruppe"}`} items={menu} /> : null}
       <span className="og-rule-line" />
-      {menu?.length ? <ContextMenu label={`Aktionen für ${title ?? "Gruppe"}`} items={menu} /> : <span className="og-menu-space" />}
       {hint ? <small className="og-section-hint">{hint}</small> : null}
     </header>
+  );
+}
+
+/** Structure view tools next to a name: pencil (Name bearbeiten), trash (Löschen, asks first) and "+" (anlegen; several → small menu). */
+function UnitTools({ name, onEdit, onDelete, add, addLabel = "Anlegen" }: { name: string; onEdit?: () => void; onDelete?: () => void; add?: ContextItem[] | (() => void); addLabel?: string }) {
+  return (
+    <span className="og-tools">
+      {onEdit ? (
+        <button type="button" className="og-tool" aria-label={`${name} umbenennen`} title="Name bearbeiten" onClick={onEdit}>
+          <Icon src={a.edit} size={16} />
+        </button>
+      ) : null}
+      {onDelete ? (
+        <button type="button" className="og-tool" aria-label={`${name} löschen`} title="Löschen" onClick={onDelete}>
+          <Icon src={a.trash} size={16} />
+        </button>
+      ) : null}
+      {typeof add === "function" ? (
+        <button type="button" className="og-tool" aria-label={addLabel} title={addLabel} onClick={add}>
+          <Icon src={a.plusCircle} size={18} />
+        </button>
+      ) : add?.length ? (
+        <span className="og-tool-menu">
+          <ContextMenu label={`Anlegen unter ${name}`} items={add} icon={a.plusCircle} />
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -356,18 +515,7 @@ function GroupName({ group, query, big, onToggle, editing, onEditEnd }: { group:
     setOwn(false);
     onEditEnd?.();
   };
-  if (edit)
-    return (
-      <input
-        className={big ? "og-section-title og-name-input" : "og-row-name og-name-input"}
-        autoFocus
-        value={group.name}
-        aria-label="Name der Gruppe"
-        onChange={(event) => org.rename(group.id, event.target.value)}
-        onBlur={end}
-        onKeyDown={(event) => (event.key === "Enter" || event.key === "Escape") && end()}
-      />
-    );
+  if (edit) return <InlineRename value={group.name} label="Name der Gruppe" onSave={(name) => org.rename(group.id, name)} onClose={end} />;
   if (big)
     return (
       <h2 className="og-section-title" onDoubleClick={() => setOwn(true)} title="Doppelklick zum Umbenennen">
@@ -382,15 +530,26 @@ function GroupName({ group, query, big, onToggle, editing, onEditEnd }: { group:
 }
 
 /** One H2 / H3 group: chevron + name, line, ⋮; open → Führung and Mitglieder panels. */
-function GroupRow({ x, query, open, onToggle }: { x: Shown; query: string; open: boolean; onToggle: () => void }) {
+type RowDrag = { dragging: boolean; dropBefore: boolean; onStart: () => void; onEnd: () => void; onOver: () => void };
+function GroupRow({ x, query, open: openProp, onToggle, onNewSub, structure, drag }: { x: Shown; query: string; open: boolean; onToggle: () => void; onNewSub?: () => void; structure?: boolean; drag?: RowDrag }) {
   const { group } = x;
+  // Structure view: H1 / H2 rows do not open (no person panels).
+  const flat = structure && group.level !== 3;
+  const open = !flat && openProp;
   const [renaming, setRenaming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [adding, setAdding] = useState(false);
   const other: Dienst = dienstOf(group) === "Außendienst" ? "Innendienst" : "Außendienst";
-  const missing = group.level === 3 ? [] : missingFns(group);
-  const items: ContextItem[] = [{ label: "Umbenennen", icon: a.edit, onSelect: () => setRenaming(true) }];
-  if (group.level === 2) items.push({ label: `In den ${other} verschieben`, icon: a.chevronDark, onSelect: () => org.setDienst(group.id, other) });
+  const missing = group.level === 3 || flat ? [] : missingFns(group);
+  const items: ContextItem[] = [flat ? { label: "Bearbeiten", icon: a.edit, onSelect: () => setEditing(true) } : { label: "Umbenennen", icon: a.edit, onSelect: () => setRenaming(true) }];
+  const sub = isUnterabteilung(group);
+  // Structure view (HRM Settings): only Bearbeiten and Löschen; the rest lives in the Bearbeiten dialog.
+  if (group.level === 2 && !sub && !flat) {
+    if (onNewSub) items.push({ label: "Unterabteilung anlegen", icon: a.plusCircle, onSelect: onNewSub });
+    items.push({ label: `In den ${other} verschieben`, icon: a.chevronDark, onSelect: () => org.setDienst(group.id, other) });
+    if (dienstOf(group)) items.push({ label: "Ohne Einsatzbereich", icon: a.chevronDark, onSelect: () => org.setDienst(group.id, "ohne") });
+  }
   if (group.level === 3)
     items.push({
       label: "Person hinzufügen",
@@ -400,15 +559,37 @@ function GroupRow({ x, query, open, onToggle }: { x: Shown; query: string; open:
         setAdding(true);
       },
     });
-  if (group.level === 2 || !group.fixed) items.push({ label: "Gruppe löschen", icon: a.trash, danger: true, onSelect: () => setConfirm(true) });
+  if (group.level === 2 || !group.fixed) items.push({ label: flat ? "Löschen" : "Gruppe löschen", icon: a.trash, danger: true, onSelect: () => setConfirm(true) });
   return (
-    <article className={open ? "og-row open" : "og-row"}>
+    <article
+      className={`og-row${open ? " open" : ""}${flat ? " flat" : ""}${drag?.dragging ? " dragging" : ""}${drag?.dropBefore ? " drop-before" : ""}`}
+      draggable={Boolean(drag)}
+      onDragStart={(event) => {
+        if (!drag) return;
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", group.id);
+        drag.onStart();
+      }}
+      onDragEnd={drag?.onEnd}
+      onDragOver={drag ? () => drag.onOver() : undefined}
+    >
       {confirm ? <DeleteGroup group={group} onClose={() => setConfirm(false)} /> : null}
+      {editing ? <EditUnitDialog id={group.id} onClose={() => setEditing(false)} /> : null}
       <header className="og-row-head">
-        <button type="button" className="og-row-chevron" aria-expanded={open} aria-label={open ? "Zuklappen" : "Aufklappen"} onClick={onToggle}>
-          <Icon src={a.chevronDown} size={18} />
-        </button>
-        <GroupName group={group} query={query} onToggle={onToggle} editing={renaming} onEditEnd={() => setRenaming(false)} />
+        {flat ? (
+          <span className={drag ? "og-row-dot grab" : "og-row-dot"} aria-hidden title={drag ? "Ziehen zum Verschieben" : undefined} />
+        ) : (
+          <button type="button" className="og-row-chevron" aria-expanded={open} aria-label={open ? "Zuklappen" : "Aufklappen"} onClick={onToggle}>
+            <Icon src={a.chevronDown} size={18} />
+          </button>
+        )}
+        {sub && !flat ? <span className="og-sub-tag">Unterabteilung</span> : null}
+        <GroupName group={group} query={query} onToggle={flat ? () => setRenaming(true) : onToggle} editing={renaming} onEditEnd={() => setRenaming(false)} />
+        {query || renaming ? null : flat ? (
+          <UnitTools name={group.name} onEdit={() => setRenaming(true)} onDelete={() => setConfirm(true)} />
+        ) : (
+          <ContextMenu label={`Aktionen für ${group.name}`} items={items} />
+        )}
         {missing.length ? (
           <span className="og-row-missing" title="Pflichtfunktion nicht besetzt">
             <Icon src={a.onhold} size={16} />
@@ -416,14 +597,185 @@ function GroupRow({ x, query, open, onToggle }: { x: Shown; query: string; open:
           </span>
         ) : null}
         <span className="og-rule-line" />
-        {query ? <span className="og-menu-space" /> : <ContextMenu label={`Aktionen für ${group.name}`} items={items} />}
       </header>
       {open ? <GroupPanels group={group} only={x.people} query={query} adding={adding} onAdding={setAdding} /> : null}
     </article>
   );
 }
 
+/** Name bearbeiten (Unternehmensbereich / Abteilung): only the name; the place changes by drag & drop. */
+function EditUnitDialog({ id, onClose }: { id: string; onClose: () => void }) {
+  const groups = useOrganigramm();
+  const group = groups.find((g) => g.id === id);
+  const [name, setName] = useState(group?.name ?? "");
+  if (!group) return null;
+  const art: UnitArt = group.level === 1 ? "bereich" : isUnterabteilung(group) ? "unterabteilung" : "abteilung";
+  return createPortal(
+    <div className="wmodal" role="dialog" aria-label={`${ART_LABEL[art]} umbenennen`}>
+      <button type="button" className="wmodal-scrim" aria-label="Schließen" onClick={onClose} />
+      <form
+        className="wmodal-body og-unit-modal"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!name.trim()) return;
+          org.rename(group.id, name.trim());
+          onClose();
+        }}
+      >
+        <button type="button" className="wmodal-close" aria-label="Schließen" onClick={onClose}>
+          <img src={a.iconCloseDark} alt="" width={16} height={16} />
+        </button>
+        <h2>{ART_LABEL[art]} umbenennen</h2>
+        <Field label="Name" required>
+          <Text value={name} onChange={setName} />
+        </Field>
+        <footer className="wmodal-foot og-unit-foot">
+          <span />
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="submit" className="btn-primary" disabled={!name.trim()}>
+            Speichern
+          </button>
+        </footer>
+      </form>
+    </div>,
+    document.body,
+  );
+}
+
+/** Rename right on the page: the name becomes a workflow-style field with Abbrechen / Speichern (Enter saves, Esc cancels). */
+function InlineRename({ value, label, onSave, onClose }: { value: string; label: string; onSave: (name: string) => void; onClose: () => void }) {
+  const [name, setName] = useState(value);
+  const save = () => {
+    if (name.trim() && name.trim() !== value) onSave(name.trim());
+    onClose();
+  };
+  return (
+    <form
+      className="og-inline-new og-inline-rename"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <input className="text-field" autoFocus value={name} aria-label={label} onFocus={(event) => event.target.select()} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => event.key === "Escape" && onClose()} />
+      <button type="button" className="btn-secondary" onClick={onClose}>
+        Abbrechen
+      </button>
+      <button type="submit" className="btn-primary" disabled={!name.trim()}>
+        Speichern
+      </button>
+    </form>
+  );
+}
+
+/** Einsatzbereich (Innendienst / Außendienst) bearbeiten = rename, or Löschen (asks first; its Abteilungen go to "Ohne Einsatzbereich"). */
+function DienstDialog({ d, del, onClose }: { d: Dienst; del: boolean; onClose: () => void }) {
+  const groups = useOrganigramm();
+  const [name, setName] = useState(dienstLabel(d));
+  const count = groups.filter((g) => g.level === 2 && !isUnterabteilung(g) && dienstOf(g) === d).length;
+  return createPortal(
+    <div className="wmodal" role="dialog" aria-label={del ? "Einsatzbereich löschen" : "Einsatzbereich bearbeiten"}>
+      <button type="button" className="wmodal-scrim" aria-label="Schließen" onClick={onClose} />
+      <form
+        className={`wmodal-body${del ? "" : " og-unit-modal"}`}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (del) org.removeDienst(d);
+          else if (name.trim()) org.renameDienst(d, name.trim());
+          onClose();
+        }}
+      >
+        <button type="button" className="wmodal-close" aria-label="Schließen" onClick={onClose}>
+          <img src={a.iconCloseDark} alt="" width={16} height={16} />
+        </button>
+        {del ? (
+          <>
+            <h2>Achtung! Einsatzbereich „{dienstLabel(d)}“ wirklich löschen?</h2>
+            <p>
+              {count === 1 ? "Die Abteilung kommt" : `Die ${count} Abteilungen kommen`} mit ihren Unterabteilungen unter „Ohne Einsatzbereich“. Personen und Zuordnungen bleiben unverändert.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>Einsatzbereich umbenennen</h2>
+            <Field label="Name" required>
+              <Text value={name} onChange={setName} />
+            </Field>
+          </>
+        )}
+        <footer className={`wmodal-foot${del ? " centered" : " og-unit-foot"}`}>
+          {del ? null : <span />}
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="submit" className={del ? "btn-danger" : "btn-primary"} disabled={!del && !name.trim()}>
+            {del ? "Löschen" : "Speichern"}
+          </button>
+        </footer>
+      </form>
+    </div>,
+    document.body,
+  );
+}
+
+type UnitArt = "bereich" | "abteilung" | "unterabteilung";
+type UnitDraft = { art: UnitArt; bereich?: string; abteilung?: string; dienst?: Dienst | "ohne" };
+const ART_LABEL: Record<UnitArt, string> = { bereich: "Unternehmensbereich", abteilung: "Abteilung", unterabteilung: "Unterabteilung" };
+
+/** Where an open "+" puts its name field: under the add pill, in a Unternehmensbereich or at the end of an Einsatzbereich. */
+const newKey = (d: UnitDraft) => (d.art === "bereich" ? "bereich" : d.bereich ? `bereich-${d.bereich}` : `dienst-${d.dienst ?? "ohne"}`);
+
+/**
+ * "<Art> anlegen" right on the page: a name field in the spot where the new unit will sit (Enter / Anlegen creates it,
+ * Esc / Abbrechen closes). Abteilungen land where their "+" was (Unternehmensbereich, Einsatzbereich, ohne).
+ */
+function InlineNewUnit({ draft, onClose, onCreated }: { draft: UnitDraft; onClose: () => void; onCreated: (id: string, parent?: string) => void }) {
+  const [name, setName] = useState("");
+  const ref = useRef<HTMLFormElement>(null);
+  const { art } = draft;
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, []);
+  const save = () => {
+    if (!name.trim()) return;
+    const id = org.addUnit({ art, name: name.trim(), parent: art === "abteilung" ? draft.bereich : undefined, dienst: draft.dienst ?? "ohne" });
+    onCreated(id);
+    onClose();
+  };
+  return (
+    <form
+      ref={ref}
+      className={`og-inline-new ${art}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <Icon src={art === "bereich" ? a.ogGroupOfCompanies : a.ogAbteilungen} size={art === "bereich" ? 32 : 24} />
+      <input
+        className="text-field"
+        autoFocus
+        value={name}
+        aria-label={`Name: ${ART_LABEL[art]}`}
+        placeholder={art === "bereich" ? "Name des Unternehmensbereichs, z. B. Geschäftsführung" : "Name der Abteilung, z. B. Schaden & Leistung"}
+        onChange={(event) => setName(event.target.value)}
+        onKeyDown={(event) => event.key === "Escape" && onClose()}
+      />
+      <button type="button" className="btn-secondary" onClick={onClose}>
+        Abbrechen
+      </button>
+      <button type="submit" className="btn-primary" disabled={!name.trim()}>
+        Anlegen
+      </button>
+    </form>
+  );
+}
+
 function DeleteGroup({ group, onClose }: { group: OrgGroup; onClose: () => void }) {
+  const groups = useOrganigramm();
   return (
     <div className="wmodal" role="dialog" aria-label="Gruppe löschen">
       <button type="button" className="wmodal-scrim" aria-label="Schließen" onClick={onClose} />
@@ -434,7 +786,7 @@ function DeleteGroup({ group, onClose }: { group: OrgGroup; onClose: () => void 
         <h2>Achtung! Gruppe „{group.name}“ wirklich löschen?</h2>
         <p>
           Die Gruppe wird mit ihren {group.people.length} {group.people.length === 1 ? "Zuordnung" : "Zuordnungen"} und allen Funktionen (Vorgesetzter, Leiter, Leiter Stv.) aus dem Organigramm
-          entfernt. Ihre Berechtigungen im Admin gehen verloren. Die Personen selbst bleiben in Wino.
+          entfernt{group.level === 2 && groups.some((g) => g.parent === group.id && g.level === 2) ? ", zusammen mit ihren Unterabteilungen" : ""}. Ihre Berechtigungen im Admin gehen verloren. Die Personen selbst bleiben in Wino.
         </p>
         <footer className="wmodal-foot centered">
           <button type="button" className="btn-secondary" onClick={onClose}>
@@ -676,6 +1028,7 @@ export function PersonModal({ person, role, onClose }: { person: OrgPerson; role
   const { openMitarbeiter } = useWorkflow();
   const groups = useOrganigramm();
   const [tab, setTab] = useState<ModalTab>("ueber");
+  useKompetenzenVersion();
   const m = member(person.name);
   const photo = photoOf(person.name);
   const female = isFemale(role);
@@ -729,9 +1082,7 @@ export function PersonModal({ person, role, onClose }: { person: OrgPerson; role
           {tab === "ueber" ? (
             <>
               <p>
-                {person.extern
-                  ? `Ich bin ${person.name} und arbeite als ${role} mit ${FIRMA_LONG} zusammen.`
-                  : `Ich bin ${person.name} und arbeite${jahr ? ` seit ${jahr}` : ""} bei ${FIRMA_LONG}${abteilung ? ` im Bereich ${abteilung}` : ""}. Als ${role || (female ? "Mitarbeiterin" : "Mitarbeiter")} bringe ich mein Fachwissen in das Team ein.`}
+                {bioOf(person.name, defaultBio(person.name, role, abteilung, jahr, female, person.extern))}
               </p>
               <strong className="og-modal-sub">Mein Wissen</strong>
               <span className="og-wissen">
