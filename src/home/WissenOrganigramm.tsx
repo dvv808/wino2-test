@@ -122,16 +122,34 @@ export function WissenOrganigramm() {
   }, [h2.map((g) => g.id).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Kompetenz chips under the search: the three defaults, "Alle anzeigen" opens every Kompetenz someone holds (A–Z).
-  const [allChips, setAllChips] = useState(false);
+  // "closing": the extra chips fade out first, then leave; the chip box animates its height (`chipsH`).
+  const [chipsMode, setChipsMode] = useState<"closed" | "open" | "closing">("closed");
+  const allChips = chipsMode === "open";
+  const chipsInner = useRef<HTMLDivElement>(null);
+  const [chipsH, setChipsH] = useState<number>();
+  useLayoutEffect(() => {
+    const el = chipsInner.current;
+    if (!el) return;
+    const measure = () => setChipsH(el.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    if (chipsMode !== "closing") return;
+    const id = window.setTimeout(() => setChipsMode("closed"), 260);
+    return () => window.clearTimeout(id);
+  }, [chipsMode]);
+  const toggleChips = () => setChipsMode(chipsMode === "open" ? "closing" : "open");
   const allKompetenzen = useMemo(() => {
     const set = new Set<string>();
     for (const list of entries.values()) for (const e of list) e.kompetenzen.forEach((k) => set.add(k));
     return [...set].sort((x, y) => x.localeCompare(y, "de"));
   }, [entries]);
   const picked = allKompetenzen.find((k) => k.toLowerCase() === q);
-  const chipList = allChips
-    ? [...KOMPETENZ_CHIPS, ...allKompetenzen.filter((k) => !KOMPETENZ_CHIPS.includes(k))]
-    : [...KOMPETENZ_CHIPS, ...(picked && !KOMPETENZ_CHIPS.includes(picked) ? [picked] : [])];
+  const extraChips = chipsMode !== "closed" ? allKompetenzen.filter((k) => !KOMPETENZ_CHIPS.includes(k)) : picked && !KOMPETENZ_CHIPS.includes(picked) ? [picked] : [];
+  const chipList = [...KOMPETENZ_CHIPS, ...extraChips];
 
   const sq = sideQuery.trim().toLowerCase();
   const sideGroups = (d: string) => h2.filter((g) => dienstOf(g) === d && (!sq || g.name.toLowerCase().includes(sq)));
@@ -159,21 +177,27 @@ export function WissenOrganigramm() {
             Suchen
           </button>
         </form>
-        <div className="wo-chips">
+        <div className="wo-chips-box" style={chipsH ? { height: chipsH } : undefined}>
+        <div className={`wo-chips${chipsMode === "closing" ? " closing" : ""}`} ref={chipsInner}>
           <button type="button" className={!q ? "wo-chip on" : "wo-chip"} onClick={() => setQuery("")}>
             <img src={a.woAlle} alt="" width={14} height={14} />
             Alle
           </button>
-          {chipList.map((k) => (
-            <button type="button" key={k} className={q === k.toLowerCase() ? "wo-chip on" : "wo-chip"} aria-pressed={q === k.toLowerCase()} onClick={() => (q === k.toLowerCase() ? setQuery("") : pick(k))}>
+          {chipList.map((k, i) => (
+            <button
+              type="button"
+              key={k}
+              className={`${q === k.toLowerCase() ? "wo-chip on" : "wo-chip"}${chipsMode !== "closed" && i >= KOMPETENZ_CHIPS.length ? " extra" : ""}`}
+              style={{ "--i": Math.max(0, i - KOMPETENZ_CHIPS.length) } as React.CSSProperties} aria-pressed={q === k.toLowerCase()} onClick={() => (q === k.toLowerCase() ? setQuery("") : pick(k))}>
               {k}
             </button>
           ))}
           {allKompetenzen.length > KOMPETENZ_CHIPS.length ? (
-            <button type="button" className="wo-chip more" aria-expanded={allChips} onClick={() => setAllChips(!allChips)}>
+            <button type="button" className="wo-chip more" aria-expanded={allChips} onClick={toggleChips}>
               {allChips ? "Weniger anzeigen" : `Alle anzeigen (${allKompetenzen.length})`}
             </button>
           ) : null}
+        </div>
         </div>
       </section>
 
@@ -268,7 +292,7 @@ export function WissenOrganigramm() {
                     return (
                       <div className={isOpen ? "wo-group open" : "wo-group"} id={`wo-${g.id}`} key={g.id}>
                         <button type="button" className="wo-group-head" aria-expanded={isOpen} onClick={() => toggle(g.id)} disabled={Boolean(q)}>
-                          <span className="wo-group-name">{g.name}</span>
+                          <span className="wo-group-name" title={g.name}>{short(g.name)}</span>
                           <img className="wo-group-chev" src={a.woChevronDisc} alt="" width={35} height={35} />
                         </button>
                         {isOpen ? (
