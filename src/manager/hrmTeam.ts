@@ -1,4 +1,5 @@
 import * as a from "../assets/index";
+import { photoOverride } from "../photos";
 import { addDays, iso, parseIso, weekStart } from "../home/calendar/calendarData";
 
 /**
@@ -369,6 +370,8 @@ const FEMALE = new Set("Edith Ines Birgit Gabriele Lena Hanna Hana Lara Christin
 
 /** A photo for anyone, also people outside the team (Organigramm Extern): their own, else a face picked by name. */
 export function photoOf(name: string): string {
+  const changed = photoOverride(name);
+  if (changed !== undefined) return changed;
   const own = TEAM.find((m) => m.name === name)?.photo;
   if (own) return own;
   const kind = name.split(" ").some((part) => FEMALE.has(part)) ? "w" : "m";

@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
+import { mePhoto } from "../photos";
 import * as a from "../assets/index";
 import { WORKFLOW_STEPS, invoiceNumberOf, workflowStepIndex } from "../honorar/invoiceCells";
 import { useHonorar } from "../honorar/store";
@@ -140,7 +141,7 @@ function StatePill({ state, overdue = false }: { state: StepState; overdue?: boo
 }
 
 /** Real photos only; people without one show their initials (Sandra's seed photo belongs to Julia Heigl). */
-const PHOTOS: Record<string, string> = { [ME]: a.empLucy, [ROLE_USER.advisor]: a.reqMike };
+const PHOTOS: Record<string, string> = { get [ME]() { return mePhoto(a.empLucy); }, [ROLE_USER.advisor]: a.reqMike };
 
 /**
  * Planner › Workflows & To-Dos (Figma "Workflows"): every workflow as a row; To-Dos and linked workflows fold out under it.
@@ -347,7 +348,7 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
   }[] = [
     {
       title: `Ich (${ME})`,
-      items: [{ name: ME, photo: a.empLucy, count: flows.filter((flow) => flow.mine || flow.withMe).length, scope: { kind: "me" } }],
+      items: [{ name: ME, photo: mePhoto(a.empLucy), count: flows.filter((flow) => flow.mine || flow.withMe).length, scope: { kind: "me" } }],
     },
     {
       title: `Firmenkanäle (${CHANNELS.length})`,

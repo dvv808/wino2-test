@@ -1,4 +1,5 @@
 import * as a from "../assets/index";
+import { mePhoto } from "../photos";
 import { ADVISOR, MANAGER, SUPERVISOR } from "../approvalTabs";
 import { FILE_PARTNERS, type PartnerId } from "../person/partners";
 import {
@@ -602,7 +603,7 @@ export function livePruefungRows(list: Pruefung[]): RequestRow[] {
     });
 }
 
-export const HOMEOFFICE_REQUESTER = { name: "Julia Atkinson", role: "CPO", photo: a.empLucy };
+export const HOMEOFFICE_REQUESTER = { name: "Julia Atkinson", role: "CPO", get photo() { return mePhoto(a.empLucy); } };
 
 /**
  * Homeoffice-Anträge from Kalender → Zeiterfassung (one row per time block, grouped per day). Deciding one here
@@ -621,7 +622,7 @@ export function liveHomeofficeRows(antraege: HomeofficeAntrag[]): RequestRow[] {
       return {
         id: `homeoffice-${x.id}`,
         group: `homeoffice-${x.day}`,
-        partner: { name: "Julia Atkinson", meta: `${WEEKDAY[parseIso(x.day).getDay()]}, ${dmy(x.day)}`, kind: "person", photo: a.empLucy },
+        partner: { name: "Julia Atkinson", meta: `${WEEKDAY[parseIso(x.day).getDay()]}, ${dmy(x.day)}`, kind: "person", photo: mePhoto(a.empLucy) },
         types: ["Mitarbeiter"],
         art: "Homeoffice",
         schritt: "Homeoffice freigeben",

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { mePhoto } from "./photos";
 import * as a from "./assets/index";
 import { Summary } from "./Summary";
 import { ContextMenu, Icon, ShelveToggleIcon } from "./ui";
@@ -272,7 +273,7 @@ export const MANAGER = {
   photo: a.reqAnna,
 };
 
-export const SUPERVISOR = { name: "Atkinson Julia", role: "Leitung", photo: a.empLucy };
+export const SUPERVISOR = { name: "Atkinson Julia", role: "Leitung", get photo() { return mePhoto(a.empLucy); } };
 
 export function PersonAvatar({
   person,

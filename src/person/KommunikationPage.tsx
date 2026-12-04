@@ -1,4 +1,5 @@
 import { photoOf } from "../manager/hrmTeam";
+import { mePhoto } from "../photos";
 import boxArchiv from "../assets/mailbox/archiv.svg";
 import boxArchivGesendet from "../assets/mailbox/archiv-gesendet.svg";
 import boxAusgang from "../assets/mailbox/ausgang.svg";
@@ -57,7 +58,7 @@ type Message = {
 /** Mailbox flags (right-click menu): archived, archived as sent, deleted; `outbox`: started by the user (Neue Email). */
 type Thread = { id: string; subject: string; tags: string[]; unread: boolean; event?: boolean; messages: Message[]; archived?: boolean; archivedSent?: boolean; deleted?: boolean; outbox?: boolean };
 
-const LUCY: Sender = { name: "Julia Atkinson", mail: "juli.a31v661@makler-w1nter.demo", photo: a.empLucy };
+const LUCY: Sender = { name: "Julia Atkinson", mail: "juli.a31v661@makler-w1nter.demo", get photo() { return mePhoto(a.empLucy); } };
 /** Hands customers over to the logged-in user herself (she cannot hand them to herself). */
 const PHILIP: Sender = { name: "Philip Winter", mail: "phil.w33x448@makler-w1nter.demo", photo: photoOf("Philip Winter") };
 const CHRISTINE: Sender = { name: "Gertrud Badura", mail: "gert.b89q820@makler-w1nter.demo", photo: a.empChristine };

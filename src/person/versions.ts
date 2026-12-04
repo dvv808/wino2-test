@@ -1,4 +1,5 @@
 import * as a from "../assets";
+import { mePhoto } from "../photos";
 import type { StammdatenAreaId } from "./stammdaten";
 import {
   applyPartner,
@@ -16,7 +17,7 @@ export type HistoryEditor = { name: string; photo: string };
 
 export const EDITOR_ADVISOR: HistoryEditor = { name: "Auer Christine", photo: a.empChristine };
 export const EDITOR_MANAGER: HistoryEditor = { name: "Julia Heigl", photo: a.reqAnna };
-export const EDITOR_LEAD: HistoryEditor = { name: "Atkinson Julia", photo: a.empLucy };
+export const EDITOR_LEAD: HistoryEditor = { name: "Atkinson Julia", get photo() { return mePhoto(a.empLucy); } };
 
 export type MaklerStep = "tasks" | "comms" | "fee" | "terms" | "scope" | "docs" | "sign";
 

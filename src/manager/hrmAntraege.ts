@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { mePhoto } from "../photos";
 import * as a from "../assets/index";
 import { hhmm, parseIso } from "../home/calendar/calendarData";
 import type { HomeofficeAntrag } from "../home/calendar/homeoffice";
@@ -47,7 +48,7 @@ export const ART_ICON: Record<Art, string> = {
 };
 
 export const HR = "Julia Heigl";
-export const LUCY: Person = { name: "Julia Atkinson", role: "CPO", photo: a.empLucy };
+export const LUCY: Person = { name: "Julia Atkinson", role: "CPO", get photo() { return mePhoto(a.empLucy); } };
 export const MIKE: Person = { name: "Manuel Scott", role: "KFZ-Versicherungen", photo: a.reqMike };
 
 /** The rows of the Figma table. */

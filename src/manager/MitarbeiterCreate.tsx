@@ -7,6 +7,7 @@ import { CreateContactFields, Field, Select, Text } from "../person/forms";
 import type { ContactChannel } from "../person/stammdaten";
 import { PlausiState } from "../person/PlausiState";
 import { LeaveConfirm } from "../person/LeaveConfirm";
+import { FRESH } from "./kompetenzen";
 import { ABTEILUNG_NAMEN, TEAM, registerMember, slugOf, type MaStamm, type MitarbeiterTyp, type TeamMember } from "./hrmTeam";
 import { PhotoUpload, areasOf, setNextView, type AreaId } from "./MitarbeiterProfil";
 
@@ -283,6 +284,7 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
       angelegt: {},
     });
     created.stamm = stammFrom(draft);
+    FRESH.add(name);
     created.photo = draft.photo;
     onClose();
     if (mode === "draft") return;
@@ -548,4 +550,5 @@ function HrBeraterPick({ value, onPick }: { value: string; onPick: (name: string
   const d: Draft = { ...EMPTY, typ: "Bewerber", personentyp: "Privatperson", vorname: "Dave", nachname: "Vice" };
   const created = registerMember({ name: fullName(d), role: d.typ, abteilung: "", typ: d.typ, urlaubAnspruch: 25, angelegt: {} });
   created.stamm ??= stammFrom(d);
+  FRESH.add(created.name);
 }

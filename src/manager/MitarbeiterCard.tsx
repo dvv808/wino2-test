@@ -165,14 +165,20 @@ export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage
                 </span>
                 <div className="pd-folder-body">
                   {/* Same Über mich + Kompetenzen as the Wissen Organigramm card / overlay and the person modal ("Mein Wissen"). */}
-                  <p className="ma-card-bio">{bioOf(person.name, fallbackBio)}</p>
-                  <div className="ma-card-komp">
-                    {kompetenzenOf(person.name, person.abteilung, person.role).map((k) => (
-                      <span key={k}>{k}</span>
-                    ))}
-                  </div>
+                  {bioOf(person.name, fallbackBio) || kompetenzenOf(person.name, person.abteilung, person.role).length ? (
+                    <>
+                      <p className="ma-card-bio">{bioOf(person.name, fallbackBio)}</p>
+                      <div className="ma-card-komp">
+                        {kompetenzenOf(person.name, person.abteilung, person.role).map((k) => (
+                          <span key={k}>{k}</span>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="ma-card-bio">Noch kein Über mich und keine Kompetenzen angelegt.</p>
+                  )}
                   <button type="button" className="hn-link pd-more" onClick={() => onPage("Profil")}>
-                    Im Profil bearbeiten
+                    {bioOf(person.name, fallbackBio) || kompetenzenOf(person.name, person.abteilung, person.role).length ? "Im Profil bearbeiten" : "Im Profil anlegen"}
                   </button>
                 </div>
               </div>

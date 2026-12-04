@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { mePhoto } from "../photos";
 import * as a from "../assets/index";
 import { ColumnFilter, FilterSummary, filterInputProps, matchesFilter, type FilterGroup } from "../honorar/ColumnFilter";
 import { StickyScroll } from "../honorar/ui";
@@ -7,7 +8,7 @@ import type { DmsPerson, Dokument, Level } from "../types/dms";
 /** Shared DMS bits: the standard table, status chips, avatars and formatting. */
 
 export const PERSON_PHOTO: Record<string, string> = {
-  lucy: a.empLucy,
+  get lucy() { return mePhoto(a.empLucy); },
   anna: a.reqAnna,
   thomas: a.empPeter,
   mike: a.reqMike,

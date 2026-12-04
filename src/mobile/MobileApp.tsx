@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { mePhoto } from "../photos";
 import * as a from "../assets/index";
 import { MobileArbeitszeit } from "./MobileArbeitszeit";
 import { MobileKalender, type MobileView } from "./MobileKalender";
@@ -111,7 +112,7 @@ export function MobileApp() {
               </span>
             </button>
             <span className="m-header-avatar">
-              <img src={a.empLucy} alt="" />
+              <img src={mePhoto(a.empLucy) || a.clientBlank} alt="" />
               <i className="m-header-online" />
               <b>3</b>
             </span>

@@ -481,8 +481,11 @@ export function MitarbeiterProfil({
   const fallbackBio = defaultBio(person.name, person.role, person.abteilung, besch.eintritt.slice(-4), isFemaleRole(person.role));
   const bio = bioOf(person.name, fallbackBio);
   const kompetenzen = kompetenzenOf(person.name, person.abteilung, person.role);
-  const ueber: ProfilArea = { id: "ueber", label: "Über mich & Kompetenzen", nav: "Über mich & Kompetenzen", icon: a.moduleProfile, done: true,
-    cards: [{ id: "ma-ueber", icon: a.moduleProfile, title: "Über mich & Kompetenzen", blocks: [{ kind: "note", caption: "Über mich", text: bio }, { kind: "chips", caption: "Kompetenzen", items: kompetenzen }] }] };
+  const ueberLeer = !bio.trim() && !kompetenzen.length;
+  const ueber: ProfilArea = { id: "ueber", label: "Über mich & Kompetenzen", nav: "Über mich & Kompetenzen", icon: a.moduleProfile, done: !ueberLeer,
+    cards: ueberLeer
+      ? [{ id: "ma-ueber-leer", empty: { icon: a.moduleProfile, title: "Noch kein Über mich und keine Kompetenzen angelegt", lead: "Du kannst", link: "Über mich und Kompetenzen hier anlegen" } }]
+      : [{ id: "ma-ueber", icon: a.moduleProfile, title: "Über mich & Kompetenzen", blocks: [{ kind: "note", caption: "Über mich", text: bio || "-" }, { kind: "chips", caption: "Kompetenzen", items: kompetenzen }] }] };
   const areas = [ueber, ...areasOf(person).filter((x) => !own || x.id !== "systemdaten")];
   const s = stammOf(person);
   // Inventar and Kooperation: Mitarbeiter only (a Bewerber gets equipment, access and contract once hired).

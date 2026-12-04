@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { mePhoto } from "../../photos";
 import * as a from "../../assets/index";
 import { Icon, ShelveToggleIcon } from "../../ui";
 import {
@@ -45,7 +46,7 @@ type View = "Tag" | "Woche" | "Monat" | "Jahr";
 const VIEWS: View[] = ["Tag", "Woche", "Monat", "Jahr"];
 
 const PHOTO: Record<string, string> = {
-  lucy: a.empLucy,
+  get lucy() { return mePhoto(a.empLucy); },
   caleb: a.empAlexander,
   lucymaria: a.empJasmin,
   andrea: a.empChristine,
@@ -124,7 +125,7 @@ export function SideNav({
   return (
     <aside className="kal-side">
       <header className="kal-side-head">
-        <img src={owner ? owner.photo || a.clientBlank : a.empLucy} alt="" className="kal-side-avatar" />
+        <img src={owner ? owner.photo || a.clientBlank : mePhoto(a.empLucy) || a.clientBlank} alt="" className="kal-side-avatar" />
         <span>
           <strong>{owner ? `Kalender (${mine.length})` : `Mein Kalender (${mine.length})`}</strong>
           <small>{owner ? owner.name : "Julia Atkinson (Ich)"}</small>

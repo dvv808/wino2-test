@@ -90,8 +90,13 @@ export function useKompetenzenVersion() {
   }, []);
   return version;
 }
-/** The person's own "Über mich" text, else the given default. */
-export const bioOf = (name: string, fallback: string) => own[name]?.bio?.trim() || fallback;
+/**
+ * People created in Mitarbeiter anlegen (and the test Bewerber Dave Vice) have nothing made up: no "Über mich" and
+ * no Kompetenzen until they are entered in the Profil (the card then shows the empty state).
+ */
+export const FRESH = new Set<string>();
+/** The person's own "Über mich" text, else the given default ("" for people created in Mitarbeiter anlegen). */
+export const bioOf = (name: string, fallback: string) => own[name]?.bio?.trim() || (FRESH.has(name) ? "" : fallback);
 /** Every Kompetenz offered as a bubble: the Abteilung ones, the pool and all that people added themselves (A–Z). */
 export function kompetenzKatalog(): string[] {
   const set = new Set<string>([...BY_ABTEILUNG.flatMap(([, list]) => list), ...POOL, ...Object.values(own).flatMap((o) => o.kompetenzen ?? [])]);
@@ -112,6 +117,7 @@ const cache = new Map<string, string[]>();
 export function kompetenzenOf(name: string, abteilung: string, role = "", extern = false): string[] {
   const edited = own[name]?.kompetenzen;
   if (edited) return edited;
+  if (FRESH.has(name)) return [];
   const key = `${name}|${abteilung}|${extern}`;
   const hit = cache.get(key);
   if (hit) return hit;

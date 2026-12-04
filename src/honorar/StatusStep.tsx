@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { mePhoto } from "../photos";
 import { createPortal } from "react-dom";
 import * as a from "../assets/index";
 import { formatDay, monthLabel } from "../lib/honorar/format";
@@ -39,7 +40,7 @@ const PARTNER_COLUMNS = [
 
 type ColumnKey = (typeof COLUMNS)[number]["key"] | (typeof PARTNER_COLUMNS)[number]["key"];
 
-const PHOTOS: Record<string, string> = { [PEOPLE.mike]: a.reqMike, [PEOPLE.lucy]: a.empLucy };
+const PHOTOS: Record<string, string> = { [PEOPLE.mike]: a.reqMike, get [PEOPLE.lucy]() { return mePhoto(a.empLucy); } };
 
 /** Small avatar + name: photo where one exists, initials otherwise. */
 function PersonChip({ name }: { name: string }) {

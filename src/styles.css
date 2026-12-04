@@ -32041,3 +32041,10 @@ button.wo-tag:hover {
 /* Kompetenzen on the Über mich card: bubbles inside the grey note box (white so they read on the grey). */
 .pp-note.pp-chips { gap: 8px; }
 .pp-note.pp-chips .ma-card-komp span { background: #fff; border: 1px solid #e2e7ec; }
+
+/* Organisation → Marketing: Profilfotos */
+.mk-thumb { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: #dfe7ec; border: 1px solid #e2e7ec; }
+.mk-thumb.none img { width: 55%; height: 55%; object-fit: contain; opacity: 0.6; }
+.mk-actions { display: inline-flex; align-items: center; gap: 8px; }
+.mk-delete { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #ebf1f5; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.mk-delete:hover { background: #d3e7f1; }

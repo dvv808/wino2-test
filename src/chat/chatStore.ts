@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { mePhoto } from "../photos";
 import * as a from "../assets/index";
 import { ABTEILUNGEN, TEAM, isEmployee, photoOf } from "../manager/hrmTeam";
 
@@ -117,7 +118,7 @@ export function awayReason(name: string): AwayReason | null {
 }
 
 export function chatPhoto(name: string) {
-  return name === ME ? a.empLucy : photoOf(name);
+  return name === ME ? mePhoto(a.empLucy) : photoOf(name);
 }
 
 /** Everyone you can chat with: the Mitarbeiter (no Bewerber) plus Lucy, without the viewer. */

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { mePhoto } from "./photos";
 import { ManagementAreaIcon } from "./manager/BestandChrome";
 import * as a from "./assets/index";
 import { getPartner, partnerKind, partnerKindText } from "./person/partners";
@@ -228,7 +229,7 @@ export function MeinBereichTab() {
     <div className="person-tab inactive">
       <img className="tab-ear left" src={a.tabLeft} alt="" width={10} height={11} />
       <span className="person-tab-body">
-        <img className="mb-tab-avatar" src={a.avatar} alt="" width={24} height={24} />
+        <img className="mb-tab-avatar" src={mePhoto(a.avatar) || a.clientBlank} alt="" width={24} height={24} />
         <button type="button" className="person-tab-open" onClick={openMeinBereich}>
           Mein Bereich
         </button>
@@ -572,7 +573,7 @@ export function ProfileMenu() {
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
-        <img className="photo" src={a.avatar} alt="" />
+        <img className="photo" src={mePhoto(a.avatar) || a.clientBlank} alt="" />
         <img className="ring" src={a.avatarRing} alt="" />
         <img className="dot" src={a.statusDot} alt="" />
       </button>

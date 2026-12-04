@@ -1,4 +1,5 @@
 import { MitarbeiterView } from "./manager/MitarbeiterView";
+import { usePhotos } from "./photos";
 import { StepFade, WaveStepper } from "./stepperOverflow";
 import { AbteilungView } from "./manager/AbteilungView";
 import { useState } from "react";
@@ -426,6 +427,8 @@ function Screen() {
 }
 
 export default function App() {
+  // Profilfotos changed in Organisation → Marketing: re-render everything.
+  usePhotos();
   useParkedTabClicks();
   return (
     <WorkflowProvider>

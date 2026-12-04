@@ -3,7 +3,8 @@ import * as a from "../assets/index";
 import { DmsTable, type DmsColumn } from "../dms/ui";
 import { HnKicker } from "../honorar/ui";
 import { Field, Select, Text } from "../person/forms";
-import { Icon } from "../ui";
+import { Icon, Snackbar } from "../ui";
+import { setPhoto } from "../photos";
 import { useWorkflow } from "../workflow";
 import { MAIL_DOMAIN as DOMAIN, PHONE_BASE, TEAM, isEmployee, slugOf, type TeamMember } from "./hrmTeam";
 import { ASSET_KATEGORIEN, KEY_TYPEN, STATUS, ausgabeOptions, blankItem, hrmOf, inventarOf, saveInventar, type InvItem, type InvStatus } from "./inventar";
@@ -24,12 +25,14 @@ import {
   type Postfach,
 } from "./infrastruktur";
 
-export type InfraTab = "mail" | "telefonie" | "tokens" | "hardware";
+export type InfraTab = "mail" | "telefonie" | "tokens" | "hardware" | "marketing";
 export const INFRA_TABS: { id: InfraTab; label: string; icon: string }[] = [
   { id: "mail", label: "Mail", icon: a.navMail },
   { id: "telefonie", label: "Telefonie", icon: a.phone },
   { id: "tokens", label: "Tokens & Schlüssel", icon: a.key },
   { id: "hardware", label: "Hardware & Software", icon: a.inventory },
+  // No Marketing icon in Wino - Icons yet: the image file graphic (Graphic_JPG).
+  { id: "marketing", label: "Marketing", icon: a.jpg },
 ];
 
 /** Management → Infrastruktur: its own pill row (third nav) under the area tabs. */
@@ -91,7 +94,7 @@ export function InfrastrukturView({ tab }: { tab: InfraTab }) {
     <div className="content-shell bestand-body">
       <section className="freigaben infra">
         <HnKicker>Organisation · {meta.label}</HnKicker>
-        {tab === "mail" ? <MailTab /> : tab === "telefonie" ? <TelefonTab /> : <InventarTab kind={tab === "tokens" ? "key" : "asset"} />}
+        {tab === "mail" ? <MailTab /> : tab === "telefonie" ? <TelefonTab /> : tab === "marketing" ? <MarketingTab /> : <InventarTab kind={tab === "tokens" ? "key" : "asset"} />}
       </section>
     </div>
   );
@@ -417,3 +420,122 @@ const today = () => {
   const d = new Date();
   return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
 };
+
+/* ---------------------------------------------------------------- Marketing */
+
+/** Scales a picked image down (longest side 640px, as the face pool) and returns it as a data URL. */
+function readPhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("image"));
+      img.onload = () => {
+        const scale = Math.min(1, 640 / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.88));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Organisation → Marketing: the Profilfoto of every Mitarbeiter and Bewerber. Hochladen / Ersetzen / Löschen write
+ * the photo onto the person and into `photos.ts`, so tabs, cards, Organigramm, chat, Kalender, the avatar top right
+ * (Julia Atkinson) … all follow at once. In memory, a reload resets.
+ */
+function MarketingTab() {
+  const [, setVersion] = useState(0);
+  const [snack, setSnack] = useState<{ message: string; tone?: "ok" | "error"; undo?: () => void } | null>(null);
+  const [target, setTarget] = useState<TeamMember | null>(null);
+  const apply = (person: TeamMember, src: string) => {
+    person.photo = src;
+    setPhoto(person.name, src);
+    setVersion((n) => n + 1);
+  };
+  const pick = (person: TeamMember) => {
+    setTarget(person);
+    const input = document.getElementById("mk-photo-input") as HTMLInputElement | null;
+    if (input) {
+      input.value = "";
+      input.click();
+    }
+  };
+  const onFile = async (file: File | undefined) => {
+    const person = target;
+    if (!file || !person) return;
+    if (!file.type.startsWith("image/")) return setSnack({ message: "Bitte ein Bild (JPG, PNG, WebP) wählen.", tone: "error" });
+    if (file.size > 20 * 1024 * 1024) return setSnack({ message: "Upload fehlgeschlagen: zu groß (max. 20 MB).", tone: "error" });
+    const before = person.photo;
+    try {
+      apply(person, await readPhoto(file));
+      setSnack({ message: `Profilfoto von ${person.name} ${before ? "ersetzt" : "hinzugefügt"}.`, undo: () => apply(person, before) });
+    } catch {
+      setSnack({ message: "Das Bild konnte nicht gelesen werden.", tone: "error" });
+    }
+  };
+  const remove = (person: TeamMember) => {
+    const before = person.photo;
+    apply(person, "");
+    setSnack({ message: `Profilfoto von ${person.name} gelöscht.`, tone: "error", undo: () => apply(person, before) });
+  };
+  type Row = { person: TeamMember };
+  const rows: Row[] = TEAM.map((person) => ({ person }));
+  const ohne = rows.filter((r) => !r.person.photo).length;
+  const columns: DmsColumn<Row>[] = [
+    { key: "wer", label: "Mitarbeiter", width: "minmax(260px, 260fr)", text: (r) => r.person.name, render: (r) => <Who person={r.person} /> },
+    { key: "abt", label: "Abteilung / Typ", width: "minmax(200px, 200fr)", text: (r) => (isEmployee(r.person) ? r.person.abteilung || "Ohne Abteilung" : r.person.typ ?? "–") },
+    {
+      key: "foto",
+      label: "Profilfoto",
+      width: "minmax(140px, 140fr)",
+      text: (r) => (r.person.photo ? "Foto" : "Kein Foto"),
+      render: (r) =>
+        r.person.photo ? (
+          <img className="mk-thumb" src={r.person.photo} alt={`Profilfoto von ${r.person.name}`} />
+        ) : (
+          <span className="mk-thumb none">
+            <img src={a.clientBlank} alt="" />
+          </span>
+        ),
+    },
+    { key: "status", label: "Status", width: "minmax(150px, 150fr)", text: (r) => (r.person.photo ? "Foto vorhanden" : "Kein Foto"), render: (r) => <Status ok={Boolean(r.person.photo)} text={r.person.photo ? "Foto vorhanden" : "Kein Foto"} /> },
+    {
+      key: "aktion",
+      label: "Aktion",
+      width: "minmax(230px, 230fr)",
+      text: () => "",
+      render: (r) => (
+        <span className="mk-actions">
+          <button type="button" className={r.person.photo ? "btn-secondary infra-btn" : "btn-primary infra-btn"} onClick={() => pick(r.person)}>
+            <Icon src={a.upload} size={14} />
+            {r.person.photo ? "Foto ersetzen" : "Foto hochladen"}
+          </button>
+          {r.person.photo ? (
+            <button type="button" className="mk-delete" aria-label={`Profilfoto von ${r.person.name} löschen`} title="Foto löschen" onClick={() => remove(r.person)}>
+              <img src={a.trash} alt="" width={16} height={16} />
+            </button>
+          ) : null}
+        </span>
+      ),
+    },
+  ];
+  return (
+    <>
+      <div className="infra-head">
+        <p>
+          {rows.length} Personen · {ohne ? <strong>{ohne} ohne Profilfoto</strong> : "alle mit Profilfoto"} · Profilfotos gelten in ganz Wino
+        </p>
+      </div>
+      <input id="mk-photo-input" type="file" accept="image/*" hidden onChange={(event) => void onFile(event.target.files?.[0])} />
+      <DmsTable rows={rows} columns={columns} rowKey={(r) => r.person.name} label="Profilfotos" unit="Personen" />
+      {snack ? <Snackbar message={snack.message} tone={snack.tone} onUndo={snack.undo} onClose={() => setSnack(null)} /> : null}
+    </>
+  );
+}
