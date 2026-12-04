@@ -109,9 +109,9 @@ const ROWS: Row[] = [
   ["Manuel Scott", "Leiter KFZ-Versicherungen", a.reqMike, 25, 17, 4, 1, 0, 24, 0, 8, 190, false, 3, 130],
   ["Thomas Haidler", "Leiter IT-Management", a.reqAshton, 25, 5, 7, 0, 0, 8, 8, 0, 610, true, 0, 365],
   ["Sandra Lechner", "Marketing", a.reqDavis, 25, 23, 0, 0, 0, 4, 0, 0, 55, true, 0, 720, { vorTagen: 48, art: "Gespräch", status: "abgeschlossen" }],
-  ["Margret Moser", "Fachabteilung Personenversicherungen", a.empJasmin, 25, 14, 6, 0, 1, 11, 0, 3, 495, true, 2, -180],
-  ["Michael Slechta", "Sachverständiger Betriebliche Vorsorge", a.empPeter, 25, 10, 2, 0, 0, 5, 0, 0, 330, false, 5, -90, { vorTagen: 61, art: "Gespräch", status: "offen" }],
-  ["Christian Huber", "Büroleiter - Prokurist", a.empAlexander, 25, 7, 3, 1, 0, 0, 0, 0, 150, true, 0, 45],
+  ["Margret Moser", "Fachabteilung Personenversicherungen", "", 25, 14, 6, 0, 1, 11, 0, 3, 495, true, 2, -180],
+  ["Michael Slechta", "Sachverständiger Betriebliche Vorsorge", "", 25, 10, 2, 0, 0, 5, 0, 0, 330, false, 5, -90, { vorTagen: 61, art: "Gespräch", status: "offen" }],
+  ["Christian Huber", "Büroleiter - Prokurist", "", 25, 7, 3, 1, 0, 0, 0, 0, 150, true, 0, 45],
 ];
 
 export type Abteilung = { name: string; lead: string[]; people: string[]; /** The Bewerber group of the tree: not an Abteilung you can pick. */ bewerber?: true };
@@ -339,8 +339,9 @@ export const TEAM: TeamMember[] = ROWS.map(
 })();
 
 /**
- * Everyone seeded gets a profile photo: portraits from Figma (Wino / Wino - Concepts), 256px crops in
- * `assets/images/faces` (w = women, m = men), spread at random (seeded) so repeats sit far apart.
+ * Everyone seeded gets a profile photo: portraits from the Figma file "Imagery" (YezqGEyPFVj9KYx1qwXVgJ), 640px in
+ * `assets/images/faces` (w = women, m = men), spread at random (seeded) so repeats sit far apart. The team photos in
+ * ROWS (emp-* / req-*) come from the same file and are not in this pool.
  * People created in Mitarbeiter anlegen keep their own (uploaded or none).
  */
 const FACES = import.meta.glob("../assets/images/faces/*.jpg", { eager: true, import: "default" }) as Record<string, string>;

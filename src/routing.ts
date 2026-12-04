@@ -129,6 +129,7 @@ const NAV_LABELS = [
   "Angebote",
   "Objekte",
   "Neuigkeiten",
+  "Organigramm",
   "Besonderen Bedingungen",
   "Mitarbeitendehandbuch",
   "Weiterbildungen",

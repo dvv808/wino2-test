@@ -31067,3 +31067,761 @@ label.wb-drop input[type="file"] { display: none; }
 .sw-body:has(+ .sw-footer) {
   margin: 0 16px;
 }
+
+/* ---------- Home → Wissen → Organigramm (Wino - Concepts 21887:70670) ---------- */
+.wo-shell {
+  background: #ebf1f5;
+}
+/* The side nav sticks while the page scrolls: the shell clips instead of being a scroll box. */
+.shell:has(.wo-shell) {
+  overflow: clip;
+}
+.wo-page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.wo-hero {
+  /* grows when "Alle anzeigen" opens every Kompetenz chip; the panel below overlaps it by 31px */
+  box-sizing: border-box;
+  min-height: 210px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 43px 16px 47px;
+  background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0) 100%);
+}
+.wo-search {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(571px, 100%);
+  height: 70px;
+  padding: 0 20px 0 22px;
+  background: #fff;
+  border: 1px solid #baccd5;
+  border-radius: 64px;
+  box-shadow: 0 5px 13px 1px rgba(123, 168, 190, 0.2);
+}
+.wo-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: 0.17px;
+  color: var(--wino-black-dark);
+}
+.wo-search input::placeholder {
+  color: var(--wino-black-dark);
+  opacity: 0.5;
+}
+.wo-search-clear {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: #ebf1f5;
+  cursor: pointer;
+}
+.wo-search-btn {
+  min-width: 125px;
+  height: 42px;
+}
+.wo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.wo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: #d3e7f1;
+  color: var(--wino-black-dark);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.13px;
+  cursor: pointer;
+}
+.wo-chip img {
+  display: none;
+}
+.wo-chip.on {
+  background: linear-gradient(180deg, #313537 0%, #444f56 100%);
+  color: #fff;
+}
+.wo-chip.on img {
+  display: block;
+}
+/* "Alle anzeigen" / "Weniger anzeigen": an outlined bubble, so it reads as an action, not a Kompetenz */
+.wo-chip.more {
+  border: 1px solid #6c7a84;
+  border-radius: 12px;
+  background: #fff;
+  color: #6c7a84;
+}
+.wo-chip.more:hover {
+  border-color: #313537;
+  color: #313537;
+}
+.wo-chips {
+  max-width: 1100px;
+  margin-inline: auto;
+}
+.wo-panel {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 17px;
+  align-items: start;
+  margin: -31px 16px 16px;
+  padding: 35px 19px 80px;
+  background: #fff;
+  border-radius: 24px;
+}
+
+/* Side nav "Organigramm Übersicht" */
+.wo-side {
+  position: sticky;
+  top: 16px;
+}
+.wo-side-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  height: 16px;
+  margin-bottom: 11px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--wino-black-dark);
+  cursor: pointer;
+}
+.wo-caret-closed {
+  transform: rotate(-90deg);
+}
+.wo-side-box {
+  display: flex;
+  flex-direction: column;
+  padding: 19px 12px 21px;
+  background: #fff;
+  border: 1px solid #d3e7f1;
+  border-radius: 16px;
+  box-shadow: 0 3px 5px rgba(49, 53, 55, 0.1);
+}
+.wo-side-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #e2e7ec;
+  border-radius: 32px;
+}
+.wo-side-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--wino-black-dark);
+}
+.wo-side-search input::placeholder {
+  color: #6c7a84;
+}
+.wo-side-line {
+  height: 1px;
+  margin: 12px 0 13px;
+  background: linear-gradient(90deg, rgba(186, 204, 213, 0) 0%, #baccd5 50%, rgba(186, 204, 213, 0) 100%);
+}
+.wo-side-item,
+.wo-side-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  /* Figma pill: the whole pill is tinted, light on the left, grey-blue on the right */
+  background: linear-gradient(100deg, #eef2f5 0%, #e6ebef 55%, #dde4e9 100%);
+  color: #313537;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.26px;
+  text-align: left;
+  cursor: pointer;
+}
+.wo-side-item {
+  height: 40px;
+  margin-bottom: 11px;
+}
+.wo-side-item > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* hover + active = the Stammdaten side-nav pill (.pp-area.open): dark outline, stronger grey-blue gradient */
+.wo-side-item:hover,
+.wo-side-sub:hover,
+.wo-side-item.on,
+.wo-side-sub.on {
+  border-color: #6c7a84;
+  background: linear-gradient(20deg, #f2f5f7 10%, #d7e1e7 55%, #baccd5 100%);
+}
+.wo-side-tree {
+  position: relative;
+  margin: -2px 0 0 21px;
+  padding-left: 15px;
+}
+/* Gutter line: ends at the last item's elbow (30px item, elbow at 15px), not at the bottom of the item. */
+.wo-side-tree::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 15px;
+  border-left: 1px solid #d3e7f1;
+}
+.wo-side-dienst {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wo-side-dienst + .wo-side-dienst {
+  margin-top: 13px;
+}
+.wo-side-label {
+  height: 18px;
+  margin-bottom: -3px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #313537 0%, #444f56 100%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: 0.22px;
+  text-align: center;
+  text-transform: uppercase;
+}
+.wo-side-sub {
+  position: relative;
+  height: 30px;
+}
+.wo-side-sub > img,
+.wo-side-sub > .icon {
+  margin-left: -2px;
+}
+.wo-side-sub::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 6px;
+  width: 11px;
+  height: 9px;
+  border-left: 1px solid #d3e7f1;
+  border-bottom: 1px solid #d3e7f1;
+  border-bottom-left-radius: 8px;
+  margin-left: -1px;
+}
+.wo-side-sub > span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.wo-side-empty {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #6c7a84;
+}
+
+/* Content */
+.wo-content {
+  min-width: 0;
+  padding-top: 37px;
+}
+.wo-hits {
+  margin: -20px 0 24px;
+  text-align: center;
+  font-size: 15px;
+  color: #6c7a84;
+}
+.wo-section {
+  scroll-margin-top: 16px;
+}
+.wo-section + .wo-section {
+  margin-top: 78px;
+}
+.wo-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 57px;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  color: var(--wino-black-dark);
+}
+.wo-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 40px 47px;
+}
+.wo-dienst + .wo-dienst {
+  margin-top: 56px;
+}
+.wo-dienst-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: 1239px;
+  margin: -20px auto 30px;
+}
+.wo-dienst-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(186, 204, 213, 0) 0%, #baccd5 50%, rgba(186, 204, 213, 0) 100%);
+}
+.wo-dienst-chip {
+  padding: 8px 24px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #313537 0%, #444f56 100%);
+  color: #fff;
+  font-size: 15px;
+  letter-spacing: 0.15px;
+}
+.wo-group {
+  scroll-margin-top: 16px;
+}
+.wo-group + .wo-group {
+  margin-top: 43px;
+}
+.wo-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 55px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.wo-group-head:disabled {
+  cursor: default;
+}
+.wo-group-name {
+  font-family: var(--font-display);
+  font-size: 23px;
+  letter-spacing: 0.92px;
+  color: var(--wino-black-dark);
+}
+.wo-group-chev {
+  transform: rotate(-90deg);
+  transition: transform 0.25s ease;
+}
+.wo-group.open .wo-group-chev {
+  transform: rotate(0deg);
+}
+.wo-group-head:hover .wo-group-chev {
+  filter: brightness(0.96);
+}
+.wo-group.open .wo-grid {
+  margin: 40px 0 64px;
+  animation: wo-in 0.35s ease both;
+}
+@keyframes wo-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* Person card (Figma 21897:180510) */
+.wo-card {
+  position: relative;
+  flex: 0 0 274px;
+  width: 274px;
+  height: 412px;
+  cursor: pointer;
+  outline: 0;
+}
+/* Hover = the running light blue segment of the HRM Organigramm cards (CardStroke) + a soft lift; the card tilts
+   towards the pointer (--rx / --ry set by tiltTo in WissenOrganigramm.tsx), the image only */
+.wo-card {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wo-card .wo-card-top {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wo-card:hover .wo-card-top,
+.wo-card:focus-visible .wo-card-top {
+  /* only the image tilts towards the pointer; name, pill, tabs and chips stay flat */
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+.wo-card:hover,
+.wo-card:focus-visible {
+  transform: translateY(-8px);
+  filter: drop-shadow(0 14px 22px rgba(68, 79, 86, 0.18));
+}
+@media (prefers-reduced-motion: reduce) { .wo-card, .wo-card:hover, .wo-card:hover .wo-card-top { transition: none; transform: none; } }
+.wo-card .og-card-stroke { z-index: 3; }
+.wo-card:hover .og-card-stroke,
+.wo-card:focus-visible .og-card-stroke { opacity: 1; }
+.wo-card:hover .og-card-stroke .run,
+.wo-card:focus-visible .og-card-stroke .run { animation: og-stroke-run 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .wo-card:hover .og-card-stroke .run { animation: none; } }
+.wo-card-top {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 307px;
+  overflow: hidden;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+.wo-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wo-card-photo {
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: 284px;
+  height: 284px;
+  max-width: none;
+  object-fit: cover;
+  object-position: center top;
+}
+.wo-card-photo.blank {
+  left: 67px;
+  top: 50px;
+  width: 140px;
+  height: 140px;
+  opacity: 0.6;
+}
+.wo-card-rings {
+  position: absolute;
+  width: 158px;
+  height: 158px;
+  pointer-events: none;
+}
+/* Figma Rectangle 8208 = Glass (frost 0: the photo stays sharp, refraction 0.8 bends a bright rim at the edge) +
+   progressive layer blur (0 at the top edge, 19 at the bottom). Two sibling layers, since a backdrop-filter parent
+   would be the backdrop root of a nested one: .wo-card-blur blurs progressively downward, .wo-card-glass whitens and
+   draws the hard rounded edge with its light rim. The fog below (.wo-card-foot) melts the lower half into the block. */
+.wo-card-blur,
+.wo-card-glass {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 209px;
+  height: 98px;
+  border-radius: 32px 32px 0 0;
+}
+.wo-card-blur {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, rgba(0, 0, 0, 0.35) 14px, #000 48px);
+  mask-image: linear-gradient(180deg, transparent 0, rgba(0, 0, 0, 0.35) 14px, #000 48px);
+}
+.wo-card-glass {
+  background:
+    radial-gradient(120% 36px at 50% 0, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 100%),
+    linear-gradient(20deg, rgba(255, 255, 255, 0.62) 10%, rgba(186, 204, 213, 0.6) 100%);
+  -webkit-backdrop-filter: brightness(1.1) saturate(1.25);
+  backdrop-filter: brightness(1.1) saturate(1.25);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 3px 3px -1px rgba(255, 255, 255, 0.7),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.7),
+    inset -1.5px 0 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(186, 204, 213, 0.3),
+    0 -2px 8px rgba(49, 53, 55, 0.1);
+}
+.wo-card-since {
+  position: absolute;
+  left: 12px;
+  top: 11px;
+  font-size: 11px;
+  letter-spacing: 0.11px;
+  color: #d3e7f1;
+  text-shadow: 0 0 6px rgba(49, 53, 55, 0.45);
+}
+.wo-card-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 243px;
+  bottom: 0;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(180deg, rgba(235, 241, 245, 0) 0, #ebf1f5 28px, #ebf1f5 100%);
+  pointer-events: none;
+}
+.wo-card-copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 213px;
+  bottom: 0; /* reaches the card bottom so the chips can centre in what is left */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.wo-card-name {
+  /* one- and two-line names share the same centre (y 240 in the card) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 240px;
+  height: 54px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: 0.68px;
+  text-align: center;
+  color: var(--wino-black-dark);
+}
+.wo-card-role {
+  margin-top: -3px;
+  max-width: 250px;
+  height: 24px;
+  padding: 0 11px;
+  overflow: hidden;
+  border: 1px solid #baccd5;
+  border-radius: 8px;
+  background: linear-gradient(17.17deg, #fff 12.82%, #baccd5 96.94%);
+  font-size: 13px;
+  line-height: 22px;
+  white-space: nowrap;
+  color: var(--wino-black-dark);
+}
+.wo-card-tabs {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  align-self: stretch;
+  margin-top: 18px;
+  padding: 0 15px;
+}
+.wo-card-tabs::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(186, 204, 213, 0) 0%, #baccd5 50%, rgba(186, 204, 213, 0) 100%);
+}
+.wo-card-tabs button {
+  position: relative;
+  padding: 0 8px 7px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.13px;
+  color: #6c7a84;
+  cursor: pointer;
+}
+.wo-card-tabs button.on {
+  color: #313537;
+}
+.wo-card-tabs button.on::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(0deg, #6c7a84 0%, #444f56 100%);
+}
+.wo-card-chips {
+  /* fills the space under the tabs; one row (or two) sits centred in it */
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 7px 8px;
+  padding: 8px 16px;
+}
+.wo-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 32px;
+  background: #fff;
+  color: #6c7a84;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.13px;
+  white-space: nowrap;
+}
+span.wo-tag {
+  background: #d3e7f1;
+  color: #313537;
+}
+button.wo-tag {
+  cursor: pointer;
+}
+button.wo-tag:hover {
+  color: #313537;
+  box-shadow: inset 0 0 0 1px #baccd5;
+}
+.wo-tag.hit {
+  background: #313537;
+  color: #fff;
+}
+
+/* Wissen Organigramm person card overlay (Wino - Concepts 21910:1424435) */
+.wo-pop { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; }
+.wo-pop-scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(49, 53, 55, .45); cursor: default; animation: wo-pop-fade .2s ease-out; }
+.wo-pop-card { position: relative; width: 531px; box-sizing: border-box; padding: 199px 22px 19px; border-radius: 16px; background: #fff; box-shadow: 0 7px 24px rgba(49, 53, 55, .25); color: #313537; animation: wo-pop-in .28s cubic-bezier(.2, .8, .2, 1); }
+.wo-pop-bg { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; background: linear-gradient(135deg, #e6eef2 0%, #baccd5 100%); }
+.wo-pop-bg img { position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; transform: scaleX(-1); filter: blur(57px); }
+.wo-pop-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, .2)), rgba(186, 204, 213, .7); }
+.wo-pop-card > :not(.wo-pop-bg) { position: relative; }
+.wo-pop-close { position: absolute !important; z-index: 3; right: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.wo-pop-close img { display: block; width: 44px; height: 44px; }
+.wo-pop-since { position: absolute !important; left: 22px; top: 18px; font-size: 11px; line-height: 13px; letter-spacing: .11px; color: #6c7a84; }
+.wo-pop-photo { position: absolute !important; left: -4px; top: 13px; width: 216px; height: 216px; pointer-events: none; }
+.wo-pop-rings { position: absolute; inset: 0; width: 216px; height: 216px; }
+.wo-pop-img { position: absolute; left: 48.2px; top: 46.1px; width: 119.6px; height: 119.6px; border-radius: 50%; overflow: hidden; background: #dfe7ec; display: flex; align-items: center; justify-content: center; }
+.wo-pop-img img { width: 100%; height: 100%; object-fit: cover; }
+.wo-pop-img.blank img { width: 60%; height: 60%; object-fit: contain; }
+/* Contact rail: 25 % white, rounded on the left only, flush with the card's right edge; faded dividers between items. */
+.wo-pop-rail { position: absolute !important; right: 0; top: 37px; width: 101px; box-sizing: border-box; padding: 1px 0; display: flex; flex-direction: column; border-radius: 12px 0 0 12px; background: radial-gradient(120% 30px at 50% 0, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)), linear-gradient(180deg, rgba(235, 241, 245, .7) 0, #ebf1f5 36px); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 1.5px 0 #fff, inset 1.5px 0 0 rgba(255, 255, 255, .7), 0 -2px 8px rgba(49, 53, 55, .1); } /* the lower half of the Organigramm cards: glass top edge into #ebf1f5 */
+.wo-pop-rail > * { position: relative; height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 16px; color: #313537; text-decoration: none; cursor: pointer; transition: background .15s; }
+.wo-pop-rail > * + *::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, rgba(186, 204, 213, 0), #fff 50%, rgba(186, 204, 213, 0)); }
+.wo-pop-rail > *:first-child { border-radius: 12px 0 0 0; }
+.wo-pop-rail > *:last-child { border-radius: 0 0 0 12px; }
+.wo-pop-rail > *:hover { background: rgba(255, 255, 255, .6); }
+.wo-pop-rail img { width: 24px; height: 24px; object-fit: contain; }
+.wo-pop-name { width: 368px; margin: 0 0 0 19px; font-family: "Syncopate", sans-serif; font-size: 25px; line-height: 30px; font-weight: 400; letter-spacing: 1px; overflow-wrap: normal; word-break: keep-all; hyphens: none; } /* wraps between words, never "…" */
+.wo-pop-role { display: block; width: fit-content; max-width: 360px; margin: 4px 0 0 19px; box-sizing: border-box; height: 24px; padding: 0 8px; border: 1px solid #baccd5; border-radius: 8px; background: linear-gradient(13deg, #fff 12.8%, #baccd5 96.9%); font-size: 11px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-pop-bio { width: 402px; margin: 13px 0 22px 19px; font-size: 13px; line-height: 22px; letter-spacing: .13px; hyphens: auto; -webkit-hyphens: auto; font-kerning: none; font-variant-ligatures: none; } /* no kerning: the letter-by-letter copy must measure exactly like the plain one */
+.wo-pop-komp-panel { box-sizing: border-box; width: 487px; padding: 16px 19px 16px; }
+.wo-pop-komp-shape { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; filter: drop-shadow(0 -2px 8px rgba(49, 53, 55, .1)); }
+.wo-pop-komp-panel > :not(svg) { position: relative; }
+.wo-pop-sub { display: block; font-size: 13px; line-height: 16px; letter-spacing: .13px; color: #6c7a84; }
+.wo-pop-komp { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.wo-pop-komp + .wo-pop-sub { margin-top: 18px; }
+.wo-pop-komp span { padding: 4px 10px; border-radius: 32px; background: #fff; font-size: 13px; line-height: 16px; letter-spacing: .13px; white-space: nowrap; }
+.wo-pop-komp.rolle span { background: #d3e7f1; color: #6c7a84; }
+@keyframes wo-pop-fade { from { opacity: 0; } }
+@keyframes wo-pop-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+/* Opening a profile: the contents come in one after another (photo, rings, name, pill, bio, rail, panel, chips). */
+.wo-pop-since, .wo-pop-name, .wo-pop-role, .wo-pop-bio { animation: wo-pop-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+.wo-pop-since { animation-delay: .08s; }
+.wo-pop-img { animation: wo-pop-photo .6s cubic-bezier(.2, .8, .2, 1) .1s both; }
+.wo-pop-rings { animation: wo-pop-rings .9s cubic-bezier(.2, .8, .2, 1) .12s both; }
+.wo-pop-name { animation-delay: .18s; }
+.wo-pop-role { animation-delay: .24s; }
+.wo-pop-bio { animation: none; }
+.wo-pop-bio:not(.wo-pop-bio-measure) { width: 403px; margin-right: -1px; } /* 1px slack: letters in spans round a hair wider than the plain text */
+.wo-pop-card > .wo-pop-bio-measure { position: absolute !important; left: 22px; top: 0; margin-top: 0; visibility: hidden; pointer-events: none; }
+.wo-ch { animation: wo-ch-in .45s ease-out both; animation-delay: calc(.32s + var(--d, 0) * 11ms); }
+@keyframes wo-ch-in { from { opacity: 0; filter: blur(3px); } }
+.wo-pop-rail { animation: wo-pop-slide .55s cubic-bezier(.2, .8, .2, 1) .22s both; }
+.wo-pop-komp-panel { animation: wo-pop-rise .55s cubic-bezier(.2, .8, .2, 1) .36s both; }
+.wo-pop-komp span { animation: wo-pop-chip .4s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.45s + var(--i, 0) * .035s); }
+@keyframes wo-pop-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes wo-pop-photo { from { opacity: 0; transform: scale(.88); filter: blur(4px); } }
+@keyframes wo-pop-rings { from { opacity: 0; transform: rotate(-35deg) scale(.92); } }
+@keyframes wo-pop-slide { from { opacity: 0; transform: translateX(14px); } }
+@keyframes wo-pop-chip { from { opacity: 0; transform: translateY(6px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) {
+  .wo-pop-scrim, .wo-pop-card, .wo-pop-since, .wo-pop-img, .wo-pop-rings, .wo-pop-name, .wo-pop-role, .wo-pop-bio, .wo-pop-rail, .wo-pop-komp-panel, .wo-pop-komp span, .wo-ch { animation: none; }
+}
+
+/* Mitarbeiter card (Dashboard): Organigramm rings around the photo, job pill, Kompetenzen tab */
+.ma-card-avatar { overflow: visible; margin: 26px 0 24px; } /* room for the rings */
+.pd-avatar.ma-card-avatar img.ma-card-rings { position: absolute; inset: auto; left: -38.8px; top: -37px; width: 173.5px; height: 173.5px; max-width: none; pointer-events: none; filter: brightness(.55); } /* near-white in Figma: darkened to show on the light card */
+.ma-card-role { display: inline-block; max-width: 250px; height: 24px; box-sizing: border-box; padding: 0 11px; overflow: hidden; text-overflow: ellipsis; border: 1px solid #baccd5; border-radius: 8px; background: linear-gradient(17.17deg, #fff 12.82%, #baccd5 96.94%); font-size: 13px; line-height: 22px; white-space: nowrap; color: var(--wino-black-dark); }
+.ma-card-komp { display: flex; flex-wrap: wrap; gap: 8px; }
+.ma-card-komp span { padding: 4px 10px; border-radius: 32px; background: #ebf1f5; font-size: 13px; line-height: 16px; letter-spacing: .13px; white-space: nowrap; }
+
+/* Call widget (Figma Wino - Concepts 21903:1423659): bottom right over every page, only the red button ends it. */
+.call-widget { position: fixed; right: calc(24px + var(--widget-space, 0px)); bottom: 24px; z-index: 3100; width: 388px; height: 350px; box-sizing: border-box; border: 1px solid #ebf1f5; border-radius: 24px; background: rgba(45, 48, 50, .95); backdrop-filter: blur(6.5px); box-shadow: 0 0 30px 14px rgba(255, 255, 255, .4), 0 7px 12px #afc0cc; color: #fff; font-family: "Fira Sans", sans-serif; overflow: hidden; animation: call-in .3s cubic-bezier(.2, .8, .2, 1); }
+@keyframes call-in { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+.call-title { position: absolute; left: 50px; right: 50px; top: 9px; margin: 0; font-size: 17px; font-weight: 400; line-height: 22px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.call-min { position: absolute; left: 335px; top: 8px; width: 40px; height: 24px; border: 0; padding: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+.call-min:hover { background: rgba(255, 255, 255, .08); }
+.call-min img { width: 19px; height: 1px; }
+.call-visual { position: absolute; left: 0; top: 0; width: 100%; height: 240px; pointer-events: none; }
+.call-rings { position: absolute; left: 117.7px; top: 46.6px; width: 152px; height: 152.6px; animation: call-spin 40s linear infinite; } /* rings / glow: export background keyed out to alpha */
+@keyframes call-spin { to { transform: rotate(360deg); } }
+.call-glow { position: absolute; left: 125.3px; top: 55.9px; width: 142.7px; height: 134.9px; animation: call-pulse 2.4s ease-in-out infinite; }
+@keyframes call-pulse { 50% { opacity: .65; } }
+.call-avatar { position: absolute; left: 155px; top: 84px; width: 79px; height: 79px; border-radius: 50%; overflow: hidden; background: #313537; }
+.call-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.call-avatar.blank img { position: absolute; left: 13px; top: 11px; width: 54px; height: 54px; object-fit: contain; }
+.call-rail { position: absolute; left: 285px; top: 69px; width: 102px; height: 149px; box-sizing: border-box; padding: 14px 7px; display: flex; flex-direction: column; align-items: center; gap: 12px; border-radius: 4px 0 0 4px; background: linear-gradient(270deg, #313537 34.8%, #444f56 100%); }
+.call-rail button { width: 88px; border: 0; padding: 0; background: none; color: #fff; font: inherit; font-size: 13px; line-height: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.call-rail button:hover:not(:disabled) { color: #d3e7f1; }
+.call-rail button:disabled { opacity: .4; cursor: default; }
+.call-rail i { width: 88px; height: 1px; flex: none; background: linear-gradient(90deg, rgba(186, 204, 213, 0), #fff 50%, rgba(186, 204, 213, 0)); opacity: .5; }
+.call-icon-add { position: relative; width: 24px; height: 24px; }
+.call-icon-add img:first-child { position: absolute; left: 3px; top: 2px; width: 13.3px; height: 18.25px; }
+.call-icon-add img:last-child { position: absolute; right: 1px; bottom: 3px; width: 9px; height: 9px; }
+.call-note { position: absolute; left: 21px; top: 46px; width: 254px; height: 172px; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgba(235, 241, 245, .3); border-radius: 12px; background: rgba(49, 53, 55, .96); color: #fff; font: 13px/19px "Fira Sans", sans-serif; resize: none; outline: none; }
+.call-note:focus { border-color: #d3e7f1; }
+.call-meta { position: absolute; left: 21px; right: 20px; top: 228px; display: flex; justify-content: space-between; font-size: 17px; line-height: 22px; font-variant-numeric: tabular-nums; }
+.call-bar { position: absolute; left: 11px; top: 257px; width: 366px; height: 82px; }
+.call-bar > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.call-end { position: absolute; left: 13px; top: 22px; width: 341px; height: 47px; border: 1px solid rgba(255, 226, 225, .3); border-radius: 59.5px; padding: 0; background: url(./assets/call/button.png) center / cover; box-shadow: 0 0 0 1px #d43c57; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: filter .15s; }
+.call-end:hover { filter: brightness(1.08); }
+.call-end:active { filter: brightness(.95); }
+.call-widget.mini { width: 388px; height: 72px; padding: 0 12px; display: flex; align-items: center; gap: 12px; }
+.call-widget.mini .call-end { position: static; width: 120px; height: 44px; flex: none; }
+.call-widget.mini .call-end img { width: 32px; height: 32px; }
+.call-mini-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.call-mini-avatar { position: relative; width: 44px; height: 44px; flex: none; border-radius: 50%; overflow: hidden; background: #313537; box-shadow: 0 0 0 2px rgba(211, 231, 241, .35); }
+.call-mini-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.call-mini-avatar.blank img { position: absolute; left: 9px; top: 7px; width: 26px; height: 28px; object-fit: contain; }
+.call-mini-text { display: flex; flex-direction: column; min-width: 0; }
+.call-mini-text b { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.call-mini-text small { font-size: 13px; color: #d3e7f1; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .call-widget, .call-rings, .call-glow { animation: none; } }
+/* Incoming call (Figma Wino - Concepts 13561:86427): "Eingehender Anruf", number centred, green Annehmen button, and a green light running round the card edge ("glowing card loop"). */
+@property --call-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.call-ring-glow { position: absolute; inset: 0; border-radius: 24px; pointer-events: none; padding: 3px; background: conic-gradient(from var(--call-angle), rgba(105, 186, 97, 0) 0deg, rgba(105, 186, 97, 0) 250deg, #69ba61 320deg, #c6e0c4 345deg, rgba(105, 186, 97, 0) 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 6px #69ba61); animation: call-ring-run 2.2s linear infinite; }
+@keyframes call-ring-run { to { --call-angle: 360deg; } }
+.call-widget.ringing { box-shadow: 0 0 30px 14px rgba(255, 255, 255, .4), 0 7px 12px #afc0cc, inset 0 0 0 4px rgba(198, 224, 196, .21); }
+.call-widget.ringing .call-avatar { animation: call-ring-pulse 1.2s ease-in-out infinite; }
+@keyframes call-ring-pulse { 50% { box-shadow: 0 0 0 6px rgba(105, 186, 97, .25); } }
+.call-incoming { position: absolute; left: 0; right: 0; top: 183px; font-size: 21px; font-weight: 400; line-height: 25px; text-align: center; }
+.call-incoming-phone { position: absolute; left: 0; right: 0; top: 228px; font-size: 17px; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.call-end.call-accept { border-color: rgba(209, 224, 207, .3); background: linear-gradient(180deg, #348d2c 0%, #69ba61 100%); box-shadow: 0 0 0 1px #69ba61; }
+@media (prefers-reduced-motion: reduce) { .call-ring-glow, .call-widget.ringing .call-avatar { animation: none; } }

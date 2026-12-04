@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="158" height="158" viewBox="0 0 158 158" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 635116" opacity="0.4">
+<path id="Ellipse 430" d="M79 129.56L79 129.06C50.48 129.06 27.36 105.94 27.36 77.42L26.86 77.42L26.36 77.42C26.36 106.492 49.9277 130.06 79 130.06L79 129.56ZM26.86 77.42L27.36 77.42C27.36 48.9 50.48 25.78 79 25.78L79 25.28L79 24.78C49.9277 24.78 26.36 48.3477 26.36 77.42L26.86 77.42ZM79 25.28L79 25.78C107.52 25.78 130.64 48.9 130.64 77.42L131.14 77.42L131.64 77.42C131.64 48.3477 108.072 24.78 79 24.78L79 25.28ZM131.14 80.3068L134.027 77.42L131.14 74.5332L128.253 77.42L131.14 80.3068Z" fill="#EAF0F3"/>
+<circle id="Ellipse 454" opacity="0.4" cx="79" cy="79" r="65.86" stroke="url(#paint0_linear_0_21)"/>
+<circle id="Ellipse 455" opacity="0.2" cx="79" cy="79" r="78.5" stroke="url(#paint1_linear_0_21)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_21" x1="62.41" y1="145.36" x2="167.793" y2="46.8849" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F2F2F2"/>
+<stop offset="1" stop-color="white"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_21" x1="59.25" y1="158" x2="184.706" y2="40.7677" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F2F2F2"/>
+<stop offset="1" stop-color="white"/>
+</linearGradient>
+</defs>
+</svg>

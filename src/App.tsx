@@ -38,6 +38,7 @@ import { Icon } from "./ui";
 import { openTasks } from "./person/stammdaten";
 import { amountOf, dateOf } from "./lib/maklervereinbarung/gueltigkeit";
 import { WidgetBar } from "./widget/WidgetBar";
+import { CallWidget } from "./call/CallWidget";
 import {
   STEPS,
   WorkflowProvider,
@@ -436,6 +437,7 @@ export default function App() {
               <Screen />
               <PartnerCreate />
               <WidgetBar />
+              <CallWidget />
             </KonzernLinksProvider>
           </CompanyGroupsProvider>
         </FamilyLinksProvider>

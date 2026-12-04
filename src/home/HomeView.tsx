@@ -7,14 +7,18 @@ import { useWorkflow } from "../workflow";
 import { HomeWorkflows } from "./HomeWorkflows";
 import { KundenList } from "./KundenList";
 import { WissenWeiterbildungen } from "./WissenWeiterbildungen";
+import { WissenOrganigramm } from "./WissenOrganigramm";
 import { GlobalSearch } from "../search/GlobalSearch";
 import { ChatView } from "../chat/ChatView";
 import { ME } from "../chat/chatStore";
-import { member } from "../manager/hrmTeam";
+import { member, slugOf } from "../manager/hrmTeam";
 import { contactOf } from "../manager/MitarbeiterCard";
 import { KommunikationPage } from "../person/KommunikationPage";
+import { useEffect } from "react";
+import { ringCall } from "../call/callStore";
 
 const meMember = member(ME);
+const CALLER = "Thomas Haidler";
 
 type Area = "Planner" | "Kommunikation" | "Bestand" | "Wissen";
 const AREAS: Area[] = ["Planner", "Kommunikation", "Bestand", "Wissen"];
@@ -43,10 +47,11 @@ const PAGES: Record<Area, { label: string; icon: string }[]> = {
     { label: "Angebote", icon: a.bestandOffer },
     { label: "Objekte", icon: a.bestandObject },
   ],
-  // Figma Wino 18526:297132 (Content Nav Wissen); only Weiterbildungen is built yet.
+  // Figma Wino 18526:297132 (Content Nav Wissen); Organigramm (Wino - Concepts 21887:70670) and Weiterbildungen are built.
   Wissen: [
     { label: "Dashboard", icon: a.dashboard },
     { label: "Neuigkeiten", icon: a.wissenNews },
+    { label: "Organigramm", icon: a.mOvGroup },
     { label: "Besonderen Bedingungen", icon: a.wissenBedingungen },
     { label: "Mitarbeitendehandbuch", icon: a.wissenHandbuch },
     { label: "Weiterbildungen", icon: a.mbEducation },
@@ -67,6 +72,16 @@ export function HomeView() {
   const chat = area === "Kommunikation" && page === "Chat";
   const mail = area === "Kommunikation" && page === "E-Mail";
   const wissenWb = area === "Wissen" && page === "Weiterbildungen";
+  const wissenOrg = area === "Wissen" && page === "Organigramm";
+  const wissenDash = area === "Wissen" && page === "Dashboard";
+
+  // Demo: every visit to Wissen → Dashboard rings in a call from Thomas Haidler (unless a call is already running).
+  useEffect(() => {
+    if (!wissenDash) return;
+    const caller = member(CALLER);
+    const id = window.setTimeout(() => ringCall({ name: CALLER, phone: caller ? contactOf(caller).phone : "", photo: caller?.photo, slug: slugOf(CALLER) }), 600);
+    return () => window.clearTimeout(id);
+  }, [wissenDash]);
 
   function openArea(next: Area) {
     setHomeNav({ area: next, page: next === "Planner" ? "Workflows & To-Dos" : next === "Bestand" ? "Kunden" : PAGES[next][0].label });
@@ -150,6 +165,10 @@ export function HomeView() {
         ) : wissenWb ? (
           <div className="content-shell wi-shell">
             <WissenWeiterbildungen />
+          </div>
+        ) : wissenOrg ? (
+          <div className="content-shell wo-shell">
+            <WissenOrganigramm />
           </div>
         ) : workflows ? (
           <div className="content-shell hw-page">

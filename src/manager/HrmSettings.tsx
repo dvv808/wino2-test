@@ -9,6 +9,7 @@ import { setKept } from "../lib/keptState";
 import { FIRMA, TEAM, isEmployee, member, photoOf, slugOf } from "./hrmTeam";
 import { anstellungOf, setNextView } from "./MitarbeiterProfil";
 import { beschaeftigungOf } from "./beschaeftigung";
+import { kompetenzenOf } from "./kompetenzen";
 import { DIENSTE, FNS, LEVEL_LABEL, ROLE_LABEL, dienstOf, isLead, memberOf, leadsOf, missingFns, org, plannedIn, plannedMoveOf, useOrganigramm, zStatus, zuordnungenOf, type Dienst, type OrgFn, type OrgGroup, type OrgLevel, type OrgPerson } from "./organigramm";
 
 /**
@@ -559,8 +560,8 @@ function JumpLink({ title, onGo, children }: { title: string; onGo: () => void; 
 }
 
 /** Female job titles ("Leiterin …", "Beraterin …") get the female function names. */
-const isFemale = (role: string) => /\b\w+(erin|entin|orin|anin|tin)\b/i.test(role);
-const fnLabel = (fn: OrgFn, female: boolean) => (!female ? ROLE_LABEL[fn] : fn === "vorgesetzter" ? "Vorgesetzte" : fn === "leiter" ? "Leiterin" : "Leiterin Stv.");
+export const isFemale = (role: string) => /\b\w+(erin|entin|orin|anin|tin)\b/i.test(role);
+export const fnLabel = (fn: OrgFn, female: boolean) => (!female ? ROLE_LABEL[fn] : fn === "vorgesetzter" ? "Vorgesetzte" : fn === "leiter" ? "Leiterin" : "Leiterin Stv.");
 
 /**
  * Person card (Figma 21848:50887): notched card, the photo blurred and bigger behind the avatar, photo in the ring with
@@ -668,21 +669,6 @@ function PersonCard({
   );
 }
 
-/** "Mein Wissen" per Abteilung (made up, like the rest of the HR figures). */
-const WISSEN: [RegExp, string[]][] = [
-  [/Unternehmensführung|Geschäftsführung/, ["Unternehmensstrategie", "Versicherungsrecht"]],
-  [/Finanz/, ["Finanzen & Controlling", "Rechnungswesen"]],
-  [/HR/, ["Personalwesen", "Arbeitsrecht"]],
-  [/Office/, ["Organisation", "Kundenservice"]],
-  [/IT/, ["IT-Infrastruktur", "Datenschutz"]],
-  [/Marketing/, ["Marketing", "Kommunikation"]],
-  [/Kundenberater/, ["Kundenberatung", "Risikomanagement"]],
-  [/Betriebsversicherung/, ["Betriebsversicherungen", "Risikomanagement"]],
-  [/Vorsorge/, ["Betriebliche Vorsorge", "Pensionsvorsorge"]],
-  [/KFZ/, ["KFZ-Versicherungen", "Flottenlösungen"]],
-  [/Personenversicherung/, ["Personenversicherungen", "Krankenversicherung"]],
-  [/Schaden/, ["Schadensregulierung", "Versicherungsrecht"]],
-];
 type ModalTab = "ueber" | "links" | "organigramm";
 
 /** Person modal on a card click (Wino - Concepts 21848:49848): halo photo, ring, job pill, name, switcher Über mich | Wino-Links | Organigramm. */
@@ -696,7 +682,7 @@ export function PersonModal({ person, role, onClose }: { person: OrgPerson; role
   const eintritt = m && !person.extern ? beschaeftigungOf(m, anstellungOf(m)).eintritt : "";
   const jahr = eintritt.slice(-4);
   const abteilung = m && !person.extern ? m.abteilung : "";
-  const wissen = WISSEN.find(([re]) => re.test(`${abteilung} ${role}`))?.[1] ?? (person.extern ? ["Kooperation", "Vermittlung"] : ["Kundenberatung", "Versicherungsrecht"]);
+  const wissen = kompetenzenOf(person.name, abteilung, role, person.extern);
   const zuordnungen = m && !person.extern ? zuordnungenOf(person.name, eintritt) : [];
   const h3 = groups.filter((g) => g.level === 3 && g.people.some((p) => p.name === person.name));
   const slug = slugOf(person.name);
@@ -825,12 +811,15 @@ const CARD_PATH =
 /** Dash lengths (of 100) of the running segment layers, longest first. */
 const RUN_LAYERS = [32, 26, 20, 14, 8];
 
-/** Hover outline: only a light blue segment running around the notched shape (no fixed stroke). */
-function CardStroke() {
+/**
+ * Hover outline: only a light blue segment running around the notched shape (no fixed stroke). Default = the Organigramm
+ * person card; Home → Wissen → Organigramm passes its own card outline.
+ */
+export function CardStroke({ path = CARD_PATH, width = 314, height = 207.5, gradientId = "og-card-run" }: { path?: string; width?: number; height?: number; gradientId?: string }) {
   return (
-    <svg className="og-card-stroke" viewBox="0 0 314 207.5" preserveAspectRatio="none" aria-hidden>
+    <svg className="og-card-stroke" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden>
       <defs>
-        <linearGradient id="og-card-run" x1="0" y1="207.5" x2="314" y2="0" gradientUnits="userSpaceOnUse">
+        <linearGradient id={gradientId} x1="0" y1={height} x2={width} y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#B3E6FF" />
           <stop offset="1" stopColor="#7CC3E6" />
         </linearGradient>
@@ -840,10 +829,10 @@ function CardStroke() {
         <path
           key={len}
           className="run"
-          d={CARD_PATH}
+          d={path}
           pathLength={100}
           fill="none"
-          stroke="url(#og-card-run)"
+          stroke={`url(#${gradientId})`}
           strokeOpacity={0.28}
           strokeWidth="2"
           strokeLinecap="round"

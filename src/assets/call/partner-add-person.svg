@@ -1,0 +1,9 @@
+<svg width="26.6147" height="36.5" viewBox="0 0 26.6147 36.5" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 628550">
+<mask id="stroke0_0_84" fill="white">
+<path d="M26.6147 10.003C26.6147 15.5275 22.1119 20.006 16.5574 20.006C11.0028 20.006 6.5 15.5275 6.5 10.003C6.5 4.4785 11.0028 0 16.5574 0C22.1119 0 26.6147 4.4785 26.6147 10.003Z"/>
+</mask>
+<ellipse id="Ellipse 193" cx="16.5574" cy="10.003" rx="10.0574" ry="10.003" stroke-width="2" stroke="white" mask="url(#stroke0_0_84)"/>
+<path id="Ellipse 206" d="M0.5 36C0.5 28.7682 7.86802 22.9056 16.9569 22.9056C19.0905 22.9056 21.1292 23.2287 23 23.8166" stroke-linecap="round" stroke="white"/>
+</g>
+</svg>

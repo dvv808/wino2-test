@@ -14,6 +14,8 @@ import {
   setDeleted,
   setPinned,
   byLatest,
+  clearPendingChat,
+  pendingChatContact,
   chatPhoto,
   contactsOf,
   lastOf,
@@ -43,9 +45,15 @@ export function ChatView({ viewer }: { viewer: string }) {
   const [query, setQuery] = useState("");
   // Selected: a conversation id, or a contact without a chat yet (first-time chat).
   const [selected, setSelected] = useState<{ conv?: string; contact?: string }>(() => {
+    const pending = pendingChatContact();
+    if (pending && pending !== viewer) {
+      const existing = singleWith(convs, viewer, pending);
+      return existing ? { conv: existing.id } : { contact: pending };
+    }
     const first = [...convs].sort(byLatest)[0];
     return first ? { conv: first.id } : {};
   });
+  useEffect(() => clearPendingChat(), []);
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState({ fav: true, groups: true, all: true });
   const [filter, setFilter] = useState<SideFilter>(NO_FILTER);

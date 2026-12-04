@@ -2,6 +2,7 @@ import { useState } from "react";
 import * as a from "../assets/index";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
+import { kompetenzenOf } from "./kompetenzen";
 import { ABTEILUNGEN, WEB, fakeMail, fakePhone, member, slugOf, type TeamMember } from "./hrmTeam";
 
 /**
@@ -21,7 +22,7 @@ export function contactOf(person: TeamMember) {
 
 export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage: (page: "Profil" | "Dokumente") => void }) {
   const { openMitarbeiter } = useWorkflow();
-  const [tab, setTab] = useState<"kontakt" | "abteilung">("kontakt");
+  const [tab, setTab] = useState<"kontakt" | "abteilung" | "kompetenzen">("kontakt");
   const [flipped, setFlipped] = useState(false);
   const { phone, mail } = contactOf(person);
   const dept = ABTEILUNGEN.find((d) => d.name === person.abteilung);
@@ -73,7 +74,9 @@ export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage
           <div className="pd-identity">
             <h1 title={person.name}>{person.name}</h1>
             <span className={person.typ && person.typ !== "Mitarbeiter" ? "pd-chip type-einfach" : "pd-chip type-kunde"}>{person.typ ?? "Mitarbeiter"}</span>
-            <span className="pd-avatar">
+            <span className="pd-avatar ma-card-avatar">
+              {/* The rings of the Wissen Organigramm person card (Wino - Concepts 21910:1424237). */}
+              <img className="ma-card-rings" src={a.woPopRings} alt="" />
               <img src={a.avatarBg} alt="" />
               {person.photo ? <img className="ma-card-photo" src={person.photo} alt="" /> : <img className="glyph" src={a.clientBlank} alt="" />}
               {/* Online status: drawn here, not part of the photo. */}
@@ -83,15 +86,15 @@ export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage
                 </span>
               ) : null}
             </span>
+            {/* Job pill as on the Wissen Organigramm cards. */}
+            {person.role ? <span className="ma-card-role">{person.role}</span> : null}
             <p className="pd-meta">
-              {person.role}
               {person.abteilung ? (
                 <>
-                  <br />
                   {person.abteilung}
+                  <br />
                 </>
               ) : null}
-              <br />
               Makler Winter
             </p>
             <div className="pd-tiles">
@@ -112,6 +115,9 @@ export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage
               </button>
               <button type="button" role="tab" aria-selected={tab === "abteilung"} className={tab === "abteilung" ? "active" : ""} onClick={() => setTab("abteilung")}>
                 Abteilung
+              </button>
+              <button type="button" role="tab" aria-selected={tab === "kompetenzen"} className={tab === "kompetenzen" ? "active" : ""} onClick={() => setTab("kompetenzen")}>
+                Kompetenzen
               </button>
             </div>
 
@@ -147,6 +153,21 @@ export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage
                   <button type="button" className="hn-link pd-more" onClick={() => onPage("Profil")}>
                     Weitere Daten im Profil
                   </button>
+                </div>
+              </div>
+            ) : tab === "kompetenzen" ? (
+              <div className="pd-folder">
+                <span className="pd-folder-tab">
+                  <small>Kompetenzen von</small>
+                  {person.name}
+                </span>
+                <div className="pd-folder-body">
+                  {/* Same Kompetenzen as the Wissen Organigramm card and the person modal ("Mein Wissen"). */}
+                  <div className="ma-card-komp">
+                    {kompetenzenOf(person.name, person.abteilung, person.role).map((k) => (
+                      <span key={k}>{k}</span>
+                    ))}
+                  </div>
                 </div>
               </div>
             ) : (

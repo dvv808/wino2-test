@@ -282,6 +282,16 @@ export function toggleFavorite(convId: string, viewer: string) {
 }
 
 /** Starts (or finds) a chat. One person → single chat; two or more → a new group. */
+/** Opens the next ChatView on a chat with this person (e.g. the chat button of a Wissen Organigramm card). */
+let pendingContact: string | null = null;
+export const openChatWith = (name: string) => {
+  pendingContact = name;
+};
+export const pendingChatContact = () => pendingContact;
+export const clearPendingChat = () => {
+  pendingContact = null;
+};
+
 export function startChat(viewer: string, people: string[]): string {
   if (people.length === 1) {
     const found = singleWith(state.convs, viewer, people[0]);
