@@ -1,4 +1,5 @@
 import * as a from "../assets/index";
+import { ModuleMenuGroups } from "../manager/ModuleMenuGroups";
 import { AdminTab, FileTabs, LogoButton, ProfileMenu } from "../chrome";
 import { Icon, useClickOutside } from "../ui";
 import { useWorkflow } from "../workflow";
@@ -10,7 +11,7 @@ import { GlobalSearch } from "../search/GlobalSearch";
 import { ME_MEMBER, MeinProfil } from "./MeinProfil";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { EmptyPage } from "../manager/MitarbeiterView";
-import { HRM_MODULES as MA_MODULES } from "../manager/hrmModules";
+import { HRM_MODULES as MA_MODULES, moduleShort } from "../manager/hrmModules";
 import { KalenderPage } from "../home/calendar/KalenderPage";
 import { HrmListen } from "../manager/HrmListen";
 import { AbteilungScope } from "../manager/mitarbeiterAuswahl";
@@ -205,17 +206,13 @@ export function MeinBereichView() {
                       Module
                     </button>
                     <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
-                      {shownModule}
+                      <span className="module-select-text" title={shownModule}>{moduleShort(shownModule)}</span>
                       <Icon src={a.chevronDown} size={16} />
                     </button>
                   </div>
                   {moduleMenu ? (
                     <div className="module-menu" role="menu">
-                      {MA_MODULES.map((m) => (
-                        <button type="button" role="menuitem" key={m} className={m === mbModule ? "active" : ""} onClick={() => openModule(m)}>
-                          {m}
-                        </button>
-                      ))}
+                      <ModuleMenuGroups modules={MA_MODULES} active={mbModule ?? undefined} onPick={openModule} />
                     </div>
                   ) : null}
                 </div>

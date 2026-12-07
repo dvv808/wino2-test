@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import { ModuleMenuGroups } from "./ModuleMenuGroups";
 import * as a from "../assets/index";
 import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
 import { HonorarSideContext } from "../honorar/ui";
@@ -9,7 +10,7 @@ import { HrmListen } from "./HrmListen";
 import { MitarbeiterSidebar } from "./MitarbeiterSidebar";
 import { abteilungBySlug } from "./hrmTeam";
 import { AbteilungScope } from "./mitarbeiterAuswahl";
-import { HRM_AREA_MODULES, HRM_LIST_TABS, MODULE_TAB, moduleOfTab, type HrmModule } from "./hrmModules";
+import { HRM_AREA_MODULES, HRM_LIST_TABS, MODULE_TAB, moduleOfTab, type HrmModule, moduleShort } from "./hrmModules";
 import { EmptyPage } from "./MitarbeiterView";
 
 /**
@@ -81,17 +82,13 @@ export function AbteilungView() {
                       Module
                     </button>
                     <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-                      {mod}
+                      <span className="module-select-text" title={mod}>{moduleShort(mod)}</span>
                       <Icon src={a.chevronDown} size={16} />
                     </button>
                   </div>
                   {menu ? (
                     <div className="module-menu" role="menu">
-                      {HRM_AREA_MODULES.map((m) => (
-                        <button type="button" role="menuitem" key={m} className={m === mod && page === "Module" ? "active" : ""} onClick={() => openModule(m)}>
-                          {m}
-                        </button>
-                      ))}
+                      <ModuleMenuGroups modules={HRM_AREA_MODULES} active={page === "Module" ? mod : undefined} onPick={openModule} />
                     </div>
                   ) : null}
                 </div>

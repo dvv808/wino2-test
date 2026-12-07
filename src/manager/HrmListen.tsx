@@ -11,6 +11,7 @@ import { HrmReisen } from "./HrmReisen";
 import { HrmGespraeche } from "./HrmGespraeche";
 import { HrmWeiterbildung } from "./HrmWeiterbildung";
 import { HnKicker } from "../honorar/ui";
+import { moduleMenuLabel, moduleOfTab } from "./hrmModules";
 import { AbteilungScope, inAuswahl, inZeitpunkt, setSelected, useAuswahl, useAuswahlRaw } from "./mitarbeiterAuswahl";
 import { ABTEILUNGEN } from "./hrmTeam";
 import { COMMENT_ARTS, STATUS_LABEL, STATUS_ICON, ART_ICON, HR, homeofficeRows, useHrDemo, type HrStatus, type HrAntrag } from "./hrmAntraege";
@@ -353,7 +354,8 @@ export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: strin
 
   return (
     <section className={tab === "dashboard" ? "freigaben hrm-listen hrm-dash" : "freigaben hrm-listen"}>
-      <HnKicker>HRM Listen</HnKicker>
+      {/* The title names the open module (Zeitübersicht, Reiselisten …), as in the Module ▾ menu. */}
+      <HnKicker>{tab === "dashboard" ? "Dashboard" : (() => { const m = moduleOfTab(tab); return m ? moduleMenuLabel(m) : "HRM Listen"; })()}</HnKicker>
       {commented
         ? createPortal(
             <div className="wmodal" role="dialog" aria-label="Kommentar zum Antrag">

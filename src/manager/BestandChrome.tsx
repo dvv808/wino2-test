@@ -1,4 +1,5 @@
 import * as a from "../assets/index";
+import { ModuleMenuGroups, ModuleMenuHead } from "./ModuleMenuGroups";
 import { LogoButton, ProfileMenu, MeinBereichTab } from "../chrome";
 import { getPartner } from "../person/partners";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { Icon, useClickOutside } from "../ui";
 import { MitarbeiterCreate } from "./MitarbeiterCreate";
 import { useWorkflow } from "../workflow";
 import { GlobalSearch } from "../search/GlobalSearch";
-import { HRM_AREA_MODULES, MODULE_TAB, moduleOfTab, type HrmModule } from "./hrmModules";
+import { HRM_AREA_MODULES, MODULE_TAB, moduleOfTab, type HrmModule, moduleShort } from "./hrmModules";
 
 /**
  * Management area tabs (Dec 2026): Dashboard, HRM, Finanzen, Bestand, Organisation, Controlling. Berichte, Marketing
@@ -27,9 +28,9 @@ const MODULES = [
 /** The Module dropdown: Weiterbildungen and Mitarbeiter anlegen (opens the create flow). */
 /** HRM Module ▾ → Workflows (actions, not lists). */
 export const HRM_WORKFLOWS = [
-  { id: "weiterbildungs-manager", label: "Weiterbildungs-Manager", icon: a.mbEducation },
-  { id: "personalverrechnung", label: "Personalverrechnung", icon: a.personalverrechnung },
-  { id: "mitarbeiter-anlegen", label: "Mitarbeiter anlegen", icon: a.plusCircle },
+  { id: "weiterbildungs-manager", label: "Weiterbildungs-Manager", icon: a.mmEducation },
+  { id: "personalverrechnung", label: "Personalverrechnung", icon: a.mmPayroll },
+  { id: "mitarbeiter-anlegen", label: "Mitarbeiter anlegen", icon: a.mmPartnerAdd },
 ] as const;
 
 const MODULE_ITEMS = ["Weiterbildungen", "Personalverrechnung", "Mitarbeiter anlegen"] as const;
@@ -258,29 +259,26 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
             Module
           </button>
           <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            {shown}
+            <span className="module-select-text" title={shown}>{moduleShort(shown)}</span>
             <Icon src={a.chevronDown} size={16} />
           </button>
         </div>
         {menu ? (
-          <div className="module-menu" role="menu">
-            <span className="module-menu-head">Listen</span>
-            {HRM_AREA_MODULES.map((item) => (
-              <button type="button" role="menuitem" key={item} className={item === current ? "active" : ""} onClick={() => open(item)}>
-                {item}
-              </button>
-            ))}
-            <span className="module-menu-divider" aria-hidden />
-            <span className="module-menu-head">Workflows</span>
-            {HRM_WORKFLOWS.map((wf) => (
-              <button type="button" role="menuitem" key={wf.id} className={`module-menu-wf${tab === wf.id ? " active" : ""}`} onClick={() => startWorkflow(wf.id)}>
-                <span className="module-menu-wf-icon">
-                  <Icon src={wf.icon} size={16} />
-                </span>
+          <div className="module-menu two-col" role="menu">
+            <div className="module-menu-col">
+              <ModuleMenuGroups modules={HRM_AREA_MODULES} active={current} onPick={open} />
+            </div>
+            <span className="module-menu-vline" aria-hidden />
+            <div className="module-menu-col">
+            <ModuleMenuHead label="Workflows" i={1} />
+            {HRM_WORKFLOWS.map((wf, i) => (
+              <button type="button" role="menuitem" key={wf.id} style={{ "--i": i + 2 } as React.CSSProperties} className={`module-menu-wf${tab === wf.id ? " active" : ""}`} onClick={() => startWorkflow(wf.id)}>
+                <Icon src={wf.icon} size={24} />
                 {wf.label}
-                <Icon src={a.arrowRight} size={14} className="module-menu-wf-go" />
+                <Icon src={a.mmArrowLink} size={24} className="module-menu-wf-go" />
               </button>
             ))}
+          </div>
           </div>
         ) : null}
       </div>
@@ -324,7 +322,7 @@ export function BestandModuleNav({ settings = false, onSettings, onListen }: { s
             Module
           </span>
           <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            {module}
+            <span className="module-select-text" title={module}>{moduleShort(module)}</span>
             <Icon src={a.chevronDown} size={16} />
           </button>
         </div>

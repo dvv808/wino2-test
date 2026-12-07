@@ -1,4 +1,5 @@
 import * as a from "../assets/index";
+import { ModuleMenuGroups } from "./ModuleMenuGroups";
 import { AufloesungWorkflow } from "./AufloesungWorkflow";
 import { BeschaeftigungWorkflow, beschStartOf } from "./BeschaeftigungWorkflow";
 import type { BeschAreaId } from "./beschaeftigung";
@@ -19,7 +20,7 @@ import type { InvAreaId } from "./inventar";
 import type { KoopAreaId } from "./kooperation";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { KalenderPage } from "../home/calendar/KalenderPage";
-import { HRM_MODULES } from "./hrmModules";
+import { HRM_MODULES, moduleShort } from "./hrmModules";
 import { HomeWorkflows } from "../home/HomeWorkflows";
 import { KundenList } from "../home/KundenList";
 import { KommunikationPage } from "../person/KommunikationPage";
@@ -208,17 +209,13 @@ export function MitarbeiterView() {
                 Module
               </button>
               <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
-                {maModule}
+                <span className="module-select-text" title={maModule}>{moduleShort(maModule)}</span>
                 <Icon src={a.chevronDown} size={16} />
               </button>
             </div>
             {moduleMenu ? (
               <div className="module-menu" role="menu">
-                {MA_MODULES.map((item) => (
-                  <button type="button" role="menuitem" key={item} className={item === maModule && page === "Module" ? "active" : ""} onClick={() => openModule(item)}>
-                    {item}
-                  </button>
-                ))}
+                <ModuleMenuGroups modules={MA_MODULES} active={page === "Module" ? maModule : undefined} onPick={openModule} />
               </div>
             ) : null}
           </div>

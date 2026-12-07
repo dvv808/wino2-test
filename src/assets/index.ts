@@ -510,3 +510,15 @@ export { default as callPartnerAddPlus } from "./call/partner-add-plus.svg";
 export { default as callPersonOutline } from "./call/person-outline.svg";
 export { default as callRings } from "./call/rings.png";
 export { default as callAccept } from "./call/accept.svg";
+/** Module ▾ menu (Figma Wino 23264:260523). */
+export { default as mmClock } from "./icons/mm-clock.svg";
+export { default as mmTodo } from "./icons/mm-todo.svg";
+export { default as mmOffer } from "./icons/mm-offer.svg";
+export { default as mmRegie } from "./icons/mm-h2.svg";
+export { default as mmRequest } from "./icons/mm-request.svg";
+export { default as mmCar } from "./icons/mm-car.svg";
+export { default as mmEducation } from "./icons/mm-education.svg";
+export { default as mmComment } from "./icons/mm-comment.svg";
+export { default as mmPayroll } from "./icons/mm-payroll.svg";
+export { default as mmPartnerAdd } from "./icons/mm-partner-add.svg";
+export { default as mmArrowLink } from "./icons/mm-arrow-link.svg";
