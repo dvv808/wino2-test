@@ -168,7 +168,7 @@ function PersonModuleNav() {
       ))}
       {/* Verlauf always sits at the very right of this nav, on every person page. */}
       <button type="button" className="btn-secondary fg-verlauf-btn module-verlauf" onClick={openVersionHistory}>
-        <Icon src={a.history} size={18} />
+        <Icon src={a.navVerlauf} size={24} />
         <VerlaufCaption />
       </button>
     </div>

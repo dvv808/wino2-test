@@ -351,7 +351,7 @@ export function WbTerminView({ onWeiterbildungen }: { onWeiterbildungen: () => v
     <>
       <div className="module-nav">
         <button type="button" className={pill === "termin" ? "module-pill active" : "module-pill"} onClick={() => setWbTab({ pill: "termin" })}>
-          <Icon src={a.calendar} size={24} />
+          <Icon src={a.calendarNav} size={24} />
           Termin
         </button>
         {w.lernerfolg ? (

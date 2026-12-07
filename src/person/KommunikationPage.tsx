@@ -185,7 +185,75 @@ function ownThreads(me: Sender): Thread[] {
   ];
 }
 
+/** The HR shared mailbox (HRM → Mail, hr@): applications, sick notes, ÖGK, payroll questions; answers go out as HR. */
+export const HR_BOX: Sender = { name: "HR-Management", mail: "hr@makler-w1nter.demo" };
+const BEWERBER: Sender = { name: "Markus Leitner", mail: "m.leitner@bewerbung-beispiel.demo" };
+const OEGK: Sender = { name: "ÖGK Dienstgeberservice", mail: "dienstgeber@oegk-beispiel.demo" };
+const LOHN: Sender = { name: "Lohnbüro Steiermark", mail: "service@lohnbuero-beispiel.demo" };
+
+function hrThreads(me: Sender): Thread[] {
+  const sign = ["Liebe Grüße,", "Julia Heigl", "HR-Management · Makler Winter"];
+  return [
+    {
+      id: "t1",
+      subject: "Bewerbung als Kundenberater (m/w/d)",
+      tags: ["#Bewerbung", "#Kundenberater"],
+      unread: true,
+      messages: [
+        { id: "h1", from: BEWERBER, to: [me], day: "heute", time: "09:12", long: "Heute, 09:12", attachment: { name: "Lebenslauf_Markus_Leitner.pdf", type: "pdf" }, body: ["Sehr geehrte Damen und Herren,", "mit großem Interesse habe ich Ihre Ausschreibung als Kundenberater gelesen. Im Anhang finden Sie meinen Lebenslauf und meine Zeugnisse. Über eine Einladung zu einem persönlichen Gespräch freue ich mich sehr.", "Mit freundlichen Grüßen, Markus Leitner"] },
+      ],
+    },
+    {
+      id: "t2",
+      subject: "Krankmeldung",
+      tags: ["#Krankenstand"],
+      unread: true,
+      messages: [
+        { id: "h2", from: CHRISTINE, to: [me], day: "heute", time: "07:41", long: "Heute, 07:41", attachment: { name: "Arbeitsunfaehigkeitsmeldung.pdf", type: "pdf" }, body: ["Hallo HR-Team,", "ich bin heute und morgen krank geschrieben. Die Arbeitsunfähigkeitsmeldung ist im Anhang. Meine Termine habe ich im Kalender schon an die Vertretung übergeben.", "Liebe Grüße, Gertrud"] },
+      ],
+    },
+    {
+      id: "t3",
+      subject: "Anmeldebestätigung Dienstnehmer",
+      tags: ["#ÖGK", "#Anmeldung"],
+      unread: false,
+      messages: [
+        { id: "h3", from: OEGK, to: [me], day: "gestern", time: "15:20", long: "Gestern, 15:20", attachment: { name: "Anmeldebestaetigung_OEGK.pdf", type: "pdf" }, body: ["Sehr geehrte Dienstgeberin, sehr geehrter Dienstgeber,", "die Anmeldung Ihres Dienstnehmers wurde verarbeitet. Die Bestätigung finden Sie im Anhang.", "Mit freundlichen Grüßen, ÖGK Dienstgeberservice"] },
+      ],
+    },
+    {
+      id: "t4",
+      subject: "Frage zur Pendlerpauschale",
+      tags: ["#Personalverrechnung"],
+      unread: false,
+      messages: [
+        { id: "h4b", from: me, to: [PHILIP], day: "Mi", time: "11:02", long: "Mittwoch, 11:02", body: ["Hallo Philip,", "für die Pendlerpauschale brauchen wir nur den Ausdruck aus dem Pendlerrechner. Bitte schick ihn uns bis Monatsende, dann ist er in der nächsten Abrechnung drin.", ...sign] },
+        { id: "h4a", from: PHILIP, to: [me], day: "Mi", time: "09:30", long: "Mittwoch, 09:30", body: ["Hallo HR,", "ich bin umgezogen und pendle jetzt weiter. Was braucht ihr von mir für die Pendlerpauschale?", "Danke, Philip"] },
+      ],
+    },
+    {
+      id: "t5",
+      subject: "Lohnverrechnung Dezember: Unterlagen",
+      tags: ["#Personalverrechnung", "#Lohnbüro"],
+      unread: false,
+      messages: [
+        { id: "h5", from: LOHN, to: [me], day: "Di", time: "14:12", long: "Dienstag, 14:12", body: ["Liebes HR-Team,", "bitte sendet uns die Stunden, Krankenstände und Änderungen für Dezember bis zum 20. Danach erstellen wir die Abrechnungen inklusive Weihnachtsremuneration.", "Freundliche Grüße, Lohnbüro Steiermark"] },
+      ],
+    },
+    {
+      id: "t6",
+      subject: "Weiterbildungszertifikat IDD Modul 2",
+      tags: ["#Weiterbildung", "#IDD"],
+      unread: false,
+      messages: [
+        { id: "h6", from: LUCY, to: [me], day: "Mo", time: "08:05", long: "Montag, 08:05", attachment: { name: "Zertifikat_IDD_Modul2.pdf", type: "pdf" }, body: ["Hallo,", "anbei mein Zertifikat für IDD Modul 2 (4 Stunden). Die Einreichung ist auch in Wino unter Weiterbildung.", "Liebe Grüße, Julia"] },
+      ],
+    },
+  ];
+}
+
 function threadsFor(partner: Sender, partnerId: string, mailTime?: string): Thread[] {
+  if (partnerId === "hr-box") return hrThreads(partner);
   if (partnerId.startsWith("ma-")) return ownThreads(partner);
   if (partnerId === "ash") return reisepassThreads(partner);
   if (mailTime) return reisepassThreads(partner, mailTime);
@@ -302,7 +370,7 @@ const FOLDER_RULE = (me: Sender): Partial<Record<FolderId, (t: Thread) => boolea
  * `own`: a Mitarbeiter's own Kommunikation mirrored in their Mitarbeiter tab (their Firmen-Mail, same mailbox UI);
  * without it the page shows the open partner file's Kommunikation.
  */
-export function KommunikationPage({ own, home }: { own?: Sender; home?: boolean } = {}) {
+export function KommunikationPage({ own, home, box }: { own?: Sender; home?: boolean; box?: string } = {}) {
   useMailVersion();
   const workflow = useWorkflow();
   const personName = own?.name ?? workflow.personName;
@@ -311,7 +379,8 @@ export function KommunikationPage({ own, home }: { own?: Sender; home?: boolean 
 
   if (home && own) {
     // Home → Kommunikation → E-Mail: the main mailbox with its folders (Figma 7096:85560).
-    const all = mailboxThreads(own, `ma-${own.name}`, undefined, false);
+    const boxId = box ?? `ma-${own.name}`;
+    const all = mailboxThreads(own, boxId, undefined, false);
     const rule = FOLDER_RULE(own);
     const count = (id: FolderId) => (id === "eingang" ? all.filter((t) => INBOX(t) && t.unread).length : rule[id] ? all.filter(rule[id]!).length : 0);
     const current = FOLDERS.flat().find((f) => f.id === folder)!;
@@ -348,7 +417,7 @@ export function KommunikationPage({ own, home }: { own?: Sender; home?: boolean 
         </aside>
         <main className="pp-main km-main">
           {folder === "eingang" || rule[folder] ? (
-            <Mailbox key={folder} partner={own} partnerId={`ma-${own.name}`} reisepass={false} only={folder === "eingang" ? undefined : rule[folder]} />
+            <Mailbox key={folder} partner={own} partnerId={boxId} reisepass={false} only={folder === "eingang" ? undefined : rule[folder]} />
           ) : (
             <section className="mb-empty km-tba">
               <h1>{current.label}</h1>

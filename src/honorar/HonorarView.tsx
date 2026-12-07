@@ -1,4 +1,5 @@
 import { MANAGEMENT_AREAS } from "../manager/BestandChrome";
+import { ModulePick } from "../manager/ModuleMenuGroups";
 import * as a from "../assets/index";
 import { BestandMainNav } from "../manager/BestandChrome";
 import { Icon } from "../ui";
@@ -23,10 +24,6 @@ import { useEffect, useState } from "react";
 
 export function FinanzenModuleNav() {
   const { openManager } = useWorkflow();
-  const { state, setTestMode, markNoticesRead } = useHonorar();
-  const [notices, setNotices] = useState(false);
-  const unread = state.notices.filter((notice) => !notice.read).length;
-
   return (
     <div className="module-nav">
       <button
@@ -34,17 +31,19 @@ export function FinanzenModuleNav() {
         className="module-pill"
         onClick={() => openManager()}
       >
-        <Icon src={a.tickList} size={24} />
-        Dashboard &amp; Listen
+        <Icon src={a.dashboard} size={24} />
+        Dashboard
       </button>
-      <button type="button" className="module-pill active">
-        <Icon src={a.honorar} size={24} />
-        Forderungen
-      </button>
-      <button type="button" className="module-pill">
-        <Icon src={a.navBank} size={24} />
-        Verbindlichkeiten
-      </button>
+      {/* Finanzen nav = Wino - Comps 1523:40261: Dashboard, Module (Forderungen, Verbindlichkeiten: no page yet), group, Verlauf. */}
+      <ModulePick
+        title="Finanzen"
+        items={[
+          { id: "forderungen", label: "Forderungen", icon: a.honorar },
+          { id: "verbindlichkeiten", label: "Verbindlichkeiten", icon: a.navBank },
+        ]}
+        active="forderungen"
+        onPick={() => undefined}
+      />
       <div className="module-group">
         <button type="button" className="module-pill ghost">
           <Icon src={a.navFolder} size={24} />
@@ -60,45 +59,17 @@ export function FinanzenModuleNav() {
         </button>
         <button type="button" className="module-pill ghost">
           <Icon src={a.navTodo} size={24} />
-          Aufgaben
+          Aufgaben Übersicht
         </button>
       </div>
       <button
         type="button"
-        className="module-pill"
-        onClick={() => setTestMode(!state.testMode)}
-      >
-        <Icon src={a.settings} size={24} />
-        Settings
-      </button>
-      <button
-        type="button"
-        className="module-pill"
+        className="module-pill ghost module-history"
         onClick={() => window.dispatchEvent(new Event("honorar-verlauf"))}
       >
-        <Icon src={a.navHistory} size={24} />
+        <Icon src={a.navVerlauf} size={24} />
         Verlauf
       </button>
-      <button
-        type="button"
-        className="module-pill"
-        aria-label="Nachrichten"
-        onClick={() => {
-          setNotices((value) => !value);
-          markNoticesRead();
-        }}
-      >
-        <Icon src={a.requestSmall} size={24} />
-        {unread ? <span className="hn-count">{unread}</span> : null}
-      </button>
-      {notices ? (
-        <div className="hn-notices">
-          {state.notices.length === 0 ? <p>Keine Nachrichten.</p> : null}
-          {state.notices.map((notice) => (
-            <p key={notice.id}>{notice.text}</p>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

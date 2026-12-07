@@ -36,6 +36,8 @@ export { default as caret } from "./icons/caret.svg";
 export { default as radioOff } from "./icons/radio-off.svg";
 export { default as radioOn } from "./icons/radio-on.svg";
 export { default as calendar } from "./icons/calendar.svg";
+/** Nav pill version (Figma: glyph ≤ 18px in the 24px box). */
+export { default as calendarNav } from "./icons/calendar-nav.svg";
 export { default as selectCaret } from "./icons/select-caret.svg";
 export { default as avatarBg } from "./icons/avatar-bg.svg";
 export { default as idDeco } from "./icons/id-deco.svg";
@@ -170,6 +172,8 @@ export { default as honorar } from "./icons/honorar.svg";
 export { default as navBank } from "./icons/nav-bank.svg";
 export { default as navTodo } from "./icons/nav-todo.svg";
 export { default as navHistory } from "./icons/nav-history.svg";
+/** Verlauf in every third nav (Figma Icon_LogVerlaufHistory, Wino 23264:262962). */
+export { default as navVerlauf } from "./icons/nav-verlauf.svg";
 export { default as todo } from "./icons/todo.svg";
 export { default as mgmtAreaShelf } from "./icons/mgmt-area-shelf.svg";
 export { default as mgmtAreaPerson } from "./icons/mgmt-area-person.svg";

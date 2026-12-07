@@ -11,6 +11,7 @@ import { DeleteWarning } from "./DeleteWarning";
 import { FreigabenPanel, type BestandListenTab } from "./FreigabenPanel";
 import { FreigabePage } from "./FreigabePage";
 import { HrmListen } from "./HrmListen";
+import { HR_BOX, KommunikationPage } from "../person/KommunikationPage";
 import { INFRA_TABS, InfraNav, InfrastrukturView, type InfraTab } from "./InfrastrukturView";
 import { HrmSettings, SETTINGS_TABS, type SettingsArea } from "./HrmSettings";
 import { PruefungFreigabe } from "./PruefungFreigabe";
@@ -63,7 +64,7 @@ export function ManagerView() {
   // Area (Bestand / HRM) and list tab live in the URL: management/<area>/<tab>.
   const { managerNav, setManagerNav } = useWorkflow();
   const area = managerNav.area === "hrm" ? "HRM" : managerNav.area === "infrastruktur" ? "Organisation" : "Bestand";
-  const infraTab = (INFRA_TABS.some((t) => t.id === managerNav.tab) ? managerNav.tab : "mail") as InfraTab;
+  const infraTab = (managerNav.tab === "dashboard" || INFRA_TABS.some((t) => t.id === managerNav.tab) ? managerNav.tab : "mail") as InfraTab | "dashboard";
   const listenTab = (managerNav.area === "bestand" ? managerNav.tab : "freigaben") as BestandListenTab;
   /** HRM → Settings (management/hrm/organigramm | regelung). */
   const settingsArea = area === "HRM" && (SETTINGS_TABS as string[]).includes(managerNav.tab) ? (managerNav.tab as SettingsArea) : null;
@@ -179,7 +180,10 @@ export function ManagerView() {
           <BestandModuleNav settings={settingsArea !== null} onListen={() => setManagerNav({ area: "bestand", tab: "freigaben" })} />
         )}
 
-        {settingsArea ? (
+        {area === "HRM" && managerNav.tab === "mail" && !settingsArea ? (
+          // HRM → Mail: the HR shared mailbox with its folders, like Home → Kommunikation → E-Mail.
+          <KommunikationPage key="hr-mail" home own={HR_BOX} box="hr-box" />
+        ) : settingsArea ? (
           <div className="content-shell bestand-body hrm-settings">
             <HrmSettings area={settingsArea} onArea={(tab) => setManagerNav({ area: "hrm", tab })} />
           </div>

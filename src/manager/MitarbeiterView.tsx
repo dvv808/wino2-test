@@ -20,7 +20,7 @@ import type { InvAreaId } from "./inventar";
 import type { KoopAreaId } from "./kooperation";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { KalenderPage } from "../home/calendar/KalenderPage";
-import { HRM_MODULES, moduleShort } from "./hrmModules";
+import { HRM_MODULES, moduleShort, moduleIcon } from "./hrmModules";
 import { HomeWorkflows } from "../home/HomeWorkflows";
 import { KundenList } from "../home/KundenList";
 import { KommunikationPage } from "../person/KommunikationPage";
@@ -44,7 +44,7 @@ const MIRROR: Record<"Bestand" | "Planner", { label: string; icon: string }[]> =
   ],
   Planner: [
     { label: "Dashboard", icon: a.dashboard },
-    { label: "Kalender", icon: a.calendar },
+    { label: "Kalender", icon: a.calendarNav },
     { label: "Workflows & To-Dos", icon: a.moduleWorkflow },
     { label: "Notizblock", icon: a.navNotes },
     { label: "Meine Dateien", icon: a.navFolder },
@@ -205,10 +205,10 @@ export function MitarbeiterView() {
           <div className="module-pick" ref={moduleRef}>
             <div className={`module-pill module-select${moduleMenu ? " open" : ""}${page === "Module" ? " active" : ""}`}>
               <button type="button" className="module-select-label" onClick={() => openModule(maModule)}>
-                <Icon src={a.category} size={24} />
                 Module
               </button>
               <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
+                <Icon src={moduleIcon(maModule)} size={24} />
                 <span className="module-select-text" title={maModule}>{moduleShort(maModule)}</span>
                 <Icon src={a.chevronDown} size={16} />
               </button>
@@ -235,7 +235,7 @@ export function MitarbeiterView() {
             </button>
           ))}
           <button type="button" className={page === "Verlauf" ? "module-pill ghost module-history active" : "module-pill ghost module-history"} onClick={() => setPage("Verlauf")}>
-            <Icon src={a.filterLines} size={24} />
+            <Icon src={a.navVerlauf} size={24} />
             Verlauf
           </button>
         </div>

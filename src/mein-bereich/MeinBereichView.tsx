@@ -11,7 +11,7 @@ import { GlobalSearch } from "../search/GlobalSearch";
 import { ME_MEMBER, MeinProfil } from "./MeinProfil";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { EmptyPage } from "../manager/MitarbeiterView";
-import { HRM_MODULES as MA_MODULES, moduleShort } from "../manager/hrmModules";
+import { HRM_MODULES as MA_MODULES, moduleShort, moduleIcon } from "../manager/hrmModules";
 import { KalenderPage } from "../home/calendar/KalenderPage";
 import { HrmListen } from "../manager/HrmListen";
 import { AbteilungScope } from "../manager/mitarbeiterAuswahl";
@@ -35,7 +35,7 @@ const PAGES: Record<Area, { label: string; icon: string }[]> = {
   "Mein Bereich": [
     { label: "Dashboard", icon: a.dashboard },
     { label: "Profil", icon: a.moduleProfile },
-    { label: "Dokumente", icon: a.folder },
+    { label: "Dokumente", icon: a.navFolder },
   ],
   Bestand: [
     { label: "Dashboard", icon: a.dashboard },
@@ -202,10 +202,10 @@ export function MeinBereichView() {
                 <div className="module-pick" ref={moduleRef}>
                   <div className={`module-pill module-select${moduleMenu ? " open" : ""}${mbModule ? " active" : ""}`}>
                     <button type="button" className="module-select-label" onClick={() => openModule(shownModule)}>
-                      <Icon src={a.category} size={24} />
                       Module
                     </button>
                     <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
+                      <Icon src={moduleIcon(shownModule)} size={24} />
                       <span className="module-select-text" title={shownModule}>{moduleShort(shownModule)}</span>
                       <Icon src={a.chevronDown} size={16} />
                     </button>

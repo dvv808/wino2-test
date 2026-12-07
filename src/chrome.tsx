@@ -985,7 +985,7 @@ export function WorkflowTabNav({ onVerlauf }: { onVerlauf?: () => void }) {
         ))}
       </div>
       <button type="button" className="module-verlauf wf-tab-verlauf" onClick={onVerlauf} disabled={!onVerlauf}>
-        <Icon src={a.navHistory} size={24} />
+        <Icon src={a.navVerlauf} size={24} />
         Verlauf
       </button>
     </div>
@@ -1033,8 +1033,8 @@ export function ContentNav({
           {pending ? <span className="content-nav-badge">{pending}</span> : null}
         </button>
       </div>
-      <button type="button" className="content-nav-item ghost">
-        <Icon src={a.filterLines} size={24} />
+      <button type="button" className="content-nav-item ghost content-nav-verlauf">
+        <Icon src={a.navVerlauf} size={24} />
         Verlauf
       </button>
     </div>

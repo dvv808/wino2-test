@@ -32150,7 +32150,9 @@ button.wo-tag:hover {
 /* Module ▾ pill: fixed width (Figma 241px, +7 so "Beantragungen" fits) so the nav never jumps; the value shows the short module name. */
 .module-nav .module-select { width: 248px; flex: none; }
 .module-nav .module-select-value { flex: 1; min-width: 0; justify-content: space-between; }
-.module-select-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Value = icon, text right after it (left-aligned), chevron at the end (Figma 23264:262962). */
+.module-nav .module-select-value { gap: 8px; padding-right: 14px; }
+.module-select-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 /* Module ▾ menu opening: the card drops in softly from the pill (fade + 6px + slight scale from the top left),
    then the captions and items follow one after another. */
 @keyframes module-menu-in {

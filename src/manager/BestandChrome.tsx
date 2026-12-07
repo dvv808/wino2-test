@@ -7,7 +7,7 @@ import { Icon, useClickOutside } from "../ui";
 import { MitarbeiterCreate } from "./MitarbeiterCreate";
 import { useWorkflow } from "../workflow";
 import { GlobalSearch } from "../search/GlobalSearch";
-import { HRM_AREA_MODULES, MODULE_TAB, moduleOfTab, type HrmModule, moduleShort } from "./hrmModules";
+import { HRM_AREA_MODULES, MODULE_TAB, moduleOfTab, type HrmModule, moduleShort, moduleIcon } from "./hrmModules";
 
 /**
  * Management area tabs (Dec 2026): Dashboard, HRM, Finanzen, Bestand, Organisation, Controlling. Berichte, Marketing
@@ -233,6 +233,7 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
   const current = moduleOfTab(tab);
   const [last, setLast] = useState<HrmModule>(current ?? "Beantragungen");
   const shown = current ?? last;
+  const openWf = settings ? undefined : HRM_WORKFLOWS.find((wf) => wf.id === tab);
   const ref = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
   const open = (m: HrmModule) => {
     setMenu(false);
@@ -253,13 +254,14 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
       </button>
 
       <div className="module-pick" ref={ref}>
-        <div className={`module-pill module-select${menu ? " open" : ""}${!settings && current ? " active" : ""}`}>
-          <button type="button" className="module-select-label" onClick={() => open(shown)}>
-            <Icon src={a.category} size={24} />
+        <div className={`module-pill module-select${menu ? " open" : ""}${!settings && (current || openWf) ? " active" : ""}`}>
+          <button type="button" className="module-select-label" onClick={() => (openWf ? setMenu(!menu) : open(shown))}>
             Module
           </button>
           <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            <span className="module-select-text" title={shown}>{moduleShort(shown)}</span>
+            {/* An open workflow page (Weiterbildungs-Manager, Personalverrechnung) shows in the pill like a module. */}
+            <Icon src={openWf ? openWf.icon : moduleIcon(shown)} size={24} />
+            <span className="module-select-text" title={openWf ? openWf.label : shown}>{moduleShort(openWf ? openWf.label : shown)}</span>
             <Icon src={a.chevronDown} size={16} />
           </button>
         </div>
@@ -284,17 +286,26 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
       </div>
 
       <div className="module-group">
-        {MODULES.map((module) => (
-          <button type="button" className="module-pill ghost" key={module.label}>
-            <Icon src={module.icon} size={24} />
-            {module.label}
-          </button>
-        ))}
+        {MODULES.map((module) => {
+          // HRM → Mail: the HR shared mailbox (hr@).
+          const mail = module.label === "Mail";
+          return (
+            <button type="button" className={mail && !settings && tab === "mail" ? "module-pill active" : "module-pill ghost"} key={module.label} onClick={mail ? () => onTab("mail") : undefined}>
+              <Icon src={module.icon} size={24} />
+              {module.label}
+            </button>
+          );
+        })}
       </div>
 
       <button type="button" className={settings ? "module-pill active" : "module-pill"} onClick={onSettings}>
         <Icon src={a.settings} size={24} />
         Settings
+      </button>
+
+      <button type="button" className="module-pill ghost module-history">
+        <Icon src={a.navVerlauf} size={24} />
+        Verlauf
       </button>
 
       {create ? <MitarbeiterCreate onClose={() => setCreate(false)} /> : null}
@@ -318,10 +329,10 @@ export function BestandModuleNav({ settings = false, onSettings, onListen }: { s
       <div className="module-pick" ref={ref}>
         <div className={menu ? "module-pill module-select open" : "module-pill module-select"}>
           <span className="module-select-label">
-            <Icon src={a.category} size={24} />
             Module
           </span>
           <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            <Icon src={MODULE_ICON[module]} size={24} />
             <span className="module-select-text" title={module}>{moduleShort(module)}</span>
             <Icon src={a.chevronDown} size={16} />
           </button>

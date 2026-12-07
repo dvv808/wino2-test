@@ -20,7 +20,7 @@ type Area = (typeof AREAS)[number];
 /** Ordner Zuordnung (build and link) and Spaces (the outcome) belong together, like a pill group in HRM. */
 const PAIR = [
   { id: "zuordnung", label: "Ordner Zuordnung", icon: a.verknuepfung },
-  { id: "spaces", label: "Spaces", icon: a.folder },
+  { id: "spaces", label: "Spaces", icon: a.navFolder },
 ] as const;
 const PAGES = [
   { id: "typen", label: "Dokumenttypen", icon: a.docList },

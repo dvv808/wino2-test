@@ -1,6 +1,7 @@
 import type React from "react";
-import { Fragment } from "react";
-import { Icon } from "../ui";
+import { Fragment, useState } from "react";
+import * as a from "../assets/index";
+import { Icon, useClickOutside } from "../ui";
 import { MODULE_GROUPS, MODULE_ICON, moduleMenuLabel, type HrmModule } from "./hrmModules";
 
 /** A Module ▾ section caption: 11px uppercase text (Figma Wino 23264:260523). */
@@ -31,5 +32,46 @@ export function ModuleMenuGroups({ modules, active, onPick }: { modules: readonl
         </Fragment>
       ))}
     </>
+  );
+}
+
+/**
+ * A Module ▾ pill with a plain list (one section): Organisation (Mail, Telefonie …), Finanzen (Forderungen,
+ * Verbindlichkeiten). Same look as the HRM one; the value shows the picked module with its icon.
+ */
+export function ModulePick<T extends string>({ title, items, active, onPick }: { title: string; items: { id: T; label: string; icon: string; short?: string }[]; active?: T; onPick: (id: T) => void }) {
+  const [menu, setMenu] = useState(false);
+  const [last, setLast] = useState<T>(active ?? items[0].id);
+  const shown = items.find((t) => t.id === (active ?? last)) ?? items[0];
+  const ref = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
+  const open = (id: T) => {
+    setMenu(false);
+    setLast(id);
+    onPick(id);
+  };
+  return (
+    <div className="module-pick" ref={ref}>
+      <div className={`module-pill module-select${menu ? " open" : ""}${active ? " active" : ""}`}>
+        <button type="button" className="module-select-label" onClick={() => open(shown.id)}>
+          Module
+        </button>
+        <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          <Icon src={shown.icon} size={24} />
+          <span className="module-select-text" title={shown.label}>{shown.short ?? shown.label}</span>
+          <Icon src={a.chevronDown} size={16} />
+        </button>
+      </div>
+      {menu ? (
+        <div className="module-menu" role="menu">
+          <ModuleMenuHead label={title} />
+          {items.map((t, i) => (
+            <button type="button" role="menuitem" key={t.id} className={t.id === active ? "module-menu-item active" : "module-menu-item"} style={{ "--i": i + 1 } as React.CSSProperties} onClick={() => open(t.id)}>
+              <Icon src={t.icon} size={24} />
+              {t.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }

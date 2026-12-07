@@ -10,7 +10,7 @@ import { HrmListen } from "./HrmListen";
 import { MitarbeiterSidebar } from "./MitarbeiterSidebar";
 import { abteilungBySlug } from "./hrmTeam";
 import { AbteilungScope } from "./mitarbeiterAuswahl";
-import { HRM_AREA_MODULES, HRM_LIST_TABS, MODULE_TAB, moduleOfTab, type HrmModule, moduleShort } from "./hrmModules";
+import { HRM_AREA_MODULES, HRM_LIST_TABS, MODULE_TAB, moduleOfTab, type HrmModule, moduleShort, moduleIcon } from "./hrmModules";
 import { EmptyPage } from "./MitarbeiterView";
 
 /**
@@ -78,10 +78,10 @@ export function AbteilungView() {
                 <div className="module-pick" ref={moduleRef}>
                   <div className={`module-pill module-select${menu ? " open" : ""}${page === "Module" ? " active" : ""}`}>
                     <button type="button" className="module-select-label" onClick={() => openModule(mod)}>
-                      <Icon src={a.category} size={24} />
                       Module
                     </button>
                     <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+                      <Icon src={moduleIcon(mod)} size={24} />
                       <span className="module-select-text" title={mod}>{moduleShort(mod)}</span>
                       <Icon src={a.chevronDown} size={16} />
                     </button>

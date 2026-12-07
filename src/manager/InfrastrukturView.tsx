@@ -4,6 +4,8 @@ import { DmsTable, type DmsColumn } from "../dms/ui";
 import { HnKicker } from "../honorar/ui";
 import { Field, Select, Text } from "../person/forms";
 import { Icon, Snackbar } from "../ui";
+import { ModulePick } from "./ModuleMenuGroups";
+import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { setPhoto } from "../photos";
 import { DmsUpload } from "../dms/upload";
 import { useWorkflow } from "../workflow";
@@ -36,16 +38,44 @@ export const INFRA_TABS: { id: InfraTab; label: string; icon: string }[] = [
   { id: "marketing", label: "Marketing", icon: a.jpg },
 ];
 
-/** Management → Infrastruktur: its own pill row (third nav) under the area tabs. */
-export function InfraNav({ tab, onTab }: { tab: InfraTab; onTab: (tab: InfraTab) => void }) {
+/** Dokumente · Notizen · Mail · Aufgaben Übersicht: the shared group of every area nav (as in HRM). */
+const NAV_GROUP = [
+  { label: "Dokumente", icon: a.navFolder },
+  { label: "Notizen", icon: a.navNotes },
+  { label: "Mail", icon: a.navMail },
+  { label: "Aufgaben Übersicht", icon: a.navTodo },
+];
+/** Shorter pill names so the fixed-width Module pill never cuts them. */
+const INFRA_SHORT: Partial<Record<InfraTab, string>> = { tokens: "Tokens", hardware: "Hardware" };
+
+/**
+ * Management → Organisation third nav, built like the HRM one: Dashboard, Module ▾ (Mail, Telefonie,
+ * Tokens & Schlüssel, Hardware & Software, Marketing), Dokumente · Notizen · Mail · Aufgaben Übersicht.
+ */
+export function InfraNav({ tab, onTab }: { tab: InfraTab | "dashboard"; onTab: (tab: InfraTab | "dashboard") => void }) {
+  const current = INFRA_TABS.find((t) => t.id === tab);
   return (
     <div className="module-nav">
-      {INFRA_TABS.map((t) => (
-        <button type="button" key={t.id} className={t.id === tab ? "module-pill active" : "module-pill"} onClick={() => onTab(t.id)}>
-          <Icon src={t.icon} size={24} />
-          {t.label}
-        </button>
-      ))}
+      <button type="button" className={tab === "dashboard" ? "module-pill active" : "module-pill"} onClick={() => onTab("dashboard")}>
+        <Icon src={a.dashboard} size={24} />
+        Dashboard
+      </button>
+
+      <ModulePick title="Organisation" items={INFRA_TABS.map((t) => ({ ...t, short: INFRA_SHORT[t.id] }))} active={current?.id} onPick={onTab} />
+
+      <div className="module-group">
+        {NAV_GROUP.map((m) => (
+          <button type="button" className="module-pill ghost" key={m.label}>
+            <Icon src={m.icon} size={24} />
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <button type="button" className="module-pill ghost module-history">
+        <Icon src={a.navVerlauf} size={24} />
+        Verlauf
+      </button>
     </div>
   );
 }
@@ -88,8 +118,18 @@ function Status({ ok, text }: { ok: boolean; text: string }) {
   return <span className={`status-pill ${ok ? "done" : "open"}`}>{text}</span>;
 }
 
-export function InfrastrukturView({ tab }: { tab: InfraTab }) {
+export function InfrastrukturView({ tab }: { tab: InfraTab | "dashboard" }) {
   useInfra();
+  if (tab === "dashboard")
+    return (
+      <div className="content-shell mb-body">
+        <section className="mb-empty">
+          <ConstructionArt />
+          <h1>Seite noch im Aufbau</h1>
+          <p>Diese Seite wird noch erstellt und wird veröffentlicht sobald sie fertig entwickelt wurde.</p>
+        </section>
+      </div>
+    );
   const meta = INFRA_TABS.find((t) => t.id === tab) ?? INFRA_TABS[0];
   return (
     <div className="content-shell bestand-body">

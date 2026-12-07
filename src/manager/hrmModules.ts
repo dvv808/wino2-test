@@ -46,7 +46,7 @@ export const MODULE_GROUPS: { label: string; icon: string; items: HrmModule[] }[
 
 /** Icon and label of each module in the Module ▾ menu (Figma Wino 23264:260523). */
 export const MODULE_ICON: Record<HrmModule, string> = {
-  "Arbeitszeit & Kalender": a.calendar,
+  "Arbeitszeit & Kalender": a.calendarNav,
   Zeitübersichten: a.mmClock,
   "AZ Aufzeichnungen / Abschlüsse": a.mmTodo,
   "AZ Überträge": a.mmOffer,
@@ -68,10 +68,14 @@ export const groupOf = (module: string) => MODULE_GROUPS.find((g) => (g.items as
 
 /** Short name shown in the Module ▾ pill (fixed width, so the nav never jumps); the menu keeps the full names. */
 const SHORT: Partial<Record<string, string>> = {
-  "Arbeitszeit & Kalender": "Kalender",
+  "Arbeitszeit & Kalender": "Arbeitszeit",
   "AZ Aufzeichnungen / Abschlüsse": "AZ Abschlüsse",
   Zeitübersichten: "Zeitübersicht",
   Personalverrechnung: "Personalverr.",
+  "Weiterbildungs-Manager": "WB-Manager",
   "Mitarbeiter anlegen": "MA anlegen",
 };
 export const moduleShort = (module: string) => SHORT[module] ?? module;
+
+/** Icon of a module for the Module pill (the value carries the icon, the "Module" label none). */
+export const moduleIcon = (module: string) => (MODULE_ICON as Record<string, string>)[module] ?? a.category;

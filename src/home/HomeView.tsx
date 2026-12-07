@@ -27,7 +27,7 @@ const AREAS: Area[] = ["Planner", "Kommunikation", "Bestand", "Wissen"];
 const PAGES: Record<Area, { label: string; icon: string }[]> = {
   Planner: [
     { label: "Dashboard", icon: a.dashboard },
-    { label: "Kalender", icon: a.calendar },
+    { label: "Kalender", icon: a.calendarNav },
     { label: "Workflows & To-Dos", icon: a.moduleWorkflow },
     { label: "Notizblock", icon: a.navNotes },
     { label: "Meine Dateien", icon: a.navFolder },
@@ -145,7 +145,7 @@ export function HomeView() {
             </button>
           ) : area === "Bestand" ? null : (
           <button type="button" className="module-pill ghost module-history">
-            <Icon src={a.filterLines} size={24} />
+            <Icon src={a.navVerlauf} size={24} />
             Verlauf
           </button>
           )}
