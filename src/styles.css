@@ -31892,11 +31892,12 @@ button.wo-tag:hover {
 @keyframes call-ring-run { to { --call-angle: 360deg; } }
 .call-widget.ringing { box-shadow: 0 0 30px 14px rgba(255, 255, 255, .4), 0 7px 12px #afc0cc, inset 0 0 0 4px rgba(198, 224, 196, .21); }
 .call-widget.ringing .call-avatar { animation: call-ring-pulse 1.2s ease-in-out infinite; }
+.call-widget.mini.ringing .call-mini-avatar { animation: call-ring-pulse 1.2s ease-in-out infinite; }
 @keyframes call-ring-pulse { 50% { box-shadow: 0 0 0 6px rgba(105, 186, 97, .25); } }
 .call-incoming { position: absolute; left: 0; right: 0; top: 183px; font-size: 21px; font-weight: 400; line-height: 25px; text-align: center; }
 .call-incoming-phone { position: absolute; left: 0; right: 0; top: 228px; font-size: 17px; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
 .call-end.call-accept { border-color: rgba(209, 224, 207, .3); background: linear-gradient(180deg, #348d2c 0%, #69ba61 100%); box-shadow: 0 0 0 1px #69ba61; }
-@media (prefers-reduced-motion: reduce) { .call-ring-glow, .call-widget.ringing .call-avatar { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .call-ring-glow, .call-widget.ringing .call-avatar, .call-widget.mini.ringing .call-mini-avatar { animation: none; } }
 /* Organisation → Tokens & Schlüssel / Hardware & Software: edit overlay */
 .infra-inv-modal { width: 620px; display: flex; flex-direction: column; gap: 14px; }
 .infra-inv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
@@ -32571,3 +32572,14 @@ button.lek-tick:hover { border-color: #6c7a84; }
 .wbr-assist dl > div { display: flex; justify-content: space-between; gap: 12px; }
 .wbr-assist dd { margin: 0; font-weight: 500; text-align: right; }
 .wbc-field > .wbr { margin-top: 18px; }
+
+/* Third nav too wide (Figma Wino 9432:59582): pills that do not fit hide from the end into the "Mehr ▾" pill (NavOverflow.tsx). */
+.module-nav > .nav-hidden { display: none !important; }
+.module-nav .module-select.nav-more { width: 244px; flex: none; }
+.module-nav .module-select.nav-more .module-select-label, .module-nav .module-select.nav-more .module-select-open .icon { flex: none; }
+.module-nav .module-select.nav-more .module-select-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.module-nav .module-select.nav-more[hidden] { display: none; }
+.module-nav .module-select.nav-more .module-select-chevron .icon { transition: transform 180ms ease; }
+.module-nav .module-select.nav-more.open .module-select-chevron .icon { transform: rotate(180deg); }
+.nav-more-menu.module-menu { position: fixed; z-index: 3200; }
+.nav-more-noicon { width: 24px; flex: none; }

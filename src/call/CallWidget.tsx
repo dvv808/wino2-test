@@ -42,7 +42,8 @@ export function CallWidget() {
   );
   if (mini)
     return (
-      <div className="call-widget mini" role="dialog" aria-label={`Anruf: ${title}`}>
+      <div className={`call-widget mini${call.ringing ? " ringing" : ""}`} role="dialog" aria-label={`Anruf: ${title}`}>
+        {call.ringing ? <span className="call-ring-glow" aria-hidden /> : null}
         <button type="button" className="call-mini-open" onClick={() => setMini(false)} title="Anruf öffnen">
           <span className={call.photo ? "call-mini-avatar" : "call-mini-avatar blank"}>
             <img src={call.photo || a.callPersonOutline} alt="" />

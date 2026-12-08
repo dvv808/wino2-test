@@ -1,3 +1,4 @@
+import { NavOverflow } from "./NavOverflow";
 import { MitarbeiterView } from "./manager/MitarbeiterView";
 import { usePhotos } from "./photos";
 import { StepFade, WaveStepper } from "./stepperOverflow";
@@ -441,6 +442,7 @@ export default function App() {
               <PartnerCreate />
               <WidgetBar />
               <CallWidget />
+              <NavOverflow />
             </KonzernLinksProvider>
           </CompanyGroupsProvider>
         </FamilyLinksProvider>
