@@ -203,7 +203,10 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
         onMouseDown={(event) => at && event.stopPropagation()}
         onClick={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
-          setAt(at ? null : { top: rect.bottom + 4, left: Math.max(8, rect.right - 224) });
+          // Opens upwards when the rows below the window edge would hide it (last rows of a table).
+          const height = items.length * 38 + 36;
+          const top = rect.bottom + 4 + height > window.innerHeight - 8 ? Math.max(8, rect.top - 4 - height) : rect.bottom + 4;
+          setAt(at ? null : { top, left: Math.max(8, rect.right - 224) });
         }}
       >
         <img src={a.contextMenu} alt="" width={24} height={24} />

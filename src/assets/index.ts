@@ -530,3 +530,10 @@ export { default as mmArrowLink } from "./icons/mm-arrow-link.svg";
 export { default as phoneNav } from "./icons/phone-nav.svg";
 export { default as keyNav } from "./icons/key-nav.svg";
 export { default as inventoryNav } from "./icons/inventory-nav.svg";
+/* WB-Manager (Figma Wino 18526:291533): Icon_CashRulesEverythingAroundMeCREAM (Ausbildungskosten), Icon_QuestionnaireEditor. */
+export { default as wbKosten } from "./icons/wb-kosten.svg";
+export { default as wbFragen } from "./icons/wb-fragen.svg";
+export { default as lekWaves } from "./icons/lek-waves.svg";
+export { default as reiseCarDisc } from "./icons/reise-car-disc.svg";
+export { default as reiseAttentionDisc } from "./icons/reise-attention-disc.svg";
+export { default as reiseSquares } from "./icons/reise-squares.svg";

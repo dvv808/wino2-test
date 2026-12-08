@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import * as a from "../assets/index";
 import { Icon } from "../ui";
 import { member } from "../manager/hrmTeam";
 import { angebotOf, findWeiterbildung, hasIdd, hoursText, lernerfolgErgebnis, maStatus, MA_STATUS_LABEL, onWeiterbildungChange, type Weiterbildung } from "../manager/weiterbildung";
+import { lernerfolgOf } from "../manager/wbStore";
 import { setWbTab, wbTab, onWbTab } from "./wbTermin";
 import { dateRange, useEinreichen } from "./MeineWeiterbildungen";
 
@@ -11,7 +12,8 @@ import { dateRange, useEinreichen } from "./MeineWeiterbildungen";
  * Lernerfolgskontrolle (only for courses with one). Termin = the date, place, description and status of this Termin
  * (not designed yet: built from the Kalender popover). Lernerfolgskontrolle on the dark panel: Start → 12 questions
  * (multiple answers) → Erfolgreich (≥ 75 % right; the course is Abgeschlossen and goes to HR) / Nicht erfolgreich
- * (Lernerfolg wiederholen).
+ * (Lernerfolg wiederholen). Questions set in HRM → Weiterbildungs-Manager (Fragen-Editor) replace the standard 12; such
+ * a test opens only from its Freischaltung (Datum + Uhrzeit).
  */
 
 type Q = { q: string; options: string[]; right: number[] };
@@ -98,20 +100,73 @@ const QUESTIONS: Q[] = [
   },
 ];
 const PASS = 0.75;
+/** The answers of the last attempt per Weiterbildung (this session), for "Fragen und Antworten anzeigen". */
+const lastAnswers = new Map<string, number[][]>();
+
+/** The questions of this course: the Manager's Fragen-Editor if it has any, else the standard set. */
+function testOf(angebotId: string): { questions: Q[]; ab?: Date } {
+  const angebot = angebotOf(angebotId);
+  const lk = angebot ? lernerfolgOf(angebot) : undefined;
+  const own = (lk?.fragen ?? [])
+    .map((f) => ({ frage: f.frage.trim(), antworten: f.antworten.filter((x) => x.text.trim()) }))
+    .filter((f) => f.frage && f.antworten.some((x) => x.richtig))
+    .map((f): Q => ({ q: f.frage, options: f.antworten.map((x) => x.text), right: f.antworten.flatMap((x, i) => (x.richtig ? [i] : [])) }));
+  if (!lk || !own.length) return { questions: QUESTIONS };
+  return { questions: own, ab: lk.ab ? new Date(`${lk.ab}T${lk.uhrzeit || "00:00"}`) : undefined };
+}
+
+/** Same picks as the right answers (Mehrfachantworten: all right ones and nothing else). */
+const isRight = (q: Q, picks: number[] | undefined) => !!picks && q.right.length === picks.length && q.right.every((r) => picks.includes(r));
+
+/**
+ * The question sheet (Figma Wino 18526:296559): a notched white card with up to two cards peeking out below, one per
+ * question still to come, so the test reads as a stack. Each new question slides up off the stack.
+ */
+function Sheet({ title, behind, children }: { title: string; behind: number; children: ReactNode }) {
+  return (
+    <div className="lek-stack">
+      {behind > 1 ? <span className="lek-layer l3" aria-hidden /> : null}
+      {behind > 0 ? <span className="lek-layer l2" aria-hidden /> : null}
+      <div className="lek-sheet">
+        <span className="lek-shape" aria-hidden />
+        <header className="lek-sheet-head">
+          <Icon src={a.plausiCheck} size={22} />
+          Lernerfolgskontrolle: {title}
+        </header>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Progress({ at, of }: { at: number; of: number }) {
+  return (
+    <i className="lek-line">
+      <i style={{ width: `${Math.max(7, ((at + 1) / of) * 100)}%` }} />
+    </i>
+  );
+}
 
 function Lernerfolg({ w, onDone }: { w: Weiterbildung; onDone: () => void }) {
   const done = w.status === "abgeschlossen";
-  const [step, setStep] = useState<"start" | number | "ok" | "fail">(done ? "ok" : "start");
+  const { questions: QUESTIONS, ab } = testOf(w.angebot);
+  const locked = !done && ab !== undefined && ab > new Date();
+  const [step, setStep] = useState<"start" | number | "ok" | "fail" | "review">(done ? "ok" : "start");
   const [answers, setAnswers] = useState<number[][]>(() => QUESTIONS.map(() => []));
   const short = w.titel.replace(/^Winter Schulung Intern:\s*/, "Winter Schulung Intern: ");
+  const given = lastAnswers.get(w.id);
+  const score = given ? QUESTIONS.filter((q, i) => isRight(q, given[i])).length : undefined;
   const finish = () => {
-    const right = QUESTIONS.filter((q, i) => q.right.length === answers[i].length && q.right.every((r) => answers[i].includes(r))).length;
+    const right = QUESTIONS.filter((q, i) => isRight(q, answers[i])).length;
     const ok = right / QUESTIONS.length >= PASS;
+    lastAnswers.set(w.id, answers);
     lernerfolgErgebnis(w, ok);
     setStep(ok ? "ok" : "fail");
   };
   return (
     <div className="lek-stage">
+      <img className="lek-waves tl" src={a.lekWaves} alt="" aria-hidden />
+      <img className="lek-waves br" src={a.lekWaves} alt="" aria-hidden />
       {step === "start" ? (
         <div className="lek-card center">
           <span className="lek-badge">
@@ -126,24 +181,24 @@ function Lernerfolg({ w, onDone }: { w: Weiterbildung; onDone: () => void }) {
             Beantworte die folgenden Fragen und bestätige deine Eingaben am Ende, um deine persönliche Auswertung zu erhalten. Es sind <b>Mehrfachantworten möglich</b>.
           </p>
           {w.versuche ? <small className="lek-tries">Bisherige Versuche: {w.versuche}</small> : null}
-          <button type="button" className="btn-primary" onClick={() => setStep(0)}>
+          {locked ? (
+            <small className="lek-tries">
+              Wird am {ab!.toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit", year: "numeric" })} um{" "}
+              {ab!.toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })} Uhr freigeschaltet.
+            </small>
+          ) : null}
+          <button type="button" className="btn-primary" disabled={locked} onClick={() => setStep(0)}>
             Lernerfolg starten
           </button>
         </div>
       ) : typeof step === "number" ? (
-        <div className="lek-card quiz">
-          <header>
-            <Icon src={a.plausiCheck} size={16} />
-            Lernerfolgskontrolle: {short}
-          </header>
-          <i className="lek-progress">
-            <i style={{ width: `${((step + 1) / QUESTIONS.length) * 100}%` }} />
-          </i>
-          <small>
+        <Sheet key={step} title={short} behind={QUESTIONS.length - 1 - step}>
+          <Progress at={step} of={QUESTIONS.length} />
+          <small className="lek-count">
             Frage {step + 1} von {QUESTIONS.length}
           </small>
-          <h3>{QUESTIONS[step].q}</h3>
-          <div className="lek-options">
+          <h3 className="lek-q">{QUESTIONS[step].q}</h3>
+          <div className="lek-ticks">
             {QUESTIONS[step].options.map((o, i) => {
               const on = answers[step].includes(i);
               return (
@@ -151,17 +206,17 @@ function Lernerfolg({ w, onDone }: { w: Weiterbildung; onDone: () => void }) {
                   type="button"
                   role="checkbox"
                   aria-checked={on}
-                  key={o}
-                  className={on ? "on" : undefined}
+                  key={i}
+                  className={on ? "lek-tick on" : "lek-tick"}
                   onClick={() => setAnswers((all) => all.map((x, k) => (k === step ? (on ? x.filter((v) => v !== i) : [...x, i]) : x)))}
                 >
-                  <span className="lek-check">{on ? <Icon src={a.tick} size={12} /> : null}</span>
-                  {o}
+                  <span className="lek-box">{on ? <img src={a.tick} alt="" width={16} height={16} /> : null}</span>
+                  <span>{o}</span>
                 </button>
               );
             })}
           </div>
-          <footer>
+          <footer className="lek-sheet-foot">
             {step > 0 ? (
               <button type="button" className="btn-secondary" onClick={() => setStep(step - 1)}>
                 Zurück
@@ -179,7 +234,7 @@ function Lernerfolg({ w, onDone }: { w: Weiterbildung; onDone: () => void }) {
               </button>
             )}
           </footer>
-        </div>
+        </Sheet>
       ) : step === "ok" ? (
         <div className="lek-card center result">
           <span className="lek-burst" aria-hidden />
@@ -191,12 +246,22 @@ function Lernerfolg({ w, onDone }: { w: Weiterbildung; onDone: () => void }) {
             <br />
             <b>Erfolgreich</b>
           </h2>
+          {score !== undefined ? (
+            <p className="lek-score">
+              <b>{score}</b> von {QUESTIONS.length} Fragen richtig beantwortet
+            </p>
+          ) : null}
           <p>Glückwunsch! Du hast die Lernerfolgskontrolle erfolgreich abgeschlossen.</p>
           <p>Die Weiterbildung wird nun als abgeschlossen markiert und an HR weitergeleitet.</p>
           <button type="button" className="btn-primary" onClick={onDone}>
             Meine Weiterbildungen
           </button>
+          <button type="button" className="btn-secondary lek-review-btn" onClick={() => setStep("review")}>
+            Fragen und Antworten anzeigen
+          </button>
         </div>
+      ) : step === "review" ? (
+        <Review title={short} questions={QUESTIONS} answers={given} onBack={() => setStep("ok")} />
       ) : (
         <div className="lek-card center result">
           <span className="lek-result fail">
@@ -207,6 +272,11 @@ function Lernerfolg({ w, onDone }: { w: Weiterbildung; onDone: () => void }) {
             <br />
             <b>Nicht erfolgreich</b>
           </h2>
+          {score !== undefined ? (
+            <p className="lek-score">
+              <b>{score}</b> von {QUESTIONS.length} Fragen richtig beantwortet
+            </p>
+          ) : null}
           <p>Du hast die Lernerfolgskontrolle leider nicht bestanden. Bitte wiederhole die Kontrolle, um die Weiterbildung abzuschließen.</p>
           <p>Ohne bestandene Lernerfolgskontrolle kann die Weiterbildung nicht als abgeschlossen gewertet werden.</p>
           <button
@@ -222,6 +292,69 @@ function Lernerfolg({ w, onDone }: { w: Weiterbildung; onDone: () => void }) {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * After a passed test: the same stack of question cards, read only. Each card says Richtig / Falsch; your picks carry
+ * "Deine Antwort" (green when right, red when wrong), right answers you missed are outlined green ("Richtige Antwort").
+ * Without this session's attempt only the right answers are marked.
+ */
+function Review({ title, questions, answers, onBack }: { title: string; questions: Q[]; answers?: number[][]; onBack: () => void }) {
+  const [at, setAt] = useState(0);
+  const q = questions[at];
+  const picks = answers?.[at] ?? [];
+  const ok = answers ? isRight(q, answers[at]) : undefined;
+  return (
+    <Sheet key={at} title={title} behind={questions.length - 1 - at}>
+      <Progress at={at} of={questions.length} />
+      <div className="lek-count-row">
+        <small className="lek-count">
+          Frage {at + 1} von {questions.length}
+        </small>
+        {ok === undefined ? null : <span className={`lek-verdict ${ok ? "right" : "wrong"}`}>{ok ? "Richtig beantwortet" : "Falsch beantwortet"}</span>}
+      </div>
+      <h3 className="lek-q">{q.q}</h3>
+      <div className="lek-ticks">
+        {q.options.map((o, k) => {
+          const right = q.right.includes(k);
+          const picked = picks.includes(k);
+          const cls = picked ? (right ? "picked right" : "picked wrong") : right ? (answers ? "missed" : "solution") : "";
+          return (
+            <div key={k} className={`lek-tick review ${cls}`}>
+              <span className="lek-box">
+                {picked && !right ? <img src={a.iconClose} alt="" width={10} height={10} /> : picked || right ? <img src={a.tick} alt="" width={16} height={16} /> : null}
+              </span>
+              <span>
+                {o}
+                {picked ? <em>{right ? "Deine Antwort · richtig" : "Deine Antwort · falsch"}</em> : right ? <em>Richtige Antwort</em> : null}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <footer className="lek-sheet-foot">
+        <button type="button" className="btn-secondary" onClick={onBack}>
+          Zum Ergebnis
+        </button>
+        <span className="lek-foot-nav">
+          {at > 0 ? (
+            <button type="button" className="btn-secondary" onClick={() => setAt(at - 1)}>
+              Zurück
+            </button>
+          ) : null}
+          {at < questions.length - 1 ? (
+            <button type="button" className="btn-primary" onClick={() => setAt(at + 1)}>
+              Weiter
+            </button>
+          ) : (
+            <button type="button" className="btn-primary" onClick={onBack}>
+              Fertig
+            </button>
+          )}
+        </span>
+      </footer>
+    </Sheet>
   );
 }
 

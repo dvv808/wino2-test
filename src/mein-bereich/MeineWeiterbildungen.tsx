@@ -42,13 +42,13 @@ export { ohneHours };
 type ColKey = "titel" | "status" | "kommentar" | "idd" | "idd1" | "idd2" | "ohne" | "zert" | "datum" | "termine" | "ort" | "reise";
 const COLS: { key: ColKey; label: string; width: string; info?: string; fold?: boolean }[] = [
   { key: "titel", label: "Titel", width: "minmax(240px, 240fr)" },
-  { key: "status", label: "Status", width: "minmax(140px, 140fr)" },
+  { key: "status", label: "Status", width: "minmax(172px, 172fr)" },
   { key: "kommentar", label: "Status Kommentar", width: "minmax(150px, 150fr)" },
   { key: "idd", label: "IDD Gesamt", width: "minmax(124px, 124fr)" },
   { key: "idd1", label: "IDD Modul 1", width: "minmax(112px, 112fr)", info: "IDD Modul 1: Rechtskompetenz und Berufsrecht (Rahmenbedingungen, Standesregeln, Verbraucherschutz, DSGVO, Compliance).", fold: true },
   { key: "idd2", label: "IDD Modul 2", width: "minmax(112px, 112fr)", info: "IDD Modul 2: Fach- und Spartenkompetenz (Produkte, Sparten, Schaden, Vorsorge).", fold: true },
   { key: "ohne", label: "Bildung ohne IDD", width: "minmax(132px, 132fr)", info: "Bildung ohne IDD: interne Schulungen, teils mit Lernerfolgskontrolle in Wino. Zählt nicht zu den 15 IDD Stunden.", fold: true },
-  { key: "zert", label: "Zertifikat oder Lernerfolg", width: "minmax(132px, 132fr)" },
+  { key: "zert", label: "Zertifikat oder Lernerfolg", width: "minmax(150px, 150fr)" },
   { key: "datum", label: "Datum", width: "minmax(176px, 176fr)" },
   { key: "termine", label: "Kalendereintrag & Terminansicht", width: "minmax(150px, 150fr)" },
   { key: "ort", label: "Ort & Art", width: "minmax(150px, 150fr)" },

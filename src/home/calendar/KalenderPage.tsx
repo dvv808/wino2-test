@@ -345,7 +345,24 @@ function wbEntries(person: string, calendar: string): CalendarEntry[] {
   if (!m) return [];
   const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
   return kalenderWeiterbildungen(m).flatMap((w) =>
-    w.termine.map((t) => ({
+    w.termine.flatMap((t) => [
+      // Fahrzeug & Reise of the Termin: Abfahrt / Ankunft chips with the dashed trip bar.
+      ...(t.reise
+        ? [
+            {
+              id: `wb-trip-${t.id}`,
+              calendar,
+              day: t.day,
+              start: mins(t.reise.abfahrt),
+              end: mins(t.reise.ankunft),
+              kind: "reise" as const,
+              title: `Reise: ${w.titel}`,
+              abfahrt: `Abfahrt ${t.reise.abfahrtOrt === "Zu Hause" ? "zu Hause" : t.reise.abfahrtOrt}`,
+              ankunft: `Ankunft ${t.reise.ankunftOrt === "Zu Hause" ? "zu Hause" : t.reise.ankunftOrt}`,
+            },
+          ]
+        : []),
+      {
       id: `wb-${t.id}`,
       calendar,
       day: t.day,
@@ -357,7 +374,8 @@ function wbEntries(person: string, calendar: string): CalendarEntry[] {
       wbId: w.id,
       terminId: t.id,
       status: w.entwurf ? ("offen" as const) : undefined,
-    })),
+      },
+    ]),
   );
 }
 

@@ -22,7 +22,18 @@ export const WB_STATUS_LABEL: Record<WbStatus, string> = {
 export type WbArt = "Präsenz" | "Webinar" | "Intern mit Lernerfolg" | "Intern";
 
 /** One Kalendereintrag of a Weiterbildung (a course can run over several days). */
-export type WbTermin = { id: string; day: string; von: string; bis: string; ort: string; ganztags?: boolean };
+/** Fahrzeug & Reise of a Kalender Termin (Figma Wino 16702:251087): times "HH:MM", Orte as picked or typed. */
+export type WbReise = {
+  abfahrt: string;
+  abfahrtOrt: string;
+  ankunft: string;
+  ankunftOrt: string;
+  stops: { zeit: string; ort: string }[];
+  diaeten: boolean;
+  fahrzeugtyp: "Firmen PKW" | "Privater PKW" | "Kein PKW (Zug oder mitgefahren)";
+  fahrzeug?: string;
+};
+export type WbTermin = { id: string; day: string; von: string; bis: string; ort: string; ganztags?: boolean; reise?: WbReise };
 
 export type Weiterbildung = {
   id: string;
@@ -85,6 +96,15 @@ export type Angebot = {
   bis: string;
   /** Fixed day (only one possible Termin): prefilled. */
   fix?: string;
+  /* Set by the Weiterbildungs-Manager (HRM → Module → Workflows), see wbStore.ts. */
+  /** Intern (Winter's own) vs. Extern; without it the place decides ("Büro …" = intern). */
+  intern?: boolean;
+  /** Year of the Zeitraum (default: the current year). */
+  jahr?: number;
+  /** Webinar / online: no location. */
+  online?: boolean;
+  /** Saved as Entwurf in the wizard: only the WB-Manager lists it. */
+  entwurf?: boolean;
 };
 type Course = Angebot;
 const HR = "Julia Heigl";
@@ -119,7 +139,20 @@ export const ANGEBOTE: Angebot[] = [
   C({ id: "gewerbe", titel: "Gewerbliche Sachversicherung kompakt", soll1: 2, soll2: 2, lernerfolg: false, ort: "Wifi Gröbming", art: "Webinar", file: "Gewerbe_Sach", beschreibung: "Feuer, Betriebsunterbrechung, Einbruch: Deckungslücken erkennen." }),
 ];
 const COURSES: Course[] = ANGEBOTE.slice(0, 12);
-export const angebotOf = (id: string) => ANGEBOTE.find((x) => x.id === id);
+/** Every Bildungsangebot ever known (also Entwürfe and deleted ones), so existing bookings keep their details. */
+const ANGEBOT_INDEX = new Map(ANGEBOTE.map((c) => [c.id, c]));
+export const angebotOf = (id: string) => ANGEBOT_INDEX.get(id) ?? ANGEBOTE.find((x) => x.id === id);
+/** The original seed (before the WB-Manager changed anything). */
+export const SEED_ANGEBOTE: readonly Angebot[] = ANGEBOTE.map((c) => ({ ...c }));
+/**
+ * WB-Manager: `visible` becomes the list everyone books from (Wissen, Kalender, Mein Bereich); `all` also holds
+ * Entwürfe and deleted ones for lookups. ANGEBOTE keeps its identity (others import it).
+ */
+export function setAngebote(visible: Angebot[], all: Angebot[]) {
+  ANGEBOTE.splice(0, ANGEBOTE.length, ...visible);
+  all.forEach((c) => ANGEBOT_INDEX.set(c.id, c));
+  listeners.forEach((fn) => fn());
+}
 const TIMES: [string, string][] = [
   ["08:30", "12:00"],
   ["10:15", "12:45"],
@@ -542,7 +575,7 @@ export function terminAendern(w: Weiterbildung, termin: WbTermin, entwurf: boole
 }
 
 /** The person's Weiterbildung of a Bildungsangebot this year (abgemeldete left out). */
-export function buchungOf(person: string, angebotId: string, year = new Date().getFullYear()) {
+export function buchungOf(person: string, angebotId: string, year = angebotOf(angebotId)?.jahr ?? new Date().getFullYear()) {
   const m = TEAM.find((x) => x.name === person);
   return m ? weiterbildungenOf(m).find((w) => w.angebot === angebotId && w.day.startsWith(String(year))) : undefined;
 }
@@ -552,9 +585,10 @@ export function buchungOf(person: string, angebotId: string, year = new Date().g
  * same year comes back.
  */
 export function anmelden(person: string, angebotId: string): Weiterbildung {
-  const year = new Date().getFullYear();
   const m = TEAM.find((x) => x.name === person)!;
   const c = angebotOf(angebotId)!;
+  // WB-Manager courses carry their own year; the seeded Bildungsangebote run this year.
+  const year = c.jahr ?? new Date().getFullYear();
   const gone = allOf(m).find((w) => w.angebot === angebotId && w.abgemeldet && w.day.startsWith(String(year)));
   if (gone) {
     patchWeiterbildung(gone.id, { abgemeldet: undefined });
@@ -586,7 +620,7 @@ export function anmelden(person: string, angebotId: string): Weiterbildung {
   return w;
 }
 /** Wissen → Teilnehmer: every employee booked on the Bildungsangebot this year. */
-export function teilnehmerOf(angebotId: string, year = new Date().getFullYear()) {
+export function teilnehmerOf(angebotId: string, year = angebotOf(angebotId)?.jahr ?? new Date().getFullYear()) {
   return TEAM.filter((m) => isEmployee(m) && weiterbildungenOf(m).some((w) => w.angebot === angebotId && w.day.startsWith(String(year))));
 }
 

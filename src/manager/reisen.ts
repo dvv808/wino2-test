@@ -15,6 +15,9 @@ export const KM_WARN = 20000;
 const TAGGELD_STUNDE = 2.5;
 const TAGGELD_MAX = 30;
 
+/** Taggeld (Diäten) for a trip of `min` minutes: € 2,50 per started hour once it takes more than 3 hours, at most € 30. */
+export const taggeld = (min: number) => (min > 180 ? Math.min(Math.ceil(min / 60) * TAGGELD_STUNDE, TAGGELD_MAX) : 0);
+
 export const HQ = "Obere Klaus 244, 8970 Schladming";
 export const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const WOCHENTAG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];

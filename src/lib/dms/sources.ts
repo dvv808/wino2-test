@@ -24,6 +24,7 @@ export const SOURCE_ITEMS: SourceItem[] = [
   { source: "kommunikation.email", slot: "email", module: "Kommunikation", label: "E-Mail → Datei anfügen / Ablegen", entityType: null, dokumenttyp: "korrespondenz" },
   { source: "kommunikation.chat", slot: "chat", module: "Kommunikation", label: "Chat-Anhang", entityType: null, dokumenttyp: "korrespondenz" },
   { source: "hrm.weiterbildung", slot: "zertifikat", module: "HRM", label: "Weiterbildung → Zertifikat", entityType: null, dokumenttyp: "anhang" },
+  { source: "hrm.weiterbildung", slot: "dokument", module: "HRM", label: "Weiterbildungs-Manager → Dokumente", entityType: null, dokumenttyp: "anhang" },
   { source: "versicherer.bedingungen", slot: null, module: "Versicherer", label: "Bedingungen", entityType: "Versicherer", dokumenttyp: "bedingungen" },
 ];
 

@@ -16,7 +16,8 @@ import {
   type WbTermin,
   type Weiterbildung,
 } from "../../manager/weiterbildung";
-import { adresseOf, mapsUrl, openWissenAngebot } from "../wissen";
+import { adresseOf, internOf, mapsUrl, openWissenAngebot } from "../wissen";
+import { ReiseFields, defaultReise, reiseErrors, type ReiseTermin } from "./ReiseFields";
 
 /**
  * Weiterbildung in the Kalender (Figma Wino 18526:295214 "Weiterbildung anlegen (Via Kalender)" and "Cal Card", logic
@@ -56,7 +57,7 @@ export function AngebotCard({ angebot, year, wissen, place = "Weitere Info" }: {
   const rows: [string, React.ReactNode][] = [
     ...(wissen ? [] : ([["Erstellt von am", `${angebot.erstellt.by}, ${dmy(angebot.erstellt.at)}`]] as [string, React.ReactNode][])),
     ["Titel", angebot.titel],
-    ["Art", `${angebot.ort.startsWith("Büro") ? "Intern" : "Extern"} — ${angebot.art.replace(" mit Lernerfolg", "")}`],
+    ["Art", `${internOf(angebot) ? "Intern" : "Extern"} — ${angebot.art.replace(" mit Lernerfolg", "")}`],
     ["Arbeitszeit", `Gilt als Arbeitszeit: ${angebot.arbeitszeit ? "Ja" : "Nein"}`],
     ["Anbieter", angebot.anbieter],
     ...(angebot.website
@@ -89,11 +90,11 @@ export function AngebotCard({ angebot, year, wissen, place = "Weitere Info" }: {
   return (
     <div className={`wbc-card${wissen ? " wissen" : ""}`}>
       <header>
-        <Icon src={a.mbEducation} size={18} />
+        <Icon src={a.mbEducation} size={wissen ? 22 : 18} />
         {wissen ? "Allgemein" : "Weiterbildungsdetails"}
         <span className="wbc-menu">
           <button type="button" aria-label="Weitere Aktionen" onClick={() => setMenu(!menu)}>
-            <Icon src={a.contextMenu} size={18} />
+            <Icon src={a.contextMenu} size={wissen ? 22 : 18} />
           </button>
           {menu ? (
             <span className="wbc-menu-pop" role="menu">
@@ -207,8 +208,8 @@ export function WbAnlegenModal({
   const [von, setVon] = useState(edit?.termin.von ?? "08:00");
   const [bis, setBis] = useState(edit?.termin.bis ?? "12:00");
   const [ort, setOrt] = useState(edit?.termin.ort ?? "");
-  const [reise, setReise] = useState(false);
-  const [fahrzeug, setFahrzeug] = useState("Firmenauto");
+  const [reise, setReise] = useState(Boolean(edit?.termin.reise));
+  const [route, setRoute] = useState(() => edit?.termin.reise ?? defaultReise(edit?.termin.von ?? "08:00", edit?.termin.bis ?? "12:00"));
   const [tried, setTried] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -233,12 +234,21 @@ export function WbAnlegenModal({
     zeit: !ganztags && von >= bis ? "Das Ende muss nach dem Beginn liegen." : "",
     ort: !ort.trim() ? "Bitte einen Ort angeben." : "",
   };
-  const ok = !Object.values(errors).some(Boolean);
+  const tVon = ganztags ? "08:00" : von;
+  const tBis = ganztags ? "17:00" : bis;
+  const routeErrors = reise ? reiseErrors(route, tVon, tBis) : null;
+  const ok = !Object.values(errors).some(Boolean) && !(routeErrors && Object.values(routeErrors).some(Boolean));
+  // Reisezeit Assistent: this Termin plus the person's other Weiterbildung Termine that day.
+  const sameDay: ReiseTermin[] = [
+    ...kalenderWeiterbildungen(member(person)!)
+      .flatMap((w) => w.termine.filter((t) => t.day === day && t.id !== edit?.termin.id).map((t) => ({ von: t.ganztags ? "08:00" : t.von, bis: t.ganztags ? "17:00" : t.bis, titel: w.titel, ort: t.ort }))),
+    ...(angebot && validDay ? [{ von: tVon, bis: tBis, titel: angebot.titel, ort: ort.trim(), self: true }] : []),
+  ].sort((x, y) => x.von.localeCompare(y.von));
 
   const save = (entwurf: boolean) => {
     setTried(true);
     if (!ok && !(entwurf && angebot)) return;
-    const termin = { day: validDay ? day : today, von: ganztags ? "08:00" : von, bis: ganztags ? "17:00" : bis, ort: ort.trim() || angebot!.ort, ganztags: ganztags || undefined };
+    const termin = { day: validDay ? day : today, von: tVon, bis: tBis, ort: ort.trim() || angebot!.ort, ganztags: ganztags || undefined, reise: reise ? route : undefined };
     if (edit) {
       terminAendern(edit.w, { ...edit.termin, ...termin }, entwurf);
       onSaved(edit.w, entwurf);
@@ -281,7 +291,7 @@ export function WbAnlegenModal({
           {angebot ? <AngebotCard angebot={angebot} year={year} /> : null}
           <div className="wbc-form">
             <p className="wbc-hint">
-              <img src={a.info} alt="" width={16} height={16} />
+              <img src={a.infoRing20} alt="" width={20} height={20} />
               Du kannst innerhalb des angegebenen Zeitraums Termine selbständig eintragen.
             </p>
             <div className="wbc-field">
@@ -370,19 +380,7 @@ export function WbAnlegenModal({
                   <span className="sw-switch-knob" />
                 </button>
               </span>
-              {reise ? (
-                <label className="wbc-time">
-                  <small>Fahrzeug</small>
-                  <span className="wbc-select">
-                    <select value={fahrzeug} onChange={(e) => setFahrzeug(e.target.value)}>
-                      <option>Firmenauto</option>
-                      <option>Privatauto</option>
-                      <option>Öffentlich</option>
-                    </select>
-                    <Icon src={a.chevronDown} size={14} />
-                  </span>
-                </label>
-              ) : null}
+              {reise ? <ReiseFields value={route} onChange={setRoute} day={day} termine={sameDay} errors={tried ? routeErrors ?? undefined : undefined} /> : null}
             </div>
             <i className="wbc-line" />
           </div>
@@ -458,7 +456,7 @@ export function WbPopover({
       </div>
       {angebot?.beschreibung ? (
         <p className="wbc-pop-row desc">
-          <img src={a.info} alt="" width={18} height={18} />
+          <img src={a.infoRing20} alt="" width={20} height={20} />
           <span>{angebot.beschreibung}</span>
         </p>
       ) : null}

@@ -7,7 +7,7 @@ import { isOwnFee } from "../honorar/ownership";
 import type { Fee, HonorarState } from "../types/honorar";
 import { StatusTable } from "../honorar/StatusStep";
 import { useHonorar } from "../honorar/store";
-import { HnKicker, StatCards, StatusBadge, StepEmpty, type StatFilter } from "../honorar/ui";
+import { HnKicker, HonorarSideContext, StatCards, StatusBadge, StepEmpty, type StatFilter } from "../honorar/ui";
 import { Icon } from "../ui";
 
 /** The logged-in person's invoices: own partners, and workflows whose current step is theirs (see `isOwnFee`). */
@@ -34,6 +34,8 @@ export function MyForderungen() {
   const [monthId, setMonthId] = useState(() => months.find((id) => id <= today) ?? months[0] ?? today);
   const [openYears, setOpenYears] = useState<Set<string>>(() => new Set([monthId.slice(0, 4)]));
   const [stat, setStat] = useState<StatFilter>(null);
+  // "Navigation ausblenden" in the kicker shelves the side nav (the kicker then opens it as a dropdown), as in Finanzen.
+  const [collapsed, setCollapsed] = useState(false);
   // Rows handed over by a widget notice ("Ansehen"): their month opens and they stay marked for a few seconds.
   const [highlight, setHighlight] = useState<string[]>([]);
 
@@ -79,74 +81,79 @@ export function MyForderungen() {
     });
   }
 
-  return (
-    <div className="content-shell bestand-body">
-      <aside className="pp-side hn-side">
-        <header className="pp-side-head">
-          <span className="hn-side-avatar">
-            <img src={a.avatarBg} alt="" />
-            <Icon src={a.honorar} size={22} />
+  const sidebar = (
+  <aside className="pp-side hn-side">
+    <header className="pp-side-head">
+      <span className="hn-side-avatar">
+        <img src={a.avatarBg} alt="" />
+        <Icon src={a.honorar} size={22} />
+      </span>
+      <span className="pp-side-title">
+        <strong>Honorare</strong>
+        <small>Forderungen</small>
+      </span>
+    </header>
+    <hr className="hn-side-rule" />
+    <div className="hn-side-body">
+      <details className="hn-folder" open>
+        <summary className="pp-area" onClick={(event) => event.preventDefault()}>
+          <span className="pp-area-label">
+            <Icon src={a.hnCopy} size={18} />
+            Sammelfaktura
           </span>
-          <span className="pp-side-title">
-            <strong>Honorare</strong>
-            <small>Forderungen</small>
-          </span>
-        </header>
-        <hr className="hn-side-rule" />
-        <div className="hn-side-body">
-          <details className="hn-folder" open>
-            <summary className="pp-area" onClick={(event) => event.preventDefault()}>
-              <span className="pp-area-label">
-                <Icon src={a.hnCopy} size={18} />
-                Sammelfaktura
-              </span>
-            </summary>
-            <div className="pp-tree hn-year-groups">
-              {years.map((year) => (
-                <details key={year} className="hn-folder hn-year-group" open={openYears.has(year)}>
-                  <summary
-                    className="pp-area hn-year-group-head"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      toggleYear(year);
-                    }}
-                  >
-                    <span className="pp-area-label">{year}</span>
-                    <Icon src={a.chevronDown} size={16} className="hn-folder-caret" />
-                  </summary>
-                  <div className="pp-tree hn-tree">
-                    {months
-                      .filter((id) => id.startsWith(year))
-                      .sort()
-                      .map((id) => {
-                        const list = fees.filter((fee) => fee.month === id);
-                        const settled = list.length > 0 && list.every(feeSettled);
-                        return (
-                          <button
-                            type="button"
-                            key={id}
-                            className={`hn-tree-item${id === monthId ? " active" : ""}`}
-                            aria-current={id === monthId ? "page" : undefined}
-                            onClick={() => {
-                              setMonthId(id);
-                              setStat(null);
-                            }}
-                          >
-                            <span className="hn-tree-name">
-                              <Icon src={a.calendar} size={18} />
-                              {monthLabel(id)}
-                            </span>
-                            <StatusBadge kind={settled ? "fertig" : "offen"} />
-                          </button>
-                        );
-                      })}
-                  </div>
-                </details>
-              ))}
-            </div>
-          </details>
+        </summary>
+        <div className="pp-tree hn-year-groups">
+          {years.map((year) => (
+            <details key={year} className="hn-folder hn-year-group" open={openYears.has(year)}>
+              <summary
+                className="pp-area hn-year-group-head"
+                onClick={(event) => {
+                  event.preventDefault();
+                  toggleYear(year);
+                }}
+              >
+                <span className="pp-area-label">{year}</span>
+                <Icon src={a.chevronDown} size={16} className="hn-folder-caret" />
+              </summary>
+              <div className="pp-tree hn-tree">
+                {months
+                  .filter((id) => id.startsWith(year))
+                  .sort()
+                  .map((id) => {
+                    const list = fees.filter((fee) => fee.month === id);
+                    const settled = list.length > 0 && list.every(feeSettled);
+                    return (
+                      <button
+                        type="button"
+                        key={id}
+                        className={`hn-tree-item${id === monthId ? " active" : ""}`}
+                        aria-current={id === monthId ? "page" : undefined}
+                        onClick={() => {
+                          setMonthId(id);
+                          setStat(null);
+                        }}
+                      >
+                        <span className="hn-tree-name">
+                          <Icon src={a.calendar} size={18} />
+                          {monthLabel(id)}
+                        </span>
+                        <StatusBadge kind={settled ? "fertig" : "offen"} />
+                      </button>
+                    );
+                  })}
+              </div>
+            </details>
+          ))}
         </div>
-      </aside>
+      </details>
+    </div>
+  </aside>
+  );
+
+  return (
+    <HonorarSideContext.Provider value={{ collapsed, toggle: () => setCollapsed((value) => !value), sidebar }}>
+    <div className="content-shell bestand-body">
+      {collapsed ? null : sidebar}
 
       <div className="hn-main">
         <section className="freigaben hn-panel hn-status">
@@ -183,5 +190,6 @@ export function MyForderungen() {
         </section>
       </div>
     </div>
+    </HonorarSideContext.Provider>
   );
 }

@@ -3,6 +3,7 @@ import { decide as decideHomeoffice, loadAntraege, onAntraegeChange, saveAntraeg
 import { useHonorar } from "../honorar/store";
 import { ROLE_USER } from "../mocks/honorar/seed";
 import { useWorkflow } from "../workflow";
+import { WbManager } from "./WbManager";
 import { BestandAreaNav, BestandMainNav, BestandModuleNav, HRM_WORKFLOWS, HrmModuleNav } from "./BestandChrome";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { HRM_LIST_TABS, moduleOfTab } from "./hrmModules";
@@ -183,6 +184,9 @@ export function ManagerView() {
         {area === "HRM" && managerNav.tab === "mail" && !settingsArea ? (
           // HRM → Mail: the HR shared mailbox with its folders, like Home → Kommunikation → E-Mail.
           <KommunikationPage key="hr-mail" home own={HR_BOX} box="hr-box" />
+        ) : area === "HRM" && managerNav.tab === "weiterbildungs-manager" ? (
+          // HRM → Module → Workflows → Weiterbildungs-Manager (Figma Wino 23291:503660): full width, no side nav.
+          <WbManager />
         ) : settingsArea ? (
           <div className="content-shell bestand-body hrm-settings">
             <HrmSettings area={settingsArea} onArea={(tab) => setManagerNav({ area: "hrm", tab })} />

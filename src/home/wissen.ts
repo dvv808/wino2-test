@@ -47,10 +47,16 @@ const ADRESSEN: Record<string, [string, string]> = {
   "Büro Kapfenberg": ["Büro Kapfenberg,", "Seminarraum"],
   "Haslingerweg 33, 1160 Wien": ["Haslingerweg 33", "1160 Wien, AT"],
 };
-export const adresseOf = (c: Angebot): [string, string] => ADRESSEN[c.ort] ?? [c.ort, "AT"];
+export const adresseOf = (c: Angebot): [string, string] => {
+  if (c.online) return ["Online", "Webinar"];
+  if (ADRESSEN[c.ort]) return ADRESSEN[c.ort];
+  // "Straße 1, 1160 Wien" → street / place.
+  const i = c.ort.indexOf(",");
+  return i > 0 ? [c.ort.slice(0, i).trim(), `${c.ort.slice(i + 1).trim()}, AT`] : [c.ort, "AT"];
+};
 export const mapsUrl = (c: Angebot) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresseOf(c).join(" "))}`;
 
 /** "Intern" (Winter's own courses) or "Extern / <Art>"; plus IDD (Modulstunden) and AZ (gilt als Arbeitszeit). */
-export const internOf = (c: Angebot) => c.ort.startsWith("Büro");
-export const artOf = (c: Angebot) => (internOf(c) ? "Intern" : `Extern / ${c.art}`);
+export const internOf = (c: Angebot) => c.intern ?? c.ort.startsWith("Büro");
+export const artOf = (c: Angebot) => (internOf(c) ? "Intern" : `Extern / ${c.art.replace(" mit Lernerfolg", "")}`);
 export const anbieterOf = (c: Angebot) => (internOf(c) ? "Intern (Winter)" : c.anbieter);
