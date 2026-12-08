@@ -255,15 +255,20 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
 
       <div className="module-pick" ref={ref}>
         <div className={`module-pill module-select${menu ? " open" : ""}${!settings && (current || openWf) ? " active" : ""}`}>
-          <button type="button" className="module-select-label" onClick={() => (openWf ? setMenu(!menu) : open(shown))}>
+          <button type="button" className="module-select-label" onClick={() => (openWf ? onTab(openWf.id) : open(shown))}>
             Module
           </button>
-          <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            {/* An open workflow page (Weiterbildungs-Manager, Personalverrechnung) shows in the pill like a module. */}
-            <Icon src={openWf ? openWf.icon : moduleIcon(shown)} size={24} />
-            <span className="module-select-text" title={openWf ? openWf.label : shown}>{moduleShort(openWf ? openWf.label : shown)}</span>
-            <Icon src={a.chevronDown} size={16} />
-          </button>
+          <div className="module-select-value">
+            {/* Icon + name open the module page, the chevron opens the menu. */}
+            <button type="button" className="module-select-open" onClick={() => { setMenu(false); (openWf ? onTab(openWf.id) : open(shown)); }}>
+              {/* An open workflow page (Weiterbildungs-Manager, Personalverrechnung) shows in the pill like a module. */}
+              <Icon src={openWf ? openWf.icon : moduleIcon(shown)} size={24} />
+              <span className="module-select-text" title={openWf ? openWf.label : shown}>{moduleShort(openWf ? openWf.label : shown)}</span>
+            </button>
+            <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+              <Icon src={a.chevronDown} size={16} />
+            </button>
+          </div>
         </div>
         {menu ? (
           <div className="module-menu two-col" role="menu">
@@ -331,11 +336,16 @@ export function BestandModuleNav({ settings = false, onSettings, onListen }: { s
           <span className="module-select-label">
             Module
           </span>
-          <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            <Icon src={MODULE_ICON[module]} size={24} />
-            <span className="module-select-text" title={module}>{moduleShort(module)}</span>
-            <Icon src={a.chevronDown} size={16} />
-          </button>
+          <div className="module-select-value">
+            {/* Icon + name open the module page, the chevron opens the menu. */}
+            <button type="button" className="module-select-open" onClick={() => setMenu(!menu)}>
+              <Icon src={MODULE_ICON[module]} size={24} />
+              <span className="module-select-text" title={module}>{moduleShort(module)}</span>
+            </button>
+            <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+              <Icon src={a.chevronDown} size={16} />
+            </button>
+          </div>
         </div>
         {menu ? (
           <div className="module-menu" role="menu">

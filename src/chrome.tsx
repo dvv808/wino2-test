@@ -858,9 +858,12 @@ export function FilePersonChip() {
 export function FileIdentity({
   className = "pp-id",
   forceInteressent = false,
+  converting = false,
 }: {
   className?: string;
   forceInteressent?: boolean;
+  /** Umwandlung dialog: "Einfache Person → Interessent" chips (Figma 23284:445834). */
+  converting?: boolean;
 }) {
   const person = useFilePerson();
   const { openPersonArea, stammdatenOpen, closeStammdaten } = useWorkflow();
@@ -895,9 +898,16 @@ export function FileIdentity({
         <img className="glyph" src={isCompany ? a.companyBlank : a.clientBlank} alt="" />
       </span>
       <div className="pp-id-copy">
-        {interessent ? <span className="chip">Interessent</span> : null}
-        {!interessent && kind === "kunde" ? <span className="chip kunde">Kunde</span> : null}
-        {!interessent && kind === "einfach" ? <span className="chip einfach">Einfache Person</span> : null}
+        {converting ? (
+          <span className="pp-id-convert">
+            <span className="chip einfach">Einfache Person</span>
+            <Icon src={a.arrowRight} size={16} />
+            <span className="chip">Interessent</span>
+          </span>
+        ) : null}
+        {!converting && interessent ? <span className="chip">Interessent</span> : null}
+        {!converting && !interessent && kind === "kunde" ? <span className="chip kunde">Kunde</span> : null}
+        {!converting && !interessent && kind === "einfach" ? <span className="chip einfach">Einfache Person</span> : null}
         <strong>{personName}</strong>
         {born ? <span className="pp-id-born">{born}</span> : null}
         {hasAddress ? (

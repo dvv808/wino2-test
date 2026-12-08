@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ViewerBar } from "../documents";
 import * as a from "../assets/index";
@@ -91,7 +91,8 @@ type FileVal = Extract<Value, { kind: "file" }>;
 /** A document on a card: clicking it opens the document preview (never a route or another file). */
 function FileValue({ value, className }: { value: FileVal; className: string }) {
   const [open, setOpen] = useState(false);
-  const glyph = value.type === "jpg" ? a.jpg : a.pdf;
+  // Graphic_PDF with its red "PDF" label (a.pdf is only the blank sheet).
+  const glyph = value.type === "jpg" ? a.jpg : a.kmPdf;
   const meta = docMetaLine(value);
   return (
     <>
@@ -520,6 +521,44 @@ export function focusForm() {
   field?.focus({ preventScroll: true });
 }
 
+/* Empty-state glyph: icons come with different viewBoxes (18, 24, 40 …), so scaled up to 54px their strokes
+   would differ (an 18px icon gets 3px lines). Every stroke is drawn 1.25px on screen instead
+   (non-scaling-stroke injected into the SVG), as in Figma. */
+const THIN_STYLE = "<style>*{vector-effect:non-scaling-stroke;stroke-width:1.25px}</style>";
+const thinCache = new Map<string, string>();
+
+function thinSvg(text: string) {
+  return "data:image/svg+xml," + encodeURIComponent(text.replace(/<svg([^>]*)>/, (m) => m + THIN_STYLE));
+}
+
+export function EmptyGlyph({ src }: { src: string }) {
+  const [out, setOut] = useState(() => {
+    if (thinCache.has(src)) return thinCache.get(src)!;
+    if (src.startsWith("data:image/svg+xml,")) {
+      const done = thinSvg(decodeURIComponent(src.slice("data:image/svg+xml,".length)));
+      thinCache.set(src, done);
+      return done;
+    }
+    return src;
+  });
+  useEffect(() => {
+    if (thinCache.has(src) || src.startsWith("data:") || !/\.svg(\?|$)/.test(src)) return;
+    let live = true;
+    fetch(src)
+      .then((r) => r.text())
+      .then((text) => {
+        const done = thinSvg(text);
+        thinCache.set(src, done);
+        if (live) setOut(done);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return <Icon src={out} size={40} />;
+}
+
 function EmptyCard({ empty, onAdd }: { empty: Empty; onAdd?: () => void }) {
   return (
     <article className="pp-card empty">
@@ -528,7 +567,7 @@ function EmptyCard({ empty, onAdd }: { empty: Empty; onAdd?: () => void }) {
         <span className="plate p2" />
         <span className="plate p1" />
         <span className="orb">
-          <Icon src={empty.icon} size={40} />
+          <EmptyGlyph src={empty.icon} />
         </span>
       </div>
       <strong>{empty.title}</strong>
@@ -559,8 +598,14 @@ export function DataCard({
   menuItems = [],
   deleteLabel = "Löschen",
   deleteIcon = a.trash,
+  className: extraClass,
+  kicker,
 }: {
   card: Card;
+  /** Extra class on the card (e.g. `winmakler`: the yellow "Vereinbarungen aus Winmakler" cards). */
+  className?: string;
+  /** A line above the card title (e.g. the info line "Vereinbarungen aus Winmakler"). */
+  kicker?: ReactNode;
   selected?: boolean;
   onSelect?: () => void;
   onEdit?: () => void;
@@ -584,6 +629,7 @@ export function DataCard({
     clamp ? "clamped" : "",
     selected ? "selected" : "",
     card.draft ? "draft" : "",
+    extraClass ?? "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -592,6 +638,7 @@ export function DataCard({
     <article className={className} onClick={onSelect}>
       {/* Figma 21745:244614: the card shape (notch top right, #E2E7EC outline, light-blue top tint) drawn behind. */}
       <span className="pp-card-shape" aria-hidden="true" />
+      {kicker ? <div className="pp-card-kicker">{kicker}</div> : null}
       <header className="pp-card-head">
         <span className="pp-card-title">
           {card.icon ? <Icon src={card.icon} size={22} /> : null}

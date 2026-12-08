@@ -35,6 +35,9 @@ export const kuerzel = (name: string) => {
   return name === "Julia Heigl" ? "ADAN" : `${last.slice(0, 2)}${first.slice(0, 2)}`.toUpperCase();
 };
 
+/** The one Kunde fed from the old Winmakler data server (the Maklermandat "Kunde aus Winmakler" view). */
+export const WINMAKLER_NAME = "Claudio Winmakler";
+
 const DEMO: [string, string, boolean, string[], string, string, string, string, boolean?, boolean?][] = [
   ["Ava Grace Thompson", "05.03.1992 (vulgo Stoanacha)", false, ["Kunde"], "Bergstraße 22", "A 1234 Innsbruck", "Wilip GesmbH", "Familie +3", true],
   ["Bella Marie Johnson", "22.11.1985", false, ["Mitarbeiter", "Kunde"], "Wiesenweg 45", "A 5678 Graz", "", ""],
@@ -61,6 +64,8 @@ const DEMO: [string, string, boolean, string[], string, string, string, string, 
   ["Sebastian Fuchs", "23.06.1984", false, ["Mitarbeiter", "Kunde"], "Coburgstraße 52", "A 8970 Schladming", "", "Familie +2"],
   ["Theresa Mayr", "09.01.1999", false, ["Interessent"], "Linzer Gasse 21", "A 5020 Salzburg", "", ""],
   ["Wilip GesmbH", "FN 210987b", true, ["★ Kunde"], "Gewerbepark 1", "A 6130 Schwaz", "Wilip GesmbH", ""],
+  // Test Kunde from the old Winmakler data server (Figma 23284:444222): no Maklervereinbarung, only Winmakler documents.
+  [WINMAKLER_NAME, "14.02.1971", false, ["Kunde"], "Ennsgasse 6", "A 8970 Schladming", "", ""],
 ];
 
 const TODAY = new Date();

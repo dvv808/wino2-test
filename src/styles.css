@@ -6260,13 +6260,17 @@ span.pp-tree-main {
 
 .pp-card.empty strong {
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 400;
+  line-height: 22px;
   letter-spacing: 0.17px;
 }
 
 .pp-card.empty p {
   margin: 0;
+  max-width: 447px;
   font-size: 13px;
+  line-height: 24px;
+  letter-spacing: 0.13px;
 }
 
 .pp-card.empty a {
@@ -6274,48 +6278,67 @@ span.pp-tree-main {
   text-decoration: underline;
 }
 
-/* Three plates stacked behind a glossy orb holding the section's glyph. */
+/* Empty-state art (Figma Wino 23284:442704): five faint squares tilted 15°, fading out from the centre, behind a
+   glass orb (gradient ball + frosted three-quarter disc over the glyph). Shared by every empty state. */
 .pp-empty-art {
   position: relative;
-  width: 320px;
-  height: 320px;
-  display: grid;
-  place-items: center;
+  width: 374px;
+  height: 311px;
+  margin-bottom: 4px;
+  flex: none;
+}
+
+.pp-empty-art::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 374px;
+  height: 404px;
+  background: url("./assets/images/empty-squares.svg") no-repeat 0 0 / 374px 404px;
+  -webkit-mask-image: radial-gradient(340px 292px at 192px 227px, #000 0%, transparent 63%);
+  mask-image: radial-gradient(340px 292px at 192px 227px, #000 0%, transparent 63%);
+  pointer-events: none;
 }
 
 .pp-empty-art .plate {
-  position: absolute;
-  border: 1px solid #d8e0e6;
-  border-radius: 32px;
-  background: rgba(235, 241, 245, 0.35);
-  transform: rotate(-9deg);
-}
-
-.pp-empty-art .p3 {
-  width: 300px;
-  height: 300px;
-}
-
-.pp-empty-art .p2 {
-  width: 220px;
-  height: 220px;
-}
-
-.pp-empty-art .p1 {
-  width: 140px;
-  height: 140px;
+  display: none;
 }
 
 .pp-empty-art .orb {
-  position: relative;
-  width: 104px;
-  height: 104px;
-  border-radius: 50%;
+  position: absolute;
+  left: 114px;
+  top: 161px;
+  width: 156px;
+  height: 156px;
   display: grid;
   place-items: center;
-  background: radial-gradient(120% 120% at 30% 25%, #ffffff 0%, #eef3f6 55%, #dbe4e9 100%);
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9);
-  opacity: 0.85;
+  padding-bottom: 24px;
+  box-sizing: border-box;
+  background: url("./assets/images/empty-orb.svg") no-repeat 0 0 / 156px 156px;
+}
+
+.pp-empty-art .orb .icon,
+.pp-empty-art .orb .icon img {
+  width: 54px !important;
+  height: 54px !important;
+}
+
+.pp-empty-art .orb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./assets/images/empty-orb-glass.svg") no-repeat 0 0 / 156px 156px;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  -webkit-mask: url("./assets/images/empty-orb-glass-mask.svg") no-repeat 0 0 / 156px 156px;
+  mask: url("./assets/images/empty-orb-glass-mask.svg") no-repeat 0 0 / 156px 156px;
+  pointer-events: none;
+}
+
+.pp-card.empty > strong,
+.pp-card.empty > p {
+  position: relative;
 }
 
 .pp-empty-link {
@@ -9488,31 +9511,6 @@ body.historical-version .shell {
 .mm-empty .pp-card.empty {
   min-height: 0;
   padding: 8px 24px 40px;
-}
-
-.mm-empty .pp-empty-art {
-  width: 240px;
-  height: 240px;
-}
-
-.mm-empty .pp-empty-art .p3 {
-  width: 220px;
-  height: 220px;
-}
-
-.mm-empty .pp-empty-art .p2 {
-  width: 160px;
-  height: 160px;
-}
-
-.mm-empty .pp-empty-art .p1 {
-  width: 108px;
-  height: 108px;
-}
-
-.mm-empty .pp-empty-art .orb {
-  width: 88px;
-  height: 88px;
 }
 
 .umw-modal {
@@ -28568,6 +28566,11 @@ button.pp-val.file {
   background: none;
   padding: 0;
   font: inherit;
+  /* Same 13px / 500 as every card value (font: inherit would take the button's 16px). */
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0.13px;
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -32182,3 +32185,54 @@ button.wo-tag:hover {
 @media (prefers-reduced-motion: reduce) {
   .module-menu, .module-menu * { animation: none !important; transition: none !important; }
 }
+/* Module pill value: icon + name = a button to the module page, the chevron = its own button for the menu. */
+.module-select-open,
+.module-select-chevron { display: flex; align-items: center; height: 36px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.module-select-open { flex: 1; min-width: 0; gap: 8px; text-align: left; }
+.module-select-chevron { flex: none; justify-content: center; width: 24px; height: 24px; margin: 0 -4px; border-radius: 50%; }
+.module-select-chevron:hover { background: var(--wino-bg-lighter); }
+/* Umwandlung: Einfache Person zu Interessenten (Figma 23284:445834). */
+.umw-content h2.mm-umw-title { max-width: none; font-weight: 400; }
+.umw-content h2.mm-umw-title strong { font-weight: 600; }
+.pp-id-convert { display: inline-flex; align-items: center; gap: 6px; }
+.pp-id-convert .chip.einfach { opacity: 0.6; }
+.pp-id-convert + strong { margin-top: 4px; }
+.mm-convert > strong { font-weight: 400; }
+/* Vereinbarung erstellen (Figma 23284:446067): 300 × 348 white notched cards with the faint line pattern, titles on one line across the cards. */
+.mm-create-cards.mm-create-fig { grid-template-columns: repeat(3, 300px); gap: 25px; justify-content: center; }
+.mm-create-fig .mm-create-card {
+  min-height: 348px;
+  padding: 0 20px 27px 25px;
+  border-radius: 0;
+  background: url("./assets/images/mm-create-card.svg") center / 100% 100% no-repeat;
+}
+/* Tree from 58px down to the title at 184px; the three-row Maklervereinbarung tree starts at 28px (as in Figma). */
+.mm-create-fig .mm-create-card .mm-ov-group { box-sizing: border-box; height: 126px; margin-top: 58px; padding-left: 0; }
+.mm-create-fig .mm-create-card .mm-ov-group:has(> .mm-ov-row:nth-child(3)) { height: 156px; margin-top: 28px; }
+.mm-create-fig .mm-create-card .mm-ov-group::before { left: 15px; top: 33px; bottom: auto; height: 35px; }
+.mm-create-fig .mm-create-card .mm-ov-group:has(> .mm-ov-row:nth-child(3))::before { height: 89px; }
+.mm-create-fig .mm-ov-row { padding-right: 0; }
+.mm-create-fig .mm-ov-copy strong { font-weight: 400; hyphens: manual; }
+.mm-create-fig .mm-create-card h3 { margin: 0 0 7px; }
+.mm-create-fig .mm-create-card p { margin: 0 0 14px; }
+.mm-create-fig .mm-create-card .btn-primary { margin-top: 0; min-width: 117px; height: 32px; }
+/* Kunde aus Winmakler (Figma 23284:444222). Info card in Gültig: header left, info halo, text, Dokumente ansehen. */
+.mm-winmakler-info { min-height: 390px; padding: 22px 26px 28px; border: 1px solid #e2e7ec; }
+.mm-winmakler-info header { align-self: flex-start; color: var(--wino-black-medium); }
+.mm-winmakler-info .mm-halo { margin: 18px auto 16px; }
+.mm-winmakler-info > strong { max-width: 265px; font-weight: 400; }
+.mm-winmakler-info p { max-width: 393px; }
+/* Winmakler agreements: the data card in light yellow (white → #F6F1C8) with the info line above the title. */
+.pp-card.winmakler > .pp-card-shape::after {
+  background: linear-gradient(115deg, #ffffff 0%, #fbf8e6 45%, #f4efc4 100%);
+}
+.pp-card-kicker { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; font-size: 13px; line-height: 19px; letter-spacing: 0.13px; }
+/* Übersicht: the Winmakler documents in a yellow notification block. */
+.mm-ov-winmakler {
+  display: flex; flex-direction: column; gap: 10px;
+  margin-top: 16px; padding: 12px;
+  border: 1px solid #fcf5e3; border-radius: 6px;
+  background: linear-gradient(115deg, #fdfbf0 0%, #f6f1c8 100%);
+}
+.mm-ov-winmakler-head { display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 19px; letter-spacing: 0.13px; }
+.mm-ov-winmakler .mm-ov-row + .mm-ov-row { padding-top: 10px; border-top: 1px solid rgba(198, 204, 218, 0.55); }

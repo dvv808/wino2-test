@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="156" viewBox="0 0 156 156" fill="none">
+<circle opacity="0.3" cx="77.74" cy="65.99" r="63.88" fill="url(#halo)"/>
+<g filter="url(#shadow)"><circle cx="77.99" cy="65.99" r="53.99" fill="url(#ball)"/></g>
+<defs>
+<filter id="shadow" x="0" y="0" width="156" height="156" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="bg"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset dy="12"/><feGaussianBlur stdDeviation="12"/><feComposite in2="a" operator="out"/><feColorMatrix values="0 0 0 0 0.687 0 0 0 0 0.754 0 0 0 0 0.798 0 0 0 0.6 0"/><feBlend in2="bg" result="s"/><feBlend in="SourceGraphic" in2="s"/></filter>
+<linearGradient id="halo" x1="13.86" y1="162.99" x2="121.73" y2="-45.57" gradientUnits="userSpaceOnUse"><stop offset="0.109" stop-color="#D3E7F1"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="ball" x1="24" y1="147.98" x2="115.18" y2="-28.3" gradientUnits="userSpaceOnUse"><stop offset="0.109" stop-color="#D3E7F1"/><stop offset="1" stop-color="#fff"/></linearGradient>
+</defs>
+</svg>

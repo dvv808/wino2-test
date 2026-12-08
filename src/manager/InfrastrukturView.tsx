@@ -31,11 +31,11 @@ import {
 export type InfraTab = "mail" | "telefonie" | "tokens" | "hardware" | "marketing";
 export const INFRA_TABS: { id: InfraTab; label: string; icon: string }[] = [
   { id: "mail", label: "Mail", icon: a.navMail },
-  { id: "telefonie", label: "Telefonie", icon: a.phone },
-  { id: "tokens", label: "Tokens & Schlüssel", icon: a.key },
-  { id: "hardware", label: "Hardware & Software", icon: a.inventory },
-  // No Marketing icon in Wino - Icons yet: the image file graphic (Graphic_JPG).
-  { id: "marketing", label: "Marketing", icon: a.jpg },
+  { id: "telefonie", label: "Telefonie", icon: a.phoneNav },
+  { id: "tokens", label: "Tokens & Schlüssel", icon: a.keyNav },
+  { id: "hardware", label: "Hardware & Software", icon: a.inventoryNav },
+  // Megaphone, as Wissen → Neuigkeiten.
+  { id: "marketing", label: "Marketing", icon: a.wissenNews },
 ];
 
 /** Dokumente · Notizen · Mail · Aufgaben Übersicht: the shared group of every area nav (as in HRM). */

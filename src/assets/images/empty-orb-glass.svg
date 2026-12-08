@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="156" viewBox="0 0 156 156" fill="none">
+<path d="M23.38 66.93C23.38 96.75 47.55 120.92 77.37 120.92C90.82 120.92 103.11 116.01 112.56 107.88C114.24 106.44 114.23 103.89 112.67 102.33L78.54 68.2C77.79 67.45 77.37 66.43 77.37 65.37V16.94C77.37 14.73 75.57 12.92 73.37 13.08C45.42 15.13 23.38 38.45 23.38 66.93Z" fill="url(#g1)" fill-opacity="0.6" stroke="#D3E7F1"/>
+<path d="M43.32 67.87C43.32 86.39 58.26 101.41 76.7 101.41C84.47 101.41 91.62 98.74 97.29 94.27C99.02 92.9 99.01 90.36 97.46 88.79L77.86 69.1C77.11 68.35 76.7 67.33 76.7 66.28V38.32C76.7 36.11 74.9 34.29 72.7 34.56C56.15 36.54 43.32 50.7 43.32 67.87Z" fill="url(#g2)" fill-opacity="0.6" stroke="#D3E7F1"/>
+<g filter="url(#b)"><path opacity="0.6" d="M73.13 19.61C71.89 21.47 61.8 25.36 57.06 26.78C52.33 28.3 47.27 24.49 59.73 18.52C72.06 12.61 74.68 17.27 73.13 19.61Z" fill="#fff"/><path d="M51.72 28.82C51.38 29.76 47.41 32.51 45.5 33.63C43.61 34.79 41.01 33.66 45.79 29.76C50.52 25.9 52.14 27.64 51.72 28.82Z" fill="#fff"/></g>
+<defs>
+<filter id="b" x="35" y="8" width="46" height="32" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="2"/></filter>
+<linearGradient id="g1" x1="64.23" y1="85.27" x2="25.39" y2="63.71" gradientUnits="userSpaceOnUse"><stop stop-color="#BBCDD6"/><stop offset="1" stop-color="#F4F7F8"/></linearGradient>
+<linearGradient id="g2" x1="68.57" y1="79.26" x2="44.5" y2="65.97" gradientUnits="userSpaceOnUse"><stop stop-color="#BBCDD6"/><stop offset="1" stop-color="#F4F7F8"/></linearGradient>
+</defs>
+</svg>

@@ -220,9 +220,17 @@ export function markKunde(id: string) {
   promoted.add(id);
 }
 
+/** Einfache Personen converted to Interessent in the Maklermandat ("Umwandlung starten") in this session. */
+const converted = new Set<string>();
+
+export function markInteressent(id: string) {
+  converted.add(id);
+}
+
 export function getPartner(id: string): FilePartner {
   const partner = extraPartners.get(id) ?? FILE_PARTNERS[id as PartnerId] ?? JULIA;
-  return promoted.has(partner.id) ? { ...partner, kind: "kunde" } : partner;
+  if (promoted.has(partner.id)) return { ...partner, kind: "kunde" };
+  return converted.has(partner.id) ? { ...partner, kind: "interessent" } : partner;
 }
 
 /**
@@ -231,6 +239,7 @@ export function getPartner(id: string): FilePartner {
  */
 export function partnerKind(partner: Pick<FilePartner, "id" | "kind">, ashleyConverted = false): PartnerKind {
   if (promoted.has(partner.id)) return "kunde";
+  if (converted.has(partner.id)) return "interessent";
   if (partner.id === "julia" || (partner.id === "ashley" && ashleyConverted)) return "interessent";
   return partner.kind ?? "einfach";
 }

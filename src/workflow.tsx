@@ -12,7 +12,7 @@ import type { FinanzenPage, HonorarStepKey, Partner as HonorarPartner } from "./
 import { buildHonorarPartner } from "./person/createDraft";
 import { demoKundenFiles } from "./home/kundenData";
 import * as a from "./assets/index";
-import { FILE_PARTNERS, getPartner, markKunde, partnerKind, partnerKindText, registerPartner, type FilePartner, type PartnerId } from "./person/partners";
+import { FILE_PARTNERS, getPartner, markInteressent, markKunde, partnerKind, partnerKindText, registerPartner, type FilePartner, type PartnerId } from "./person/partners";
 import { verknuepfungSave } from "./person/verknuepfungSave";
 import {
   MULTI_CARD_AREAS,
@@ -618,6 +618,8 @@ function useWorkflowState() {
   const [konzernHubFrom, setKonzernHubFrom] = useState<View | null>(null);
   const [fileAreas, setFileAreas] = useState<Partial<Record<PartnerId, StammdatenAreaId>>>({});
   const [ashleyConverted, setAshleyConverted] = useState(false);
+  // Bumped by every Umwandlung so everything reading partnerKind re-renders.
+  const [, setConversions] = useState(0);
   const [partnerFiles, setPartnerFiles] = useState<Record<string, PartnerFile>>(initialPartnerFiles);
   const [partnerCreateOpen, setPartnerCreateOpen] = useState(false);
   const [extraPartners, setExtraPartners] = useState<FilePartner[]>(() => DEMO_KUNDEN.map((entry) => entry.file));
@@ -1252,8 +1254,11 @@ function useWorkflowState() {
     setView("person");
   }
 
+  /** Maklermandat → Umwandlung starten: the open Einfache Person becomes an Interessent everywhere. */
   function convertAshley() {
-    setAshleyConverted(true);
+    markInteressent(filePartnerId);
+    if (filePartnerId === "ashley") setAshleyConverted(true);
+    setConversions((n) => n + 1);
   }
 
   function appendWicoHistory(kind: PersonVersion["kind"], to: string, from?: string) {

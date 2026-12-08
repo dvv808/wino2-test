@@ -4,14 +4,16 @@ import * as a from "../assets/index";
 import { Icon } from "../ui";
 import { FileIdentity } from "../chrome";
 import { useWorkflow } from "../workflow";
-import { DataCard } from "./cards";
+import { DataCard, EmptyGlyph } from "./cards";
 import {
   getPartner,
+  partnerKind,
   type FileContact,
   type FilePartner,
   type PartnerKind,
 } from "./partners";
 import { liveFileIdentity, type Card, type Section } from "./stammdaten";
+import { WINMAKLER_NAME } from "../home/kundenData";
 import { useHonorar } from "../honorar/store";
 import { agreementLines } from "../honorar/invoiceCells";
 import type { Fee, Partner } from "../types/honorar";
@@ -53,6 +55,7 @@ const SIDE_SUBS = [
   { id: "gueltig", icon: a.confirmOutline, label: "Gültig (0)" },
   { id: "entwuerfe", icon: a.drafts, label: "Entwürfe (0)" },
   { id: "abgelaufen", icon: a.docMissing, label: "Abgelaufen" },
+  { id: "kurzfristig", icon: a.mmClock, label: "Kurzfristige Vereinb." },
 ] as const;
 
 const FEATURES = [
@@ -75,39 +78,73 @@ const OVERVIEW = [
 const CREATE_COPY =
   "Dolor sit amet di donitas amir estis della sonte esimir, della sonte del dante di don esimir della sonte.";
 
+/** "Vereinbarung erstellen" (Figma 23284:446067): Interessentenvereinbarung, Kurzfristige Vereinbarung, Maklervereinbarung. */
 const CREATE_OPTIONS = [
   {
     id: "interessent",
     title: "Interessentenvereinbarung",
-    enabled: false,
     tree: [
-      {
-        icon: a.iconInteressent,
-        label: "Interessentenvereinbarung",
-        state: "Offen",
-      },
+      { icon: a.iconInteressent, label: "Interessentenvereinbarung", state: "Offen" },
       { icon: a.iconMandate, label: "AV Vollmacht", state: "Offen" },
+    ],
+  },
+  {
+    id: "kurz",
+    title: "Kurzfristige Vereinbarung",
+    tree: [
+      { icon: a.iconLimitKm, label: "Kurzfristige Vereinbarungen", state: "Optional" },
+      { icon: a.iconDamage, label: "Schadenvollmacht", state: "Optional" },
     ],
   },
   {
     id: "makler",
     title: "Maklervereinbarung",
-    enabled: true,
     tree: [
-      {
-        icon: a.iconBrokerContract,
-        label: "Maklervereinbarung",
-        state: "Offen",
-      },
-      {
-        icon: a.iconInsurance,
-        label: "Vollmacht: Versicherungsmakler",
-        state: "Offen",
-      },
+      { icon: a.iconBrokerContract, label: "Maklervereinbarung", state: "Offen" },
+      { icon: a.iconInsurance, label: "Vollmacht: Versicherungsmakler", state: "Offen" },
       { icon: a.iconMandate, label: "AV Vollmacht", state: "Offen" },
     ],
   },
 ] as const;
+
+type CreateId = (typeof CREATE_OPTIONS)[number]["id"];
+
+/**
+ * Interessentenvereinbarung / Kurzfristige Vereinbarung created via Erstellen (per partner, in memory): no workflow
+ * yet, their documents sit in Entwürfe as drafts (yellow clock, empty values).
+ */
+const createdBundles = new Map<string, Set<Exclude<CreateId, "makler">>>();
+
+const EXTRA_BUNDLES: Record<Exclude<CreateId, "makler">, { id: string; title: string; icon: string }[]> = {
+  interessent: [
+    { id: "interessent", title: "Interessentenvereinbarung", icon: a.iconInteressent },
+    { id: "interessent-av", title: "AV Vollmacht", icon: a.iconMandate },
+  ],
+  kurz: [
+    { id: "kurz", title: "Kurzfristige Vereinbarung", icon: a.iconLimitKm },
+    { id: "kurz-schaden", title: "Schadenvollmacht", icon: a.iconDamage },
+  ],
+};
+
+function draftDocCard(doc: { id: string; title: string }): Card {
+  return {
+    id: `entwurf-${doc.id}`,
+    icon: a.onhold,
+    title: doc.title,
+    blocks: [
+      { kind: "rows", caption: "Anhänge", rows: [{ label: "Vereinbarung", value: "–" }] },
+      {
+        kind: "rows",
+        caption: "Details",
+        rows: [
+          { label: "Gültig ab", value: "–" },
+          { label: "Gültig bis", value: "–" },
+          { label: "Autor", value: "–" },
+        ],
+      },
+    ],
+  };
+}
 
 function agreementKindLabel(kind?: PartnerKind) {
   if (kind === "interessent") return "Interessent";
@@ -341,35 +378,78 @@ function asDraft(card: Card): Card {
   };
 }
 
-/** Kunde: the Interessentenvereinbarung that came before the Maklervereinbarung, now expired. */
-function interessentAgreementCard(): Card {
-  return {
-    id: "mandat-interessent",
-    icon: a.iconInteressent,
-    title: "Interessentenvereinbarung",
+/**
+ * Kunde: the Interessentenvereinbarung that came before the Maklervereinbarung, now expired. Same card as the
+ * Maklervereinbarung (Zentrale Kontaktdaten, Adressdaten, Abo Modell, Vereinbarungen, "Alle Daten anzeigen") with the
+ * red status icon and "Version 1" (Figma 23284:459922).
+ */
+function interessentAgreementCard(base: Card): Card {
+  return { ...base, id: "mandat-interessent", icon: a.hoStatusAbgelehnt, title: "Interessentenvereinbarung" };
+}
+
+/** Claudio Winmakler: the agreements taken over from the old Winmakler data server (Figma 23284:444540 / 444745). */
+const WINMAKLER_CARDS: Card[] = [
+  {
+    id: "winmakler-sepa",
+    icon: a.bank,
+    title: "SEPA Vereinbarung",
     blocks: [
-      {
-        kind: "rows",
-        caption: "Anhänge",
-        rows: [
-          {
-            label: "Vereinbarung",
-            value: { kind: "file", text: "Interessentenvereinbarung.pdf" },
-          },
-        ],
-      },
+      { kind: "rows", caption: "Anhänge", rows: [{ label: "Vereinbarung", value: { kind: "file", text: "SEPA_231323.pdf" } }] },
       {
         kind: "rows",
         caption: "Details",
         rows: [
-          { label: "Gültig ab", value: "01.03.2025" },
-          { label: "Gültig bis", value: "11.12.2025" },
-          { label: "Abgelöst durch", value: "Maklervereinbarung" },
+          { label: "Gültig ab", value: "12.12.2027" },
+          { label: "Gültig bis", value: "12.12.2036" },
           { label: "Autor", value: "Julia Atkinson" },
         ],
       },
     ],
-  };
+  },
+  {
+    id: "winmakler-av",
+    icon: a.iconMandate,
+    title: "AV Vollmacht",
+    blocks: [
+      {
+        kind: "rows",
+        caption: "Details",
+        rows: [
+          { label: "Gültig ab", value: "12.12.2014" },
+          { label: "Gültig bis", value: "12.12.2036" },
+          { label: "Autor", value: "Julia Atkinson" },
+        ],
+      },
+    ],
+  },
+];
+
+/** Kunde aus Winmakler: no Maklervereinbarung, the customer relationship is still valid (Figma 23284:444473). */
+function WinmaklerInfoCard({ onDocs }: { onDocs: () => void }) {
+  return (
+    <div className="mm-convert mm-winmakler-info">
+      <header>
+        <Icon src={a.iconBrokerContract} size={22} />
+        Maklervereinbarung
+      </header>
+      <span className="mm-halo" style={{ width: 98, height: 98 }}>
+        <Icon src={a.infoRing20} size={41} />
+      </span>
+      <strong>
+        Keine Maklervereinbarung -
+        <br />
+        Bestandskunde vor Umstellung
+      </strong>
+      <p>
+        Dieser Kunde wurde vor der Einführung des digitalen Maklervereinbarungsprozess angelegt. Eine
+        Maklervereinbarung ist daher nicht hinterlegt - die Kundenbeziehung besteht weiterhin vollständig und ist
+        gültig.
+      </p>
+      <button type="button" className="btn-secondary mm-start" onClick={onDocs}>
+        Dokumente ansehen
+      </button>
+    </div>
+  );
 }
 
 /** A Maklervereinbarung from the DMS as a card: the same record as the file in the DMS. */
@@ -494,9 +574,9 @@ function ConvertCard({ onStart }: { onStart: () => void }) {
       </header>
       <Halo />
       <strong>
-        Zu Interessenten
+        Einfache Person zu
         <br />
-        umwandeln
+        Interessenten umwandeln
       </strong>
       <p>
         Als Interessent stehen weitere Funktionen und Möglichkeiten zur
@@ -520,14 +600,33 @@ type OverviewRow = { icon: string; label: string; state: string; done: boolean }
  * once one exists it shows the Maklervereinbarung with its documents instead: "Entwurf" (yellow clock) while it is
  * a draft, "Fertig" (green tick) once Signaturen is approved or the partner is Kunde.
  */
-function OverviewCard({ stage }: { stage: "none" | "draft" | "done" }) {
+function OverviewCard({
+  stage,
+  created,
+  winmakler = false,
+}: {
+  stage: "none" | "draft" | "done";
+  created: Set<string>;
+  /** Kunde aus Winmakler: the Maklervereinbarung is still open, the Winmakler documents follow in a yellow block. */
+  winmakler?: boolean;
+}) {
   const done = stage === "done";
   const state = done ? "Fertig" : "Entwurf";
   const groups: { head: OverviewRow; children: OverviewRow[] }[] =
-    stage === "none"
+    winmakler && stage === "none"
+      ? [
+          {
+            head: { icon: a.iconBrokerContract, label: "Maklervereinbarung", state: "Offen", done: false },
+            children: [
+              { icon: a.iconInsurance, label: "Vollmacht: Versicherungsmakler", state: "Offen", done: false },
+              { icon: a.iconMandate, label: "AV Vollmacht", state: "Optional", done: false },
+            ],
+          },
+        ]
+      : stage === "none"
       ? OVERVIEW.map((entry) => ({
-          head: { icon: entry.icon, label: entry.label, state: entry.state, done: false },
-          children: [{ ...entry.child, done: false }],
+          head: { icon: entry.icon, label: entry.label, state: created.has("interessent") ? "Entwurf" : entry.state, done: false },
+          children: [{ ...entry.child, state: created.has("interessent") ? "Entwurf" : entry.child.state, done: false }],
         }))
       : [
           {
@@ -557,12 +656,29 @@ function OverviewCard({ stage }: { stage: "none" | "draft" | "done" }) {
         <Icon src={a.iconBrokerContract} size={22} />
         Maklermandat Übersicht
       </header>
-      {groups.map((group) => (
+      {[
+        ...groups,
+        // Kurzfristige Vereinbarungen are optional (Figma 23284:444811).
+        {
+          head: { icon: a.iconLimitKm, label: "Kurzfristige Vereinbarungen", state: created.has("kurz") ? "Entwurf" : "Optional", done: false },
+          children: [{ icon: a.iconDamage, label: "Schadenvollmacht", state: created.has("kurz") ? "Entwurf" : "Optional", done: false }],
+        },
+      ].map((group) => (
         <div className="mm-ov-group" key={group.head.label}>
           {row(group.head, false)}
           {group.children.map((child) => row(child, true))}
         </div>
       ))}
+      {winmakler ? (
+        <div className="mm-ov-winmakler">
+          <span className="mm-ov-winmakler-head">
+            <Icon src={a.infoRing20} size={24} />
+            Vereinbarungen aus Winmakler:
+          </span>
+          {row({ icon: a.iconMandate, label: "AV Vollmacht", state: "Abgeschlossen", done: true }, false)}
+          {row({ icon: a.bank, label: "SEPA Vereinbarung", state: "Fertig", done: true }, false)}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -583,7 +699,7 @@ function EmptyArt({
         <span className="plate p2" />
         <span className="plate p1" />
         <span className="orb">
-          <Icon src={icon} size={40} />
+          <EmptyGlyph src={icon} />
         </span>
       </div>
       <strong>{title}</strong>
@@ -659,8 +775,8 @@ function Sidebar({
               <span className="pp-tree-name">
                 <Icon src={item.icon} size={18} />
                 {/* Figma 22934:34447: the count only shows when there is something in the group. */}
-                {item.id === "gueltig" ? "Gültig" : item.id === "entwuerfe" ? "Entwürfe" : "Abgelaufen"}
-                {counts[item.id] ? ` (${counts[item.id]})` : ""}
+                {item.id === "gueltig" ? "Gültig" : item.id === "entwuerfe" ? "Entwürfe" : item.id === "abgelaufen" ? "Abgelaufen" : "Kurzfristige Vereinb."}
+                {item.id !== "kurzfristig" && counts[item.id] ? ` (${counts[item.id]})` : ""}
               </span>
               <Icon
                 src={a.chevronDark}
@@ -716,7 +832,7 @@ function Overlay({
       <div className="umw-body">
         <header className="review-titlebar">
           <span className="review-titlebar-label">
-            Umwandlung zu Interessenten
+            Umwandlung: Einfache Person zu Interessenten
           </span>
           <button
             type="button"
@@ -730,16 +846,16 @@ function Overlay({
 
         <div className="umw-content">
           <Halo size={96} icon={40} />
-          <h2>
-            Umwandlung
+          <h2 className="mm-umw-title">
+            Umwandlung:
             <br />
-            zu Interessenten
+            <strong>Einfache Person zu Interessenten</strong>
           </h2>
 
           <div className="umw-panel">
             <FileIdentity
               className="pp-id mm-id compact umw-id"
-              forceInteressent
+              converting
             />
 
             <p>
@@ -772,10 +888,10 @@ function Overlay({
 
 function CreateModal({
   onClose,
-  onCreateMakler,
+  onCreate,
 }: {
   onClose: () => void;
-  onCreateMakler: () => void;
+  onCreate: (id: CreateId) => void;
 }) {
   return (
     <div
@@ -804,7 +920,7 @@ function CreateModal({
 
         <div className="mm-create-content">
           <h2>Erstelle eine Vereinbarung</h2>
-          <div className="mm-create-cards">
+          <div className="mm-create-cards mm-create-fig">
             {CREATE_OPTIONS.map((option) => (
               <article className="mm-create-card" key={option.id}>
                 <div className="mm-ov-group">
@@ -829,8 +945,7 @@ function CreateModal({
                 <button
                   type="button"
                   className="btn-primary"
-                  disabled={!option.enabled}
-                  onClick={option.enabled ? onCreateMakler : undefined}
+                  onClick={() => onCreate(option.id)}
                 >
                   Erstellen
                 </button>
@@ -843,7 +958,7 @@ function CreateModal({
   );
 }
 
-/** Ashley stays gated until conversion; every other partner can create agreements. */
+/** An Einfache Person stays gated until "Umwandlung starten"; Interessenten and Kunden can create agreements. */
 export function MaklermandatPage() {
   const {
     ashleyConverted,
@@ -860,8 +975,11 @@ export function MaklermandatPage() {
   } = useWorkflow();
   const [overlay, setOverlay] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const ready = filePartnerId !== "ashley" || ashleyConverted;
+  const [, setCreatedTick] = useState(0);
   const file = getPartner(filePartnerId);
+  // An Einfache Person has no Maklermandat (no Interessentenvereinbarung, no other Vereinbarung): the only thing
+  // it can do here is "Umwandlung starten" → Interessent (Figma 23284:442618 / 23284:445834 / 23284:444811).
+  const ready = partnerKind({ id: filePartnerId, kind: file.kind }, ashleyConverted) !== "einfach";
   const info = file.info;
   const { personName } = useWorkflow();
   const { state } = useHonorar();
@@ -876,8 +994,10 @@ export function MaklermandatPage() {
   // Kunde: everything signed and valid, the old Interessentenvereinbarung expired.
   // Interessent: Erstellen puts the four agreements into Entwürfe until the Signaturen step is approved.
   const kunde = file.kind === "kunde";
+  // Claudio Winmakler (Figma 23284:444222): Kunde from the old Winmakler data server, no Maklervereinbarung yet.
+  const winmakler = file.name === WINMAKLER_NAME;
   const stage: "none" | "draft" | "done" =
-    kunde || maklerFinished ? "done" : maklerCreated ? "draft" : "none";
+    (kunde && !winmakler) || maklerFinished ? "done" : maklerCreated ? "draft" : "none";
   const maklerCard =
     honorarPartner && honorarFee && !maklerCreated
       ? honorarAgreementCard(honorarPartner, honorarFee)
@@ -893,10 +1013,12 @@ export function MaklermandatPage() {
           ...(fromDms ? [] : [stage === "done" ? maklerCard : asDraft(maklerCard)]),
           ...MANDATE_DOCS.map((doc) => mandateDocCard(doc, stage === "done")),
         ];
+  const created = createdBundles.get(filePartnerId) ?? new Set<Exclude<CreateId, "makler">>();
+  const extraDrafts: Card[] = [...created].flatMap((id) => EXTRA_BUNDLES[id].map(draftDocCard));
   const mandateCards: Record<AgreementSection, Card[]> = {
-    gueltig: stage === "done" ? bundle : [],
-    entwuerfe: stage === "draft" ? bundle : [],
-    abgelaufen: kunde ? [interessentAgreementCard()] : [],
+    gueltig: [...(stage === "done" ? bundle : []), ...(winmakler ? WINMAKLER_CARDS : [])],
+    entwuerfe: [...(stage === "draft" ? bundle : []), ...extraDrafts],
+    abgelaufen: kunde && !winmakler ? [interessentAgreementCard(maklerAgreementCard(file, displaySections, model, amount))] : [],
   };
   // Maklervereinbarungen stored in the DMS: the same records, grouped by status.
   const counts: Record<AgreementSection, number> = {
@@ -934,14 +1056,15 @@ export function MaklermandatPage() {
               ) : null}
             </div>
             {ready ? (
-              <OverviewCard stage={stage} />
+              <OverviewCard stage={stage} created={created} winmakler={winmakler} />
             ) : (
               <ConvertCard onStart={() => setOverlay(true)} />
             )}
           </div>
 
           {ready ? (
-            MANDATE_SECTIONS.map((section) => (
+            <>
+            {MANDATE_SECTIONS.map((section) => (
               <section className="pp-section" id={section.id} key={section.id}>
                 <header className="pp-section-head">
                   <span className="pp-section-title">
@@ -965,6 +1088,9 @@ export function MaklermandatPage() {
                 {(mandateCards[section.id].length ||
                   dmsDocs[section.id].length) ? (
                   <div className="pp-cards">
+                    {winmakler && section.id === "gueltig" && stage === "none" ? (
+                      <WinmaklerInfoCard onDocs={() => document.querySelector(".pp-card.winmakler")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
+                    ) : null}
                     {/* The Maklervereinbarung (from the DMS when filed there) leads, the other agreements follow. */}
                     <DmsAgreementCards docs={dmsDocs[section.id]} state={dms} onOpen={section.id === "gueltig" ? openMakler : undefined} />
                     {mandateCards[section.id].map((card) =>
@@ -988,6 +1114,29 @@ export function MaklermandatPage() {
                             ) : null
                           }
                         />
+                      ) : card.id.startsWith("winmakler-") ? (
+                        <DataCard
+                          key={card.id}
+                          card={card}
+                          className="winmakler"
+                          kicker={
+                            <>
+                              <Icon src={a.infoRing20} size={24} />
+                              Vereinbarungen aus Winmakler
+                            </>
+                          }
+                        />
+                      ) : card.id === "mandat-interessent" ? (
+                        <DataCard
+                          key={card.id}
+                          card={card}
+                          headerExtra={
+                            <span className="btn-secondary fg-verlauf-btn">
+                              <Icon src={a.history} size={18} />
+                              Version 1
+                            </span>
+                          }
+                        />
                       ) : (
                         <DataCard
                           key={card.id}
@@ -1005,11 +1154,24 @@ export function MaklermandatPage() {
                   </div>
                 )}
               </section>
-            ))
+            ))}
+            {/* Kurzfristige Vereinbarungen (Figma 23284:444811): none yet; a created one waits in Entwürfe. */}
+            <section className="pp-section" id="kurzfristig">
+              <header className="pp-section-head">
+                <span className="pp-section-title">
+                  <Icon src={a.mmClock} size={32} />
+                  Kurzfristige Vereinbarungen (0)
+                </span>
+              </header>
+              <div className="pp-cards center mm-empty">
+                <EmptyArt icon={a.mmClock} title="Keine kurzfristigen Vereinbarungen" />
+              </div>
+            </section>
+            </>
           ) : (
             <section className="pp-section mm-empty">
               <div className="pp-cards center">
-                <EmptyArt icon={a.docList} title="Maklermandat nicht verfügbar">
+                <EmptyArt icon={a.iconBrokerContract} title="Maklermandat nicht verfügbar">
                   <p>
                     Ein Maklermandat kann nur für Interessenten &amp; Kunden
                     erstellt werden.
@@ -1042,11 +1204,18 @@ export function MaklermandatPage() {
       {createOpen ? (
         <CreateModal
           onClose={() => setCreateOpen(false)}
-          onCreateMakler={() => {
+          onCreate={(id) => {
             setCreateOpen(false);
-            markMaklerCreated();
-            goTo("tasks");
-            openMakler();
+            if (id === "makler") {
+              markMaklerCreated();
+              goTo("tasks");
+              openMakler();
+              return;
+            }
+            // Interessentenvereinbarung / Kurzfristige Vereinbarung: drafts in Entwürfe (no workflow yet).
+            createdBundles.set(filePartnerId, new Set([...created, id]));
+            setCreatedTick((n) => n + 1);
+            window.setTimeout(() => scrollTo("entwuerfe"), 50);
           }}
         />
       ) : null}

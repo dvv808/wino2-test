@@ -13,7 +13,7 @@ import {
   type RequestRow,
   type RequestStatus,
 } from "../manager/requests";
-import { getPartner } from "./partners";
+import { getPartner, partnerKind } from "./partners";
 import { ContextMenu, Icon } from "../ui";
 import { useWorkflow } from "../workflow";
 
@@ -298,7 +298,7 @@ export function WorkflowsPage() {
   const stammdatenRows = liveStammdatenDraftRows({
     sections,
     partner: { name: personName, meta: file.born, kind: "person" },
-    types: filePartnerId === "ashley" && !ashleyConverted ? [] : ["Interessent"],
+    types: partnerKind({ id: filePartnerId, kind: file.kind }, ashleyConverted) === "einfach" ? [] : ["Interessent"],
   });
   const maklerRows =
     filePartnerId === "julia"

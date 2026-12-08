@@ -80,11 +80,16 @@ export function AbteilungView() {
                     <button type="button" className="module-select-label" onClick={() => openModule(mod)}>
                       Module
                     </button>
-                    <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-                      <Icon src={moduleIcon(mod)} size={24} />
-                      <span className="module-select-text" title={mod}>{moduleShort(mod)}</span>
-                      <Icon src={a.chevronDown} size={16} />
-                    </button>
+                    <div className="module-select-value">
+                      {/* Icon + name open the module page, the chevron opens the menu. */}
+                      <button type="button" className="module-select-open" onClick={() => { setMenu(false); openModule(mod); }}>
+                        <Icon src={moduleIcon(mod)} size={24} />
+                        <span className="module-select-text" title={mod}>{moduleShort(mod)}</span>
+                      </button>
+                      <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+                        <Icon src={a.chevronDown} size={16} />
+                      </button>
+                    </div>
                   </div>
                   {menu ? (
                     <div className="module-menu" role="menu">

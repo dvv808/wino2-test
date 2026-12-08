@@ -207,11 +207,16 @@ export function MitarbeiterView() {
               <button type="button" className="module-select-label" onClick={() => openModule(maModule)}>
                 Module
               </button>
-              <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
-                <Icon src={moduleIcon(maModule)} size={24} />
-                <span className="module-select-text" title={maModule}>{moduleShort(maModule)}</span>
-                <Icon src={a.chevronDown} size={16} />
-              </button>
+              <div className="module-select-value">
+                {/* Icon + name open the module page, the chevron opens the menu. */}
+                <button type="button" className="module-select-open" onClick={() => { setModuleMenu(false); openModule(maModule); }}>
+                  <Icon src={moduleIcon(maModule)} size={24} />
+                  <span className="module-select-text" title={maModule}>{moduleShort(maModule)}</span>
+                </button>
+                <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
+                  <Icon src={a.chevronDown} size={16} />
+                </button>
+              </div>
             </div>
             {moduleMenu ? (
               <div className="module-menu" role="menu">

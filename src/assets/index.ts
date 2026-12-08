@@ -526,3 +526,7 @@ export { default as mmComment } from "./icons/mm-comment.svg";
 export { default as mmPayroll } from "./icons/mm-payroll.svg";
 export { default as mmPartnerAdd } from "./icons/mm-partner-add.svg";
 export { default as mmArrowLink } from "./icons/mm-arrow-link.svg";
+/** Nav copies (24px box, 1px strokes like the other nav icons, Figma 23264:262962). */
+export { default as phoneNav } from "./icons/phone-nav.svg";
+export { default as keyNav } from "./icons/key-nav.svg";
+export { default as inventoryNav } from "./icons/inventory-nav.svg";

@@ -4,7 +4,7 @@ import * as a from "../assets/index";
 import { BESCH_AREAS, beschaeftigungOf, dienstCard, dienstDone, entgeltCard, entgeltDone, organigrammCard, type BeschAreaId } from "./beschaeftigung";
 import { useOrganigramm, zStatus, zuordnungenOf } from "./organigramm";
 import { ContextMenu, DateField, Icon, Snackbar } from "../ui";
-import { DataCard, focusForm } from "../person/cards";
+import { DataCard, EmptyGlyph, focusForm } from "../person/cards";
 import { DmsUpload } from "../dms/upload";
 import { BankFields, ContactFields, Drop, Field, Select, Text } from "../person/forms";
 import type { BankForm } from "../person/stammdaten";
@@ -676,8 +676,8 @@ export function MitarbeiterProfil({
                               <Icon src={area.icon} size={18} />
                               {area.nav}
                             </span>
-                            {/* Mandatory item missing: the yellow Offen clock, as in the Plausibilitäts Check. */}
-                            {area.done === false ? <Icon src={a.onhold} size={16} className="ma-tree-open" /> : null}
+                            {/* Mandatory item missing: the yellow Offen clock (not in Stammdaten: the Plausibilitäts Check says it). */}
+                            {area.done === false && entry.id !== "stammdaten" ? <Icon src={a.onhold} size={16} className="ma-tree-open" /> : null}
                           </button>
                           {/* Second level (as in the partner Stammdaten): no arrow; ⋮ Editieren shows on hover. */}
                           {area.readonly || locked(area.id) ? null : (
@@ -806,7 +806,7 @@ export function MitarbeiterProfil({
                     <span className="plate p2" />
                     <span className="plate p1" />
                     <span className="orb">
-                      <Icon src={group.icon} size={40} />
+                      <EmptyGlyph src={group.icon} />
                     </span>
                   </div>
                   <strong>Noch keine Daten unter {group.label}</strong>

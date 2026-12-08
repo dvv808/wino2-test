@@ -1,10 +1,30 @@
-<svg width="54" height="54" viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M16.5 22.5L11 17.5L16.5 12.5" stroke="#313537" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M11 17.5H24.5C28 17.5 30.5 20 30.5 23.5" stroke="#313537" stroke-linecap="round"/>
-  <path d="M31.5 16.5L37.5 11L43.5 16.5" stroke="#313537" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M37.5 11V24.5C37.5 28 35 30.5 31.5 30.5" stroke="#313537" stroke-linecap="round"/>
-  <path d="M37.5 31.5L43 36.5L37.5 41.5" stroke="#313537" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M43 36.5H29.5C26 36.5 23.5 34 23.5 30.5" stroke="#313537" stroke-linecap="round"/>
-  <path d="M22.5 37.5L16.5 43L10.5 37.5" stroke="#313537" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16.5 43V29.5C16.5 26 19 23.5 22.5 23.5" stroke="#313537" stroke-linecap="round"/>
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<g>
+<g>
+<path d="M17.9877 21.8892L4.98438 34.8925" stroke-linecap="round" stroke="#313537"/>
+<path d="M17.9881 21.8892H8.98584" stroke-linecap="round" stroke="#313537"/>
+<path d="M17.9878 30.8915L17.9878 21.8892" stroke-linecap="round" stroke="#313537"/>
+</g>
+<g>
+<path d="M21.2389 17.9883L34.2422 4.98496" stroke-linecap="round" stroke="#313537"/>
+<path d="M21.2389 17.9883L30.2412 17.9883" stroke-linecap="round" stroke="#313537"/>
+<path d="M21.2388 8.98599L21.2388 17.9883" stroke-linecap="round" stroke="#313537"/>
+</g>
+<g>
+<path d="M21.2389 21.8892L34.2422 34.8925" stroke-linecap="round" stroke="#313537"/>
+<path d="M21.2389 21.8892H30.2412" stroke-linecap="round" stroke="#313537"/>
+<path d="M21.2388 30.8915L21.2388 21.8892" stroke-linecap="round" stroke="#313537"/>
+</g>
+<g>
+<path d="M17.9877 17.9883L4.98438 4.98496" stroke-linecap="round" stroke="#313537"/>
+<path d="M17.9881 17.9883L8.98584 17.9883" stroke-linecap="round" stroke="#313537"/>
+<path d="M17.9878 8.98599L17.9878 17.9883" stroke-linecap="round" stroke="#313537"/>
+</g>
+</g>
+</g>
+</g>
+</g>
 </svg>

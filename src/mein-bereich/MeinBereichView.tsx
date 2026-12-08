@@ -204,11 +204,16 @@ export function MeinBereichView() {
                     <button type="button" className="module-select-label" onClick={() => openModule(shownModule)}>
                       Module
                     </button>
-                    <button type="button" className="module-select-value" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
-                      <Icon src={moduleIcon(shownModule)} size={24} />
-                      <span className="module-select-text" title={shownModule}>{moduleShort(shownModule)}</span>
-                      <Icon src={a.chevronDown} size={16} />
-                    </button>
+                    <div className="module-select-value">
+                      {/* Icon + name open the module page, the chevron opens the menu. */}
+                      <button type="button" className="module-select-open" onClick={() => { setModuleMenu(false); openModule(shownModule); }}>
+                        <Icon src={moduleIcon(shownModule)} size={24} />
+                        <span className="module-select-text" title={shownModule}>{moduleShort(shownModule)}</span>
+                      </button>
+                      <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
+                        <Icon src={a.chevronDown} size={16} />
+                      </button>
+                    </div>
                   </div>
                   {moduleMenu ? (
                     <div className="module-menu" role="menu">
