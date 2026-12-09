@@ -544,7 +544,7 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
             size={40}
           />
           <span>
-            <strong>Workflows & To-Dos</strong>
+            <strong>Workflows</strong>
             <small>{scope.kind === "me" ? `Meine (${ME})` : scope.name}</small>
           </span>
           <Icon src={a.chevronDark} size={16} />

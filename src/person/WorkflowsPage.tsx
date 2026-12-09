@@ -336,7 +336,7 @@ export function WorkflowsPage() {
       <section className="freigaben">
         <h1 className="freigaben-title">
           <Icon src={a.workflow} size={18} />
-          Workflows &amp; To-Dos
+          Workflows
         </h1>
 
         <div className="freigaben-tabs">

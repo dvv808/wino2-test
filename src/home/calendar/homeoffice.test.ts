@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seedAntraege, blockedReason, decide, forDay, nextBlock, parseTime, remove, saveDay, sollzeit, startBlocks, total, validate, type HomeofficeBlock } from "./homeoffice";
+import { seedAntraege, blockedReason, decide, forDay, nextBlock, parseTime, remove, saveDay, sollzeit, startBlocks, total, validate, fieldErrors, PAUSE_TEXT, type HomeofficeBlock } from "./homeoffice";
 
 const NOW = "2026-11-09T09:00:00.000Z";
 const LATER = "2026-11-09T10:00:00.000Z";
@@ -28,11 +28,23 @@ describe("Homeoffice-Anträge (Zeitblöcke)", () => {
   });
 
   it("validates missing times, Ende before Beginn and overlaps", () => {
-    expect(validate([b("a", 480, null)])).toEqual({ a: "Bitte Beginn und Ende angeben." });
-    expect(validate([b("a", 600, 540)])).toEqual({ a: "Ende muss nach Beginn liegen." });
+    expect(validate([b("a", 480, null)])).toEqual({ a: "Bitte Endzeit angeben." });
+    expect(validate([b("a", 600, 540)])).toEqual({ a: "Startzeit muss kleiner als Endzeit sein." });
+    expect(fieldErrors([b("a", 600, 540)])).toEqual({ a: { start: "Startzeit muss kleiner als Endzeit sein.", end: "Endzeit muss größer als Startzeit sein." } });
     expect(Object.keys(validate([b("a", 480, 720), b("b", 700, 800)]))).toEqual(["a", "b"]);
     expect(validate([b("a", 480, 720), b("b", 720, 800)])).toEqual({});
     expect(total([b("a", 480, 750), b("b", 780, 1020), b("c", 900, null)])).toBe(510);
+  });
+
+  it("Arbeitszeit: more than 6 hours in a row needs a 30-minute break (§ 11 AZG)", () => {
+    // 13:00–20:00 = 7 h in one block.
+    expect(validate([b("a", 780, 1200)], { pause: true })).toEqual({ a: PAUSE_TEXT });
+    // 08:00–12:30 and 13:00–17:00: 30 minutes break, fine.
+    expect(validate([b("a", 480, 750), b("b", 780, 1020)], { pause: true })).toEqual({});
+    // 08:00–12:00 and 12:15–15:00: a 15-minute gap is no break, 7 h in a row.
+    expect(Object.keys(validate([b("a", 480, 720), b("b", 735, 900)], { pause: true }))).toEqual(["a", "b"]);
+    // Homeoffice requests are not checked for it.
+    expect(validate([b("a", 780, 1200)])).toEqual({});
   });
 
   it("saving again keeps an unchanged approved block; a changed one is open again", () => {

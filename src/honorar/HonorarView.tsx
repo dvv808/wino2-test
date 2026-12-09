@@ -58,8 +58,8 @@ export function FinanzenModuleNav() {
           Mail
         </button>
         <button type="button" className="module-pill ghost">
-          <Icon src={a.navTodo} size={24} />
-          Aufgaben Übersicht
+          <Icon src={a.moduleWorkflow} size={24} />
+          Workflows
         </button>
       </div>
       <button

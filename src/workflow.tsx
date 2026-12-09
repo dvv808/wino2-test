@@ -591,7 +591,7 @@ function useWorkflowState() {
   const [lastManagementView, setLastManagementView] = useState<View>(
     MANAGEMENT_VIEWS.includes(initialRoute.view ?? "person") ? (initialRoute.view as View) : "manager",
   );
-  const [homeNav, setHomeNav] = useState(initialRoute.view === "home" && initialRoute.nav ? initialRoute.nav : { area: "Planner", page: "Workflows & To-Dos" });
+  const [homeNav, setHomeNav] = useState(initialRoute.view === "home" && initialRoute.nav ? initialRoute.nav : { area: "Planner", page: "Workflows" });
   /** The right-hand widget bar, switched on from the profile menu. */
   const [widgetOn, setWidgetOn] = useState(() => localStorage.getItem(WIDGET_KEY) === "1");
   useEffect(() => {

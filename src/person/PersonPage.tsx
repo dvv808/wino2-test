@@ -109,7 +109,7 @@ const MODULES = [
   { label: "Dashboard", icon: a.dashboard, module: "dashboard" as const },
   { label: "Profil", icon: a.moduleProfile, module: "profil" as const },
   { label: "Kommunikation", icon: a.moduleCommunication, module: "kommunikation" as const },
-  { label: "Workflows & To-Dos", icon: a.moduleWorkflow, module: "workflows" as const },
+  { label: "Workflows", icon: a.moduleWorkflow, module: "workflows" as const },
   { label: "Dateien", icon: a.moduleFile },
   { label: "Controlling", icon: a.moduleControlling },
 ];

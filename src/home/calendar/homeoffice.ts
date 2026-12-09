@@ -83,18 +83,63 @@ export function nextBlock(blocks: HomeofficeBlock[], key: string): HomeofficeBlo
   return { key, start, end: Math.min(start + 60, h(23, 59)), kommentar: "" };
 }
 
-/** Error per block (by key): missing time, Ende before Beginn, or overlapping another block. */
-export function validate(blocks: HomeofficeBlock[]): Record<string, string> {
-  const errors: Record<string, string> = {};
+/** Messages per time field of a block (Figma Wino 23315:616657): the field's tooltip, listed in the ErrorBar. */
+export type FieldErrors = { start?: string; end?: string };
+
+/** § 11 AZG: more than 6 hours of work in a row needs a Ruhepause of at least 30 minutes. */
+export const PAUSE_TEXT = "Die zusammenhängende Arbeitszeit überschreitet 6 Stunden. Es ist eine Pause von mindestens 30 Minuten erforderlich.";
+const MAX_AM_STUECK = 6 * 60;
+const MIN_PAUSE = 30;
+
+/**
+ * Errors per block and field: missing Startzeit / Endzeit, Startzeit not before Endzeit (both fields), overlapping
+ * another block, and (Arbeitszeit, `pause`) a stretch of more than 6 hours without a 30-minute break.
+ */
+export function fieldErrors(blocks: HomeofficeBlock[], opts: { pause?: boolean } = {}): Record<string, FieldErrors> {
+  const errors: Record<string, FieldErrors> = {};
   blocks.forEach((b) => {
-    if (b.start === null || b.end === null) errors[b.key] = "Bitte Beginn und Ende angeben.";
-    else if (b.end <= b.start) errors[b.key] = "Ende muss nach Beginn liegen.";
+    if (b.start === null || b.end === null) {
+      errors[b.key] = {
+        ...(b.start === null ? { start: "Bitte Startzeit angeben." } : {}),
+        ...(b.end === null ? { end: "Bitte Endzeit angeben." } : {}),
+      };
+    } else if (b.end <= b.start) {
+      errors[b.key] = { start: "Startzeit muss kleiner als Endzeit sein.", end: "Endzeit muss größer als Startzeit sein." };
+    }
   });
   const ok = blocks.filter((b) => !errors[b.key]) as { key: string; start: number; end: number }[];
   ok.forEach((b) => {
-    if (ok.some((o) => o.key !== b.key && o.start < b.end && b.start < o.end)) errors[b.key] = "Überschneidet sich mit einer anderen Zeit.";
+    if (ok.some((o) => o.key !== b.key && o.start < b.end && b.start < o.end)) {
+      const text = "Überschneidet sich mit einer anderen Zeit.";
+      errors[b.key] = { start: text, end: text };
+    }
   });
+  if (opts.pause) {
+    // Blocks less than 30 minutes apart count as one stretch of work.
+    const sorted = ok.filter((b) => !errors[b.key]).sort((x, y) => x.start - y.start);
+    let run: typeof sorted = [];
+    const close = () => {
+      if (run.length && run[run.length - 1].end - run[0].start > MAX_AM_STUECK)
+        run.forEach((b) => (errors[b.key] = { start: PAUSE_TEXT, end: PAUSE_TEXT }));
+      run = [];
+    };
+    sorted.forEach((b) => {
+      if (run.length && b.start - run[run.length - 1].end >= MIN_PAUSE) close();
+      run.push(b);
+    });
+    close();
+  }
   return errors;
+}
+
+/** One message per block with an error (the first of its fields); empty when the day can be saved. */
+export function validate(blocks: HomeofficeBlock[], opts: { pause?: boolean } = {}): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, f] of Object.entries(fieldErrors(blocks, opts))) {
+    const text = f.start ?? f.end;
+    if (text) out[key] = text;
+  }
+  return out;
 }
 
 /** Istzeit of the modal: the sum of all valid blocks. */

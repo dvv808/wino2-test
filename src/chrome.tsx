@@ -971,12 +971,12 @@ const WORKFLOW_TOOLS = [
   { label: "Dokumente", icon: a.navFolder },
   { label: "Notizen", icon: a.navNotes },
   { label: "Mail", icon: a.navMail },
-  { label: "Aufgaben Übersicht", icon: a.navTodo },
+  { label: "Workflows", icon: a.moduleWorkflow },
 ];
 
 /**
  * Third nav of every workflow that runs in a dock tab (Figma 20521:223537, the pattern): Workflow (active), the
- * tools Dokumente · Notizen · Mail · Aufgaben Übersicht, Verlauf on the right. Freigabe, Maklervereinbarung and
+ * tools Dokumente · Notizen · Mail · Workflows, Verlauf on the right. Freigabe, Maklervereinbarung and
  * Rechnung workflows have their own third nav with extra panes (Freigabe) in the same place.
  */
 export function WorkflowTabNav({ onVerlauf }: { onVerlauf?: () => void }) {

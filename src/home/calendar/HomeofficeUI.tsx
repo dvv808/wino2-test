@@ -13,7 +13,8 @@ import {
   parseTime,
   sollzeit,
   total,
-  validate,
+  fieldErrors,
+  type FieldErrors,
   type HomeofficeAntrag,
   type HomeofficeBlock,
   type HomeofficeStatus,
@@ -47,25 +48,125 @@ export function useOutside(open: boolean, close: () => void) {
 }
 
 /** Beginn / Ende: typed freely ("8", "830", "8:30"), shown as 08:30 once the field is left. */
+export type ErrorItem = { key: string; field?: "start" | "end"; label: string; text: string };
+
+/** Rows of one block for the ErrorBar: one per field message, the same message once (e.g. an overlap on both). */
+export function fieldItems(key: string, label: string, errors: FieldErrors | undefined): ErrorItem[] {
+  if (!errors) return [];
+  const items: ErrorItem[] = [];
+  if (errors.start) items.push({ key, field: "start", label, text: errors.start });
+  if (errors.end && errors.end !== errors.start) items.push({ key, field: "end", label, text: errors.end });
+  return items;
+}
+
+/**
+ * Every error of the modal in one card above the footer (Figma Wino 23315:616657): warning disc, "<Tag>:" in bold,
+ * the message beside it. The blocks themselves only get the red outline, so the week grid keeps its rows. The same
+ * message of one day shows once; a click scrolls to the block and focuses the field.
+ */
+/** Hovering a row of the error / info card marks its block(s) in the week grid ("hl" red, "hl-info" grey). */
+export function markBlocks(keys: string[], cls: "hl" | "hl-info", on: boolean, field: "start" | "end" = "start") {
+  // Only one tooltip at a time: a field still focused from an earlier row click loses focus (its tooltip closes).
+  const active = document.activeElement;
+  if (on && active instanceof HTMLInputElement && active.closest(".kal-hom-input")) {
+    const label = field === "end" ? "Ende" : "Beginn";
+    const own = keys.some((key) => active.closest(`[data-block="${CSS.escape(key)}"]`)) && active.getAttribute("aria-label") === label;
+    if (!own) active.blur();
+  }
+  for (const key of keys) {
+    if (!key) continue;
+    const block = document.querySelector(`[data-block="${CSS.escape(key)}"]`);
+    if (!block) continue;
+    block.classList.toggle(cls, on);
+    // ...and opens the tooltip of the field the row is about, as if the field were hovered.
+    const input = block.querySelector(`input[aria-label="${field === "end" ? "Ende" : "Beginn"}"]`);
+    input?.closest(".kal-hom-input")?.classList.toggle("show-tip", on);
+  }
+}
+
+/** Click on an error / info row: scroll to its block, focus the field (opens its tooltip) and pulse the block. */
+export function jumpToBlock(key: string, field: "start" | "end" = "start", cls: "flash" | "flash-info" = "flash") {
+  const block = key ? document.querySelector<HTMLElement>(`[data-block="${CSS.escape(key)}"]`) : null;
+  if (!block) return;
+  block.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  block.querySelector<HTMLInputElement>(`input[aria-label="${field === "end" ? "Ende" : "Beginn"}"]`)?.focus({ preventScroll: true });
+  // Short pulse on the block so the eye finds it.
+  block.classList.remove(cls);
+  void block.offsetWidth;
+  block.classList.add(cls);
+  window.setTimeout(() => block.classList.remove(cls), 1300);
+}
+
+export function ErrorBar({ items }: { items: ErrorItem[] }) {
+  const rows = items.filter((x, i) => items.findIndex((y) => y.label === x.label && y.text === x.text) === i);
+  if (!rows.length) return null;
+  const jump = (item: ErrorItem) => jumpToBlock(item.key ?? "", item.field, "flash");
+  return (
+    <div className="kal-hom-errors" role="alert">
+      <img src={a.warningCircle} alt="" width={24} height={24} />
+      <ul>
+        {rows.map((item) => (
+          <li key={item.label + item.text}>
+            <button
+              type="button"
+              onClick={() => jump(item)}
+              onMouseEnter={() => markBlocks([item.key ?? ""], "hl", true, item.field)}
+              onMouseLeave={() => markBlocks([item.key ?? ""], "hl", false, item.field)}
+              onFocus={() => markBlocks([item.key ?? ""], "hl", true, item.field)}
+              onBlur={() => markBlocks([item.key ?? ""], "hl", false, item.field)}
+            >
+              <b>{item.label}:</b>
+              <span>{item.text}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Grey notification block with the info icon (Figma Wino 23315:616568), e.g. Homeoffice already on these times. */
+export function InfoCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="kal-hom-info">
+      <img src={a.infoFull} alt="" width={24} height={24} />
+      <p>{children}</p>
+    </div>
+  );
+}
+
 export function TimeInput({
   label,
   value,
   onChange,
   locked = false,
+  error,
+  tip,
 }: {
   label: string;
   value: number | null;
   onChange: (v: number | null) => void;
   /** Already beantragt: shown, but not editable. */
   locked?: boolean;
+  /** Marks the field red; the message shows as a tooltip on hover / focus (never in the block, so the grid keeps its rows). */
+  error?: string;
+  /** Info tooltip (e.g. Homeoffice on these times), shown on hover when there is no error. */
+  tip?: string;
 }) {
+  const message = error || tip;
   const [text, setText] = useState(value === null ? "" : hhmm(value));
   useEffect(() => setText(value === null ? "" : hhmm(value)), [value]);
   return (
     <label className="kal-hom-row">
       <span>{label}</span>
-      <span className={locked ? "kal-hom-input locked" : "kal-hom-input"}>
+      <span className={`kal-hom-input${locked ? " locked" : ""}${error ? " invalid" : ""}${message ? " has-tip" : ""}`}>
+        {message ? (
+          <span className="kal-hom-tip" role="tooltip">
+            {message}
+          </span>
+        ) : null}
         <input
+          aria-invalid={error ? true : undefined}
           value={text}
           readOnly={locked}
           tabIndex={locked ? -1 : undefined}
@@ -173,7 +274,7 @@ export function HomeofficeModal({
   };
   const update = (key: string, patch: Partial<HomeofficeBlock>) => setBlocks((list) => list.map((b) => (b.key === key ? { ...b, ...patch } : b)));
   const blocked = blockedReason(day, today, holidays);
-  const errors = validate(blocks);
+  const errors = fieldErrors(blocks);
   const valid = (!blocked || !blocks.some((b) => !antraege.some((x) => x.id === b.id))) && blocks.length > 0 && Object.keys(errors).length === 0;
   const status = (b: HomeofficeBlock) => antraege.find((x) => x.id === b.id);
   // A genehmigt time stays as it is (locked). A beantragt time can still be changed: saving sends a new request and
@@ -186,6 +287,13 @@ export function HomeofficeModal({
   const added = blocks.some((b) => !status(b));
   const canApply = added || removed || blocks.some(changed);
   const weekday = WEEKDAYS[parseIso(day).getDay()];
+  // Errors show only once both times are in or after a save attempt (as before), listed in the bar above the footer.
+  const shownBlocks = blocks.filter((b) => !blocked || status(b));
+  const label = `${weekday.slice(0, 3)}, ${parseIso(day).getDate()} ${MONTHS[parseIso(day).getMonth()]}`;
+  const errorItems: ErrorItem[] = [
+    ...shownBlocks.flatMap((b) => fieldItems(b.key, label, tried || (b.start !== null && b.end !== null) ? errors[b.key] : undefined)),
+    ...(tried && blocks.length === 0 ? [{ key: "", label, text: "Bitte mindestens eine Zeit angeben." }] : []),
+  ];
   // Erfasste Arbeitszeit the new (not yet beantragt) times would shorten or remove.
   const replacedAz = arbeitszeitHit(
     arbeitszeiten,
@@ -266,9 +374,9 @@ export function HomeofficeModal({
                   const existing = status(b);
                   // Genehmigt is locked; beantragt can still be changed (it is then asked for again).
                   const locked = Boolean(existing && existing.status !== "offen");
-                  const error = tried || (b.start !== null && b.end !== null) ? errors[b.key] : undefined;
+                  const error: FieldErrors | undefined = tried || (b.start !== null && b.end !== null) ? errors[b.key] : undefined;
                   return (
-                    <div key={b.key} className={`kal-hom-block${error ? " invalid" : ""}`}>
+                    <div key={b.key} data-block={b.key} className={`kal-hom-block${error ? " invalid" : ""}`}>
                       <div className="kal-hom-block-head">
                         <strong>Zeit</strong>
                         <span className="kal-hom-comment-wrap">
@@ -308,8 +416,8 @@ export function HomeofficeModal({
                         </button>
                         )}
                       </div>
-                      <TimeInput label="Beginn" value={b.start} locked={locked} onChange={(v) => update(b.key, { start: v })} />
-                      <TimeInput label="Ende" value={b.end} locked={locked} onChange={(v) => update(b.key, { end: v })} />
+                      <TimeInput label="Beginn" value={b.start} locked={locked} error={error?.start} onChange={(v) => update(b.key, { start: v })} />
+                      <TimeInput label="Ende" value={b.end} locked={locked} error={error?.end} onChange={(v) => update(b.key, { end: v })} />
                       {existing?.status === "offen" && changed(b) ? (
                         <p className="kal-hom-changed">
                           Geändert: wird neu beantragt, der bisherige Antrag ({hhmm(existing.start)}–{hhmm(existing.end)}) wird gelöscht.
@@ -331,7 +439,6 @@ export function HomeofficeModal({
                           <p>Status: Genehmigt</p>
                         </div>
                       ) : null}
-                      {error ? <p className="kal-hom-error">{error}</p> : null}
                     </div>
                   );
                 })}
@@ -347,10 +454,11 @@ export function HomeofficeModal({
                   <span aria-hidden>+</span> Zeit hinzufügen
                 </button>
                 )}
-                {tried && blocks.length === 0 ? <p className="kal-hom-error">Bitte mindestens eine Zeit angeben.</p> : null}
               </>
             )}
           </div>
+          {/* Errors scroll with the day (the dialog grows), not pinned above the footer. */}
+          <ErrorBar items={errorItems} />
         </div>
 
         {replacedAz.length ? (

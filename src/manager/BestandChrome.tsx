@@ -22,7 +22,7 @@ const MODULES = [
   { label: "Dokumente", icon: a.navFolder },
   { label: "Notizen", icon: a.navNotes },
   { label: "Mail", icon: a.navMail },
-  { label: "Aufgaben Übersicht", icon: a.navTodo },
+  { label: "Workflows", icon: a.moduleWorkflow },
 ];
 
 /** The Module dropdown: Weiterbildungen and Mitarbeiter anlegen (opens the create flow). */
@@ -225,7 +225,7 @@ export function BestandAreaNav({ active: current = "Bestand", onArea }: { active
 
 /**
  * HRM third nav (as in the Mitarbeiter tab): Dashboard, Module ▾ (the HRM lists, plus Personalverrechnung and the
- * "Mitarbeiter anlegen" action), Dokumente · Notizen · Mail · Aufgaben Übersicht, Settings.
+ * "Mitarbeiter anlegen" action), Dokumente · Notizen · Mail · Workflows, Settings.
  */
 export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab: string; settings?: boolean; onTab: (tab: string) => void; onSettings?: () => void }) {
   const [menu, setMenu] = useState(false);

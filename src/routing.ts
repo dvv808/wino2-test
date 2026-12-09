@@ -101,7 +101,7 @@ const NAV_LABELS = [
   "Wissen",
   "Dashboard",
   "Kalender",
-  "Workflows & To-Dos",
+  "Workflows",
   "Notizblock",
   "Meine Dateien",
   "Chat",
@@ -136,7 +136,7 @@ const NAV_LABELS = [
   "Dateien",
 ];
 
-/** "Workflows & To-Dos" → "workflows-und-to-dos", "Übersicht" → "uebersicht". */
+/** "Workflows" → "workflows-und-to-dos", "Übersicht" → "uebersicht". */
 export function toSlug(label: string) {
   return label
     .toLowerCase()
@@ -150,6 +150,8 @@ export function toSlug(label: string) {
 }
 
 const LABEL_BY_SLUG = new Map(NAV_LABELS.map((label) => [toSlug(label), label]));
+// Renamed pages: old links still open them ("Workflows & To-Dos" is now "Workflows").
+LABEL_BY_SLUG.set("workflows-und-to-dos", "Workflows");
 
 function navOf(parts: string[], fallback: NavPlace): NavPlace {
   const area = LABEL_BY_SLUG.get(parts[0] ?? "");
@@ -263,7 +265,7 @@ export function hashToRoute(hash: string): Route {
   if (parts[0] === "admin") return { view: "admin" };
   if (parts[0] === "mitarbeiter" && parts[1]) return { view: "mitarbeiter", mitarbeiterId: parts[1] };
   if (parts[0] === "abteilung" && parts[1]) return { view: "abteilung", abteilungId: parts[1] };
-  if (parts[0] === "home") return { view: "home", nav: navOf(parts.slice(1), { area: "Planner", page: "Workflows & To-Dos" }) };
+  if (parts[0] === "home") return { view: "home", nav: navOf(parts.slice(1), { area: "Planner", page: "Workflows" }) };
   // Management: management/<area>/<tab>[/<freigabe>]. Older links (bestandsmanager/…) mean the same.
   if (parts[0] === "management" && parts[1] !== "finanzen") {
     const area = parts[1] === "hrm" ? "hrm" : parts[1] === "infrastruktur" || parts[1] === "organisation" ? "infrastruktur" : "bestand";

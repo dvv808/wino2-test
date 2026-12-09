@@ -28,7 +28,7 @@ const PAGES: Record<Area, { label: string; icon: string }[]> = {
   Planner: [
     { label: "Dashboard", icon: a.dashboard },
     { label: "Kalender", icon: a.calendarNav },
-    { label: "Workflows & To-Dos", icon: a.moduleWorkflow },
+    { label: "Workflows", icon: a.moduleWorkflow },
     { label: "Notizblock", icon: a.navNotes },
     { label: "Meine Dateien", icon: a.navFolder },
   ],
@@ -67,7 +67,7 @@ export function HomeView() {
   const page = PAGES[area].some((p) => p.label === homeNav.page) ? homeNav.page : area === "Bestand" ? "Kunden" : homeNav.page;
 
   const kunden = area === "Bestand" && page === "Kunden";
-  const workflows = area === "Planner" && page === "Workflows & To-Dos";
+  const workflows = area === "Planner" && page === "Workflows";
   const kalender = area === "Planner" && page === "Kalender";
   const chat = area === "Kommunikation" && page === "Chat";
   const mail = area === "Kommunikation" && page === "E-Mail";
@@ -84,7 +84,7 @@ export function HomeView() {
   }, [wissenDash]);
 
   function openArea(next: Area) {
-    setHomeNav({ area: next, page: next === "Planner" ? "Workflows & To-Dos" : next === "Bestand" ? "Kunden" : PAGES[next][0].label });
+    setHomeNav({ area: next, page: next === "Planner" ? "Workflows" : next === "Bestand" ? "Kunden" : PAGES[next][0].label });
   }
 
   return (

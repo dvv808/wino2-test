@@ -3,8 +3,8 @@ import * as a from "../../assets/index";
 import { Icon, Segmented } from "../../ui";
 import { MONTHS, addDays, duration, hhmm, parseIso, weekDays } from "./calendarData";
 import { MiniMonth } from "./MiniMonth";
-import { CommentOverlay, TimeInput, useOutside } from "./HomeofficeUI";
-import { nextBlock, sollzeit, total, validate, type HomeofficeAntrag, type HomeofficeBlock } from "./homeoffice";
+import { CommentOverlay, ErrorBar, InfoCard, TimeInput, fieldItems, jumpToBlock, markBlocks, useOutside, type ErrorItem } from "./HomeofficeUI";
+import { fieldErrors, nextBlock, sollzeit, total, type HomeofficeAntrag, type HomeofficeBlock } from "./homeoffice";
 import { defaultBlocks, type ArbeitszeitBlock } from "./arbeitszeit";
 import { homeofficeHit } from "./overlap";
 
@@ -33,6 +33,8 @@ function DayColumn({
   blocks,
   onChange,
   showLabels,
+  flagged,
+  onHo,
 }: {
   day: string;
   today: string;
@@ -40,11 +42,16 @@ function DayColumn({
   blocks: HomeofficeBlock[];
   onChange: (blocks: HomeofficeBlock[]) => void;
   showLabels: boolean;
+  /** Blocks on Homeoffice minutes after a Speichern attempt: outlined red like the other errors. */
+  flagged: Set<string>;
+  /** Blocks on Homeoffice minutes → the Homeoffice text: fields filled grey (Figma 23315:616750), text as tooltip. */
+  onHo: Map<string, string>;
 }) {
   const [comment, setComment] = useState<string | null>(null);
   const counter = useRef(0);
   const d = parseIso(day);
-  const errors = validate(blocks);
+  // Arbeitszeit also checks the 30-minute break after 6 hours (§ 11 AZG).
+  const errors = fieldErrors(blocks, { pause: true });
   const update = (key: string, patch: Partial<HomeofficeBlock>) => onChange(blocks.map((b) => (b.key === key ? { ...b, ...patch } : b)));
   return (
     <div className={`kal-az-col${showLabels ? " labels" : ""}`}>
@@ -71,7 +78,7 @@ function DayColumn({
           {blocks.map((b) => {
             const error = errors[b.key];
             return (
-              <div key={b.key} className={`kal-hom-block${error ? " invalid" : ""}`}>
+              <div key={b.key} data-block={b.key} className={`kal-hom-block${error || flagged.has(b.key) ? " invalid" : ""}${onHo.has(b.key) ? " on-ho" : ""}`}>
                 <div className="kal-hom-block-head">
                   <strong>Zeit</strong>
                   <span className="kal-hom-comment-wrap">
@@ -104,9 +111,9 @@ function DayColumn({
                     <img src={a.iconCloseDark} alt="" width={10} height={10} />
                   </button>
                 </div>
-                <TimeInput label="Beginn" value={b.start} onChange={(v) => update(b.key, { start: v })} />
-                <TimeInput label="Ende" value={b.end} onChange={(v) => update(b.key, { end: v })} />
-                {error ? <p className="kal-hom-error">{error}</p> : null}
+                {/* No message in the block (it would push the week grid out of line): red field + tooltip, list in the ErrorBar. */}
+                <TimeInput label="Beginn" value={b.start} error={error?.start} tip={onHo.get(b.key)} onChange={(v) => update(b.key, { start: v })} />
+                <TimeInput label="Ende" value={b.end} error={error?.end} tip={onHo.get(b.key)} onChange={(v) => update(b.key, { end: v })} />
               </div>
             );
           })}
@@ -154,11 +161,22 @@ export function ArbeitszeitModal({
   const [day, setDay] = useState(start);
   const [edits, setEdits] = useState<Record<string, HomeofficeBlock[]>>({});
   const [pick, setPick] = useState(false);
+  // Homeoffice on the same minutes is only an info at first; a Speichern attempt turns it into errors.
+  const [tried, setTried] = useState(false);
   const pickRef = useOutside(pick, () => setPick(false));
 
   const days = mode === "woche" ? weekDays(day).slice(0, 5) : [day];
   const blocksOf = (d: string) => edits[d] ?? toEdit(blocksFor(d) ?? defaultBlocks(d), d);
-  const allErrors = days.some((d) => !holidays.has(d) && Object.keys(validate(blocksOf(d))).length > 0);
+  // Error card label as in Figma 23315:616657: "Mon, 11 Mai".
+  const dayLabel = (d: string) => `${WEEKDAYS[parseIso(d).getDay()].slice(0, 3)}, ${parseIso(d).getDate()} ${MONTHS[parseIso(d).getMonth()]}`;
+  const errorItems: ErrorItem[] = days
+    .filter((d) => !holidays.has(d))
+    .flatMap((d) => {
+      const blocks = blocksOf(d);
+      const errors = fieldErrors(blocks, { pause: true });
+      return blocks.flatMap((b) => fieldItems(b.key, dayLabel(d), errors[b.key]));
+    });
+  const allErrors = errorItems.length > 0;
   const label =
     mode === "woche"
       ? `${weekDays(day).includes(today) ? "Diese Woche: " : ""}${rangeLabel(weekDays(day))}`
@@ -178,8 +196,33 @@ export function ArbeitszeitModal({
       ),
     );
 
+  // After a Speichern attempt: the blocks on Homeoffice minutes and one error row per day.
+  const onHomeoffice = (d: string, x: { start: number; end: number }) =>
+    blocksOf(d).filter((b) => b.start !== null && b.end !== null && b.start < x.end && x.start < b.end);
+  const hoStatus = (x: { status: string }) => (x.status === "genehmigt" ? "Genehmigt" : "Beantragt, Genehmigung ausstehend");
+  const onHo = new Map(
+    covered.flatMap((x) =>
+      onHomeoffice(x.day, x).map((b) => [b.key, `Homeoffice: ${hhmm(x.start)}–${hhmm(x.end)} (${hoStatus(x)}).`] as const),
+    ),
+  );
+  const flagged = tried ? new Set(onHo.keys()) : new Set<string>();
+  const allItems: ErrorItem[] = days.flatMap((d) => [
+    ...errorItems.filter((x) => x.label === dayLabel(d)),
+    ...(tried ? covered.filter((x) => x.day === d) : []).map((x) => ({
+      key: onHomeoffice(d, x)[0]?.key ?? "",
+      label: dayLabel(d),
+      text: `Liegt im Homeoffice ${hhmm(x.start)}–${hhmm(x.end)}. Bitte die Arbeitszeit außerhalb erfassen.`,
+    })),
+  ]);
+  const errorsRef = useRef<HTMLDivElement>(null);
+
   function save() {
-    if (covered.length) return;
+    if (allErrors || covered.length) {
+      // Not saved: show what blocks it and bring the error card into view.
+      setTried(true);
+      window.setTimeout(() => errorsRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 0);
+      return;
+    }
     // Every day that was shown is saved as it is now; days not touched keep what they had.
     const out: Record<string, ArbeitszeitBlock[]> = {};
     for (const [d, blocks] of Object.entries(edits)) {
@@ -249,28 +292,50 @@ export function ArbeitszeitModal({
                 holiday={holidays.has(d)}
                 blocks={blocksOf(d)}
                 showLabels={mode === "tag"}
+                flagged={flagged}
+                onHo={onHo}
                 onChange={(next) => setEdits((current) => ({ ...current, [d]: next }))}
               />
             ))}
           </div>
+          {/* Info and error cards scroll with the week (the dialog grows), they are not pinned above the footer. */}
+          {covered.length ? (
+            <InfoCard>
+              {covered.map((x) => {
+                const status = hoStatus(x);
+                const keys = onHomeoffice(x.day, x).map((b) => b.key);
+                return (
+                  <button
+                    type="button"
+                    className="kal-hom-info-row"
+                    key={`${x.day}-${x.start}`}
+                    onClick={() => jumpToBlock(keys[0] ?? "", "start", "flash-info")}
+                    onMouseEnter={() => markBlocks(keys, "hl-info", true)}
+                    onMouseLeave={() => markBlocks(keys, "hl-info", false)}
+                    onFocus={() => markBlocks(keys, "hl-info", true)}
+                    onBlur={() => markBlocks(keys, "hl-info", false)}
+                  >
+                    {/* Figma 23315:616750: the day in the label column, as in the error card. */}
+                    <b>{dayLabel(x.day)}:</b>
+                    <span>
+                      Homeoffice: {hhmm(x.start)}–{hhmm(x.end)}
+                      <br />({status}).
+                    </span>
+                  </button>
+                );
+              })}
+            </InfoCard>
+          ) : null}
+          <div ref={errorsRef}>
+            <ErrorBar items={allItems} />
+          </div>
         </div>
 
-        {covered.length ? (
-          <p className="kal-replace">
-            {`Bereits Homeoffice: ${covered
-              .map((x) => {
-                const d = parseIso(x.day);
-                const status = x.status === "genehmigt" ? "Genehmigt" : "Beantragt, Genehmigung ausstehend";
-                return `${WEEKDAYS[d.getDay()].slice(0, 2)} ${d.getDate()}.${d.getMonth() + 1}. ${hhmm(x.start)}–${hhmm(x.end)} (${status})`;
-              })
-              .join(", ")}. Speichern ist erst möglich, wenn die Arbeitszeit außerhalb ${covered.length > 1 ? "dieser Zeiten" : "dieser Zeit"} liegt.`}
-          </p>
-        ) : null}
         <footer className="kal-hom-foot">
           <button type="button" className="btn-secondary" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn-primary kal-az-save" disabled={allErrors || covered.length > 0} onClick={save}>
+          <button type="button" className="btn-primary kal-az-save" onClick={save}>
             <img src={a.save} alt="" width={24} height={24} />
             Speichern
           </button>

@@ -260,6 +260,8 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
     .map((id) => areas.flatMap((area) => area.cards).find((card) => card.id === id))
     .filter((card): card is NonNullable<typeof card> => Boolean(card) && !card?.empty);
 
+  const DUP_HINT = "Partner gibt es bereits in Wino (siehe Plausibilitätscheck)";
+
   function goNext() {
     if (step === "daten") {
       setTried(true);
@@ -354,7 +356,6 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
                     <Text value={draft.nachname} onChange={(v) => patch({ nachname: v })} />
                   </Field>
                   {tried && nameMissing ? <p className="ma-error">Bitte Vor- und Nachname angeben.</p> : null}
-                  {tried && duplicate ? <p className="ma-error">{name} gibt es in Wino bereits.</p> : null}
                   <Field label="Titel nach">
                     <Select value={draft.titelNach} onChange={(v) => patch({ titelNach: v })} options={["BA", "MA", "MSc"]} />
                   </Field>
@@ -458,7 +459,7 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
           )}
           <span className="pa-foot-right">
             {step !== "typ" ? (
-              <button type="button" className="btn-secondary" onClick={() => finish("draft")}>
+              <button type="button" className="btn-secondary" disabled={duplicate} title={duplicate ? DUP_HINT : undefined} onClick={() => finish("draft")}>
                 Entwurf speichern
               </button>
             ) : null}
@@ -467,7 +468,8 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
                 Fertig & Stammdaten vervollständigen
               </button>
             ) : null}
-            <button type="button" className="btn-primary" onClick={() => (step === "summary" ? finish("done") : goNext())}>
+            {/* A name already in Wino is flagged in the Plausibilitätscheck only (no form error); it cannot be created twice. */}
+            <button type="button" className="btn-primary" disabled={step !== "typ" && duplicate} title={step !== "typ" && duplicate ? DUP_HINT : undefined} onClick={() => (step === "summary" ? finish("done") : goNext())}>
               {step === "summary" ? "Fertig" : "Weiter"}
             </button>
           </span>
@@ -477,7 +479,7 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
         <LeaveConfirm
           onStay={() => setLeaving(false)}
           onLeave={onClose}
-          onDraft={nameMissing ? undefined : () => finish("draft")}
+          onDraft={nameMissing || duplicate ? undefined : () => finish("draft")}
         />
       ) : null}
     </div>

@@ -32583,3 +32583,137 @@ button.lek-tick:hover { border-color: #6c7a84; }
 .module-nav .module-select.nav-more.open .module-select-chevron .icon { transform: rotate(180deg); }
 .nav-more-menu.module-menu { position: fixed; z-index: 3200; }
 .nav-more-noicon { width: 24px; flex: none; }
+
+/* Kalender Arbeitszeit / Homeoffice errors (Figma Wino 23315:616657): the block keeps its height (only the red outline),
+   a wrong time field shows its message as a tooltip on hover / focus, every message is listed in the error card above
+   the footer (a click jumps to the field); Homeoffice already on these times = the grey info card. */
+.kal-hom-tip {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  z-index: 7;
+  box-sizing: border-box;
+  width: 200px;
+  padding: 7px 10px;
+  border: 1px solid #506c7e;
+  border-radius: 4px;
+  background: var(--wino-black-dark);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.66;
+  letter-spacing: 0.11px;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+.kal-hom-tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-right: 1px solid #506c7e;
+  border-bottom: 1px solid #506c7e;
+  background: var(--wino-black-dark);
+  transform: rotate(45deg);
+}
+.kal-hom-input.has-tip:hover .kal-hom-tip,
+.kal-hom-input.has-tip:focus-within .kal-hom-tip,
+.kal-hom-input.show-tip .kal-hom-tip { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .kal-hom-tip { transition: none; } }
+
+/* Info and error cards scroll with the content under the week, at the width of the week grid (5 × 136 + 4 × 8);
+   the dialog grows with them up to the screen height. */
+.kal-hom-info,
+.kal-hom-errors {
+  box-sizing: border-box;
+  width: min(712px, 100%);
+  margin: 24px auto 0;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 19px;
+  letter-spacing: 0.13px;
+}
+.kal-hom-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 16px 12px 11px;
+  border: 1px solid var(--wino-bg-light, #e2e7ec);
+  background: linear-gradient(7.54deg, rgba(255, 255, 255, 0.5) 12.4%, rgba(186, 204, 213, 0.5) 124.4%);
+  color: var(--wino-black-dark);
+}
+.kal-hom-info > img { flex: none; }
+/* Same layout as the error card: icon on top, "Homeoffice:" in its own column, date / time / status on one line. */
+.kal-hom-info p { margin: 2px 0 0; display: grid; grid-template-columns: max-content 1fr; column-gap: 21px; row-gap: 11px; }
+/* Each row spans both columns so hovering it marks its Homeoffice blocks in the week. */
+.kal-hom-info-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kal-hom-info-row:hover > span { text-decoration: underline; }
+/* Hovering an info / error row: its block(s) in the week light up. */
+.kal-hom-block { transition: box-shadow 0.15s ease; }
+.kal-hom-block.hl-info { box-shadow: inset 0 0 0 2px #506c7e, 0 0 0 4px rgba(80, 108, 126, 0.18); }
+.kal-hom-block.hl { box-shadow: inset 0 0 0 2px #d23552, 0 0 0 4px rgba(210, 53, 82, 0.18); }
+.kal-hom-info b { font-weight: 500; }
+/* Time fields on Homeoffice minutes (Figma 23315:616750): filled #BACCD5 with a white border. */
+.kal-hom-block.on-ho .kal-hom-input { background: var(--wino-bg-darker, #baccd5); border-color: #fff; }
+.kal-hom-errors {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 16px 16px 11px;
+  border: 1px solid var(--wino-signal-redlight, #ffe2e1);
+  background: linear-gradient(66.63deg, rgba(255, 255, 255, 0.2) 7.4%, rgba(230, 153, 181, 0.2) 120.5%), #fff;
+}
+.kal-hom-errors > img { flex: none; }
+.kal-hom-errors ul { margin: 2px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: max-content 1fr; row-gap: 11px; }
+.kal-hom-errors li { display: contents; }
+.kal-hom-errors button {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  column-gap: 21px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: #d23552;
+  text-align: left;
+  cursor: pointer;
+}
+.kal-hom-errors button b { font-weight: 500; }
+.kal-hom-errors button span { max-width: 534px; }
+.kal-hom-errors button:hover span { text-decoration: underline; }
+
+/* Week view: Beginn / Ende stand left of the first column's time fields (Figma), not in every column. */
+.kal-az-grid.woche .kal-az-col:first-child .kal-hom-row { position: relative; }
+.kal-az-grid.woche .kal-az-col:first-child .kal-hom-row > span:first-child {
+  display: block;
+  position: absolute;
+  right: calc(100% + 22px);
+  padding: 0;
+  font-size: 11px;
+  color: var(--wino-black-dark);
+}
+
+.kal-hom-info + div > .kal-hom-errors { margin-top: 12px; }
+.kal-hom-col + .kal-hom-errors { width: min(440px, 100%); }
+.kal-hom-block.flash { animation: kal-hom-flash 1.2s ease; }
+.kal-hom-block.flash-info { animation: kal-hom-flash-info 1.2s ease; }
+@keyframes kal-hom-flash-info { 0%, 60% { box-shadow: inset 0 0 0 2px #506c7e, 0 0 0 4px rgba(80, 108, 126, 0.22); } 100% { box-shadow: none; } }
+@keyframes kal-hom-flash { 0%, 60% { box-shadow: inset 0 0 0 2px #d23552, 0 0 0 4px rgba(210, 53, 82, 0.18); } 100% { box-shadow: inset 0 0 0 1px #d23552; } }
+@media (prefers-reduced-motion: reduce) { .kal-hom-block.flash, .kal-hom-block.flash-info { animation: none; } }

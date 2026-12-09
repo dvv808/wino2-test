@@ -38,19 +38,19 @@ export const INFRA_TABS: { id: InfraTab; label: string; icon: string }[] = [
   { id: "marketing", label: "Marketing", icon: a.wissenNews },
 ];
 
-/** Dokumente · Notizen · Mail · Aufgaben Übersicht: the shared group of every area nav (as in HRM). */
+/** Dokumente · Notizen · Mail · Workflows: the shared group of every area nav (as in HRM). */
 const NAV_GROUP = [
   { label: "Dokumente", icon: a.navFolder },
   { label: "Notizen", icon: a.navNotes },
   { label: "Mail", icon: a.navMail },
-  { label: "Aufgaben Übersicht", icon: a.navTodo },
+  { label: "Workflows", icon: a.moduleWorkflow },
 ];
 /** Shorter pill names so the fixed-width Module pill never cuts them. */
 const INFRA_SHORT: Partial<Record<InfraTab, string>> = { tokens: "Tokens", hardware: "Hardware" };
 
 /**
  * Management → Organisation third nav, built like the HRM one: Dashboard, Module ▾ (Mail, Telefonie,
- * Tokens & Schlüssel, Hardware & Software, Marketing), Dokumente · Notizen · Mail · Aufgaben Übersicht.
+ * Tokens & Schlüssel, Hardware & Software, Marketing), Dokumente · Notizen · Mail · Workflows.
  */
 export function InfraNav({ tab, onTab }: { tab: InfraTab | "dashboard"; onTab: (tab: InfraTab | "dashboard") => void }) {
   const current = INFRA_TABS.find((t) => t.id === tab);

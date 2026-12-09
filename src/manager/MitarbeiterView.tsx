@@ -45,7 +45,7 @@ const MIRROR: Record<"Bestand" | "Planner", { label: string; icon: string }[]> =
   Planner: [
     { label: "Dashboard", icon: a.dashboard },
     { label: "Kalender", icon: a.calendarNav },
-    { label: "Workflows & To-Dos", icon: a.moduleWorkflow },
+    { label: "Workflows", icon: a.moduleWorkflow },
     { label: "Notizblock", icon: a.navNotes },
     { label: "Meine Dateien", icon: a.navFolder },
   ],
@@ -429,7 +429,7 @@ function MirrorPage({ page, person }: { page: string; person: TeamMember }) {
       </div>
     );
   if (page === "Kalender") return <KalenderPage owner={{ id: slugOf(person.name), name: person.name, photo: person.photo }} />;
-  if (page === "Workflows & To-Dos")
+  if (page === "Workflows")
     return (
       <div className="content-shell hw-page">
         <HomeWorkflows person={person.name} photo={person.photo} />
