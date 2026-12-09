@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seedAntraege, blockedReason, decide, forDay, nextBlock, parseTime, remove, saveDay, sollzeit, startBlocks, total, validate, fieldErrors, PAUSE_TEXT, type HomeofficeBlock } from "./homeoffice";
+import { seedAntraege, blockedReason, decide, forDay, nextBlock, parseTime, remove, saveDay, sollzeit, startBlocks, total, validate, fieldErrors, PAUSE_TEXT, INVALID_TEXT, seedNextWeek, type HomeofficeBlock } from "./homeoffice";
 
 const NOW = "2026-11-09T09:00:00.000Z";
 const LATER = "2026-11-09T10:00:00.000Z";
@@ -31,6 +31,8 @@ describe("Homeoffice-Anträge (Zeitblöcke)", () => {
     expect(validate([b("a", 480, null)])).toEqual({ a: "Bitte Endzeit angeben." });
     expect(validate([b("a", 600, 540)])).toEqual({ a: "Startzeit muss kleiner als Endzeit sein." });
     expect(fieldErrors([b("a", 600, 540)])).toEqual({ a: { start: "Startzeit muss kleiner als Endzeit sein.", end: "Endzeit muss größer als Startzeit sein." } });
+    // Text that is no time stays in the field and is reported as such, not as "missing".
+    expect(fieldErrors([{ ...b("a", null, 600), bad: { start: "25:00" } }])).toEqual({ a: { start: INVALID_TEXT } });
     expect(Object.keys(validate([b("a", 480, 720), b("b", 700, 800)]))).toEqual(["a", "b"]);
     expect(validate([b("a", 480, 720), b("b", 720, 800)])).toEqual({});
     expect(total([b("a", 480, 750), b("b", 780, 1020), b("c", 900, null)])).toBe(510);
@@ -91,5 +93,13 @@ describe("Homeoffice-Anträge (Zeitblöcke)", () => {
       ["2026-11-12", "offen"],
     ]);
     expect(seedAntraege("2026-11-12").map((x) => x.day)).toEqual(["2026-11-13", "2026-11-16"]);
+  });
+
+  it("seeds two Homeoffice days in the following week (Di beantragt, Do genehmigt)", () => {
+    const next = seedNextWeek("2026-12-09");
+    expect(next.map((x) => [x.day, x.status])).toEqual([
+      ["2026-12-15", "offen"],
+      ["2026-12-17", "genehmigt"],
+    ]);
   });
 });

@@ -3,7 +3,8 @@ import * as a from "../../assets/index";
 import { Icon, Segmented } from "../../ui";
 import { MONTHS, addDays, duration, hhmm, parseIso, weekDays } from "./calendarData";
 import { MiniMonth } from "./MiniMonth";
-import { CommentOverlay, ErrorBar, InfoCard, TimeInput, fieldItems, jumpToBlock, markBlocks, useOutside, type ErrorItem } from "./HomeofficeUI";
+import { CommentOverlay, ErrorBar, InfoCard, TimeInput, fieldItems, markBlocks, revealAndJump, useOutside, type ErrorItem } from "./HomeofficeUI";
+import { LeaveConfirm } from "../../person/LeaveConfirm";
 import { fieldErrors, nextBlock, sollzeit, total, type HomeofficeAntrag, type HomeofficeBlock } from "./homeoffice";
 import { defaultBlocks, type ArbeitszeitBlock } from "./arbeitszeit";
 import { homeofficeHit } from "./overlap";
@@ -112,8 +113,8 @@ function DayColumn({
                   </button>
                 </div>
                 {/* No message in the block (it would push the week grid out of line): red field + tooltip, list in the ErrorBar. */}
-                <TimeInput label="Beginn" value={b.start} error={error?.start} tip={onHo.get(b.key)} onChange={(v) => update(b.key, { start: v })} />
-                <TimeInput label="Ende" value={b.end} error={error?.end} tip={onHo.get(b.key)} onChange={(v) => update(b.key, { end: v })} />
+                <TimeInput label="Beginn" value={b.start} raw={b.bad?.start} error={error?.start} tip={onHo.get(b.key)} onChange={(v, raw) => update(b.key, { start: v, bad: { ...b.bad, start: raw } })} />
+                <TimeInput label="Ende" value={b.end} raw={b.bad?.end} error={error?.end} tip={onHo.get(b.key)} onChange={(v, raw) => update(b.key, { end: v, bad: { ...b.bad, end: raw } })} />
               </div>
             );
           })}
@@ -163,19 +164,22 @@ export function ArbeitszeitModal({
   const [pick, setPick] = useState(false);
   // Homeoffice on the same minutes is only an info at first; a Speichern attempt turns it into errors.
   const [tried, setTried] = useState(false);
+  // Leaving with changes asks first (as Partner / Mitarbeiter anlegen).
+  const [leaving, setLeaving] = useState(false);
+  const askClose = () => (Object.keys(edits).length ? setLeaving(true) : onClose());
   const pickRef = useOutside(pick, () => setPick(false));
 
   const days = mode === "woche" ? weekDays(day).slice(0, 5) : [day];
   const blocksOf = (d: string) => edits[d] ?? toEdit(blocksFor(d) ?? defaultBlocks(d), d);
   // Error card label as in Figma 23315:616657: "Mon, 11 Mai".
   const dayLabel = (d: string) => `${WEEKDAYS[parseIso(d).getDay()].slice(0, 3)}, ${parseIso(d).getDate()} ${MONTHS[parseIso(d).getMonth()]}`;
-  const errorItems: ErrorItem[] = days
-    .filter((d) => !holidays.has(d))
-    .flatMap((d) => {
-      const blocks = blocksOf(d);
-      const errors = fieldErrors(blocks, { pause: true });
-      return blocks.flatMap((b) => fieldItems(b.key, dayLabel(d), errors[b.key]));
-    });
+  // Checked: the days on screen plus every day edited in another week / day (they are saved too).
+  const checkDays = [...new Set([...days, ...Object.keys(edits)])].filter((d) => !holidays.has(d)).sort();
+  const errorItems: ErrorItem[] = checkDays.flatMap((d) => {
+    const blocks = blocksOf(d);
+    const errors = fieldErrors(blocks, { pause: true });
+    return blocks.flatMap((b) => fieldItems(b.key, dayLabel(d), errors[b.key], d));
+  });
   const allErrors = errorItems.length > 0;
   const label =
     mode === "woche"
@@ -184,9 +188,7 @@ export function ArbeitszeitModal({
   const step = (n: number) => setDay((d) => addDays(d, mode === "woche" ? 7 * n : n));
 
   // Homeoffice already on these minutes. Speichern stays off until every time sits outside it.
-  const covered = days
-    .filter((d) => !holidays.has(d))
-    .flatMap((d) =>
+  const covered = checkDays.flatMap((d) =>
       homeofficeHit(
         homeoffice,
         d,
@@ -206,10 +208,11 @@ export function ArbeitszeitModal({
     ),
   );
   const flagged = tried ? new Set(onHo.keys()) : new Set<string>();
-  const allItems: ErrorItem[] = days.flatMap((d) => [
+  const allItems: ErrorItem[] = checkDays.flatMap((d) => [
     ...errorItems.filter((x) => x.label === dayLabel(d)),
     ...(tried ? covered.filter((x) => x.day === d) : []).map((x) => ({
       key: onHomeoffice(d, x)[0]?.key ?? "",
+      day: d,
       label: dayLabel(d),
       text: `Liegt im Homeoffice ${hhmm(x.start)}–${hhmm(x.end)}. Bitte die Arbeitszeit außerhalb erfassen.`,
     })),
@@ -218,9 +221,12 @@ export function ArbeitszeitModal({
 
   function save() {
     if (allErrors || covered.length) {
-      // Not saved: show what blocks it and bring the error card into view.
+      // Not saved: show what blocks it, bring the error card into view and move focus to its first row.
       setTried(true);
-      window.setTimeout(() => errorsRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 0);
+      window.setTimeout(() => {
+        errorsRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        errorsRef.current?.querySelector<HTMLButtonElement>(".kal-hom-errors button")?.focus({ preventScroll: true });
+      }, 0);
       return;
     }
     // Every day that was shown is saved as it is now; days not touched keep what they had.
@@ -236,13 +242,13 @@ export function ArbeitszeitModal({
 
   return (
     <div className="prompt-modal" role="dialog" aria-label="Arbeitszeit">
-      <button type="button" className="prompt-scrim" aria-label="Schließen" onClick={onClose} />
+      <button type="button" className="prompt-scrim" aria-label="Schließen" onClick={askClose} />
       <div className="prompt-body kal-hom kal-az">
         <header className="kal-hom-head">
           <span>
             <i className="kal-az-dot" /> Arbeitszeit
           </span>
-          <button type="button" aria-label="Schließen" onClick={onClose}>
+          <button type="button" aria-label="Schließen" onClick={askClose}>
             <img src={a.iconCloseDark} alt="" width={8} height={8} />
           </button>
         </header>
@@ -309,7 +315,7 @@ export function ArbeitszeitModal({
                     type="button"
                     className="kal-hom-info-row"
                     key={`${x.day}-${x.start}`}
-                    onClick={() => jumpToBlock(keys[0] ?? "", "start", "flash-info")}
+                    onClick={() => revealAndJump(keys[0] ?? "", x.day, setDay, "start", "flash-info")}
                     onMouseEnter={() => markBlocks(keys, "hl-info", true)}
                     onMouseLeave={() => markBlocks(keys, "hl-info", false)}
                     onFocus={() => markBlocks(keys, "hl-info", true)}
@@ -327,12 +333,12 @@ export function ArbeitszeitModal({
             </InfoCard>
           ) : null}
           <div ref={errorsRef}>
-            <ErrorBar items={allItems} />
+            <ErrorBar items={allItems} reveal={setDay} />
           </div>
         </div>
 
         <footer className="kal-hom-foot">
-          <button type="button" className="btn-secondary" onClick={onClose}>
+          <button type="button" className="btn-secondary" onClick={askClose}>
             Abbrechen
           </button>
           <button type="button" className="btn-primary kal-az-save" onClick={save}>
@@ -341,6 +347,7 @@ export function ArbeitszeitModal({
           </button>
         </footer>
       </div>
+      {leaving ? <LeaveConfirm onStay={() => setLeaving(false)} onLeave={onClose} /> : null}
     </div>
   );
 }

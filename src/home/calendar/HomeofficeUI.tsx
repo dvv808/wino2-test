@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import * as a from "../../assets/index";
 import { Icon } from "../../ui";
 import { MONTHS, addDays, duration, hhmm, parseIso } from "./calendarData";
@@ -48,14 +48,14 @@ export function useOutside(open: boolean, close: () => void) {
 }
 
 /** Beginn / Ende: typed freely ("8", "830", "8:30"), shown as 08:30 once the field is left. */
-export type ErrorItem = { key: string; field?: "start" | "end"; label: string; text: string };
+export type ErrorItem = { key: string; field?: "start" | "end"; label: string; text: string; /** Day of the block (to bring a hidden week into view). */ day?: string };
 
 /** Rows of one block for the ErrorBar: one per field message, the same message once (e.g. an overlap on both). */
-export function fieldItems(key: string, label: string, errors: FieldErrors | undefined): ErrorItem[] {
+export function fieldItems(key: string, label: string, errors: FieldErrors | undefined, day?: string): ErrorItem[] {
   if (!errors) return [];
   const items: ErrorItem[] = [];
-  if (errors.start) items.push({ key, field: "start", label, text: errors.start });
-  if (errors.end && errors.end !== errors.start) items.push({ key, field: "end", label, text: errors.end });
+  if (errors.start) items.push({ key, field: "start", label, text: errors.start, day });
+  if (errors.end && errors.end !== errors.start) items.push({ key, field: "end", label, text: errors.end, day });
   return items;
 }
 
@@ -97,12 +97,27 @@ export function jumpToBlock(key: string, field: "start" | "end" = "start", cls: 
   window.setTimeout(() => block.classList.remove(cls), 1300);
 }
 
-export function ErrorBar({ items }: { items: ErrorItem[] }) {
+/** Row of a block that is not on screen (another week / day): `reveal` brings its day into view first, then the jump. */
+export function revealAndJump(
+  key: string,
+  day: string | undefined,
+  reveal: ((day: string) => void) | undefined,
+  field: "start" | "end" = "start",
+  cls: "flash" | "flash-info" = "flash",
+) {
+  const there = key && document.querySelector(`[data-block="${CSS.escape(key)}"]`);
+  if (there || !day || !reveal) return jumpToBlock(key, field, cls);
+  reveal(day);
+  window.setTimeout(() => jumpToBlock(key, field, cls), 80);
+}
+
+export function ErrorBar({ items, reveal }: { items: ErrorItem[]; reveal?: (day: string) => void }) {
   const rows = items.filter((x, i) => items.findIndex((y) => y.label === x.label && y.text === x.text) === i);
   if (!rows.length) return null;
-  const jump = (item: ErrorItem) => jumpToBlock(item.key ?? "", item.field, "flash");
+  const jump = (item: ErrorItem) => revealAndJump(item.key ?? "", item.day, reveal, item.field, "flash");
   return (
-    <div className="kal-hom-errors" role="alert">
+    // Polite: read out once the user pauses, not on every change (role="alert" would interrupt while typing).
+    <div className="kal-hom-errors" aria-live="polite">
       <img src={a.warningCircle} alt="" width={24} height={24} />
       <ul>
         {rows.map((item) => (
@@ -142,10 +157,14 @@ export function TimeInput({
   locked = false,
   error,
   tip,
+  raw,
 }: {
   label: string;
   value: number | null;
-  onChange: (v: number | null) => void;
+  /** `raw`: the typed text when it is no valid time (kept in the field, reported as "Ungültige Uhrzeit"). */
+  onChange: (v: number | null, raw?: string) => void;
+  /** Invalid text of this field (block `bad`), shown instead of an empty field. */
+  raw?: string;
   /** Already beantragt: shown, but not editable. */
   locked?: boolean;
   /** Marks the field red; the message shows as a tooltip on hover / focus (never in the block, so the grid keeps its rows). */
@@ -154,19 +173,21 @@ export function TimeInput({
   tip?: string;
 }) {
   const message = error || tip;
-  const [text, setText] = useState(value === null ? "" : hhmm(value));
-  useEffect(() => setText(value === null ? "" : hhmm(value)), [value]);
+  const tipId = useId();
+  const [text, setText] = useState(value === null ? (raw ?? "") : hhmm(value));
+  useEffect(() => setText(value === null ? (raw ?? "") : hhmm(value)), [value, raw]);
   return (
     <label className="kal-hom-row">
       <span>{label}</span>
       <span className={`kal-hom-input${locked ? " locked" : ""}${error ? " invalid" : ""}${message ? " has-tip" : ""}`}>
         {message ? (
-          <span className="kal-hom-tip" role="tooltip">
+          <span className="kal-hom-tip" role="tooltip" id={tipId}>
             {message}
           </span>
         ) : null}
         <input
           aria-invalid={error ? true : undefined}
+          aria-describedby={message ? tipId : undefined}
           value={text}
           readOnly={locked}
           tabIndex={locked ? -1 : undefined}
@@ -176,8 +197,9 @@ export function TimeInput({
           onChange={(event) => setText(event.target.value)}
           onBlur={() => {
             const v = parseTime(text);
-            onChange(v);
-            setText(v === null ? "" : hhmm(v));
+            const invalid = v === null && text.trim() !== "";
+            onChange(v, invalid ? text.trim() : undefined);
+            setText(invalid ? text.trim() : v === null ? "" : hhmm(v));
           }}
           onKeyDown={(event) => event.key === "Enter" && (event.target as HTMLInputElement).blur()}
         />
@@ -416,8 +438,8 @@ export function HomeofficeModal({
                         </button>
                         )}
                       </div>
-                      <TimeInput label="Beginn" value={b.start} locked={locked} error={error?.start} onChange={(v) => update(b.key, { start: v })} />
-                      <TimeInput label="Ende" value={b.end} locked={locked} error={error?.end} onChange={(v) => update(b.key, { end: v })} />
+                      <TimeInput label="Beginn" value={b.start} raw={b.bad?.start} locked={locked} error={error?.start} onChange={(v, raw) => update(b.key, { start: v, bad: { ...b.bad, start: raw } })} />
+                      <TimeInput label="Ende" value={b.end} raw={b.bad?.end} locked={locked} error={error?.end} onChange={(v, raw) => update(b.key, { end: v, bad: { ...b.bad, end: raw } })} />
                       {existing?.status === "offen" && changed(b) ? (
                         <p className="kal-hom-changed">
                           Geändert: wird neu beantragt, der bisherige Antrag ({hhmm(existing.start)}–{hhmm(existing.end)}) wird gelöscht.

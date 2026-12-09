@@ -31,7 +31,15 @@ export type HomeofficeAntrag = {
 };
 
 /** One row of the modal while it is edited. `id` is set for a block that already exists. */
-export type HomeofficeBlock = { key: string; id?: string; start: number | null; end: number | null; kommentar: string };
+export type HomeofficeBlock = {
+  key: string;
+  id?: string;
+  start: number | null;
+  end: number | null;
+  kommentar: string;
+  /** Text typed into a field that is no time ("25:00", "abc"): kept in the field and reported, never silently cleared. */
+  bad?: { start?: string; end?: string };
+};
 
 export const STATUS_TEXT: Record<HomeofficeStatus, string> = {
   offen: "Beantragt, Genehmigung ausstehend",
@@ -87,6 +95,7 @@ export function nextBlock(blocks: HomeofficeBlock[], key: string): HomeofficeBlo
 export type FieldErrors = { start?: string; end?: string };
 
 /** § 11 AZG: more than 6 hours of work in a row needs a Ruhepause of at least 30 minutes. */
+export const INVALID_TEXT = "Ungültige Uhrzeit. Bitte z. B. 08:30 eingeben.";
 export const PAUSE_TEXT = "Die zusammenhängende Arbeitszeit überschreitet 6 Stunden. Es ist eine Pause von mindestens 30 Minuten erforderlich.";
 const MAX_AM_STUECK = 6 * 60;
 const MIN_PAUSE = 30;
@@ -100,8 +109,8 @@ export function fieldErrors(blocks: HomeofficeBlock[], opts: { pause?: boolean }
   blocks.forEach((b) => {
     if (b.start === null || b.end === null) {
       errors[b.key] = {
-        ...(b.start === null ? { start: "Bitte Startzeit angeben." } : {}),
-        ...(b.end === null ? { end: "Bitte Endzeit angeben." } : {}),
+        ...(b.start === null ? { start: b.bad?.start ? INVALID_TEXT : "Bitte Startzeit angeben." } : {}),
+        ...(b.end === null ? { end: b.bad?.end ? INVALID_TEXT : "Bitte Endzeit angeben." } : {}),
       };
     } else if (b.end <= b.start) {
       errors[b.key] = { start: "Startzeit muss kleiner als Endzeit sein.", end: "Endzeit muss größer als Startzeit sein." };
@@ -295,6 +304,46 @@ export function seedApproved(today: string): HomeofficeAntrag {
   };
 }
 
+/**
+ * Test data: two Homeoffice days in the following week too (Dienstag 08:00–12:30 beantragt, Donnerstag 13:00–17:00
+ * genehmigt), so the Arbeitszeit editor can be tested with Homeoffice over two weeks.
+ */
+export function seedNextWeek(today: string): HomeofficeAntrag[] {
+  const holidays = seedWeek(today).holidays;
+  let monday = addDays(today, 1);
+  while (parseIso(monday).getDay() !== 1) monday = addDays(monday, 1);
+  const pick = (offset: number) => {
+    let day = addDays(monday, offset);
+    while ([0, 6].includes(parseIso(day).getDay()) || holidays.has(day)) day = addDays(day, 1);
+    return day;
+  };
+  const at = (day: string, offset: number, hours: number, minutes: number) => {
+    const d = parseIso(addDays(day, offset));
+    d.setHours(hours, minutes);
+    return d.toISOString();
+  };
+  const tue = pick(1);
+  const thu = pick(3);
+  return [
+    { id: "ho-demo-next-1", day: tue, start: 8 * 60, end: 12 * 60 + 30, status: "offen", beantragt: at(today, 0, 7, 50) },
+    {
+      id: "ho-demo-next-2",
+      day: thu,
+      start: 13 * 60,
+      end: 17 * 60,
+      kommentar: "Arzttermin am Vormittag in der Nähe.",
+      status: "genehmigt",
+      beantragt: at(today, -2, 11, 5),
+      entschieden: at(today, -1, 9, 30),
+      entschiedenVon: GENEHMIGER.name,
+      gelesen: true,
+    },
+  ];
+}
+
+/** Added once to existing data (deleting them later sticks). */
+const NEXT_WEEK_SEEDED = "wino.kalender.homeoffice.nextWeekSeeded";
+
 /** Added once to data saved before the approved demo request existed (deleting it later sticks). */
 const APPROVED_SEEDED = "wino.kalender.homeoffice.approvedSeeded";
 
@@ -302,9 +351,10 @@ export function loadAntraege(): HomeofficeAntrag[] {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw === null) {
-      const seeded = [...seedAntraege(iso(new Date())), seedApproved(iso(new Date()))];
+      const seeded = [...seedAntraege(iso(new Date())), seedApproved(iso(new Date())), ...seedNextWeek(iso(new Date()))];
       localStorage.setItem(KEY, JSON.stringify(seeded));
       localStorage.setItem(APPROVED_SEEDED, "1");
+      localStorage.setItem(NEXT_WEEK_SEEDED, "1");
       return seeded;
     }
     const parsed = JSON.parse(raw);
@@ -312,6 +362,14 @@ export function loadAntraege(): HomeofficeAntrag[] {
     const list: HomeofficeAntrag[] = Array.isArray(parsed)
       ? parsed.filter((x) => typeof x?.start === "number").map((x) => (x.status === "abgelehnt" ? { ...x, status: "zurueckgesetzt" } : x))
       : [];
+    if (!localStorage.getItem(NEXT_WEEK_SEEDED)) {
+      localStorage.setItem(NEXT_WEEK_SEEDED, "1");
+      const add = seedNextWeek(iso(new Date())).filter((x) => !list.some((y) => y.id === x.id || (y.day === x.day && y.status !== "zurueckgesetzt")));
+      if (add.length) {
+        list.push(...add);
+        localStorage.setItem(KEY, JSON.stringify(list));
+      }
+    }
     if (!localStorage.getItem(APPROVED_SEEDED)) {
       localStorage.setItem(APPROVED_SEEDED, "1");
       if (!list.some((x) => x.id === "ho-demo-approved")) {
