@@ -94,7 +94,15 @@ function fill(nav: HTMLElement, more: HTMLElement) {
 
 /** Shows every child, then hides them from the end until the rest plus the "Mehr" pill fit. */
 function layout(nav: HTMLElement, open: (pill: HTMLElement) => void) {
-  const kids = [...nav.children].filter((c) => !c.classList.contains(MORE)) as HTMLElement[];
+  // Only what sits in the nav row: a modal or popover rendered inside the nav (e.g. Mitarbeiter anlegen) is fixed / absolute and stays untouched.
+  const inRow = (c: Element) => {
+    const pos = getComputedStyle(c).position;
+    return pos !== "fixed" && pos !== "absolute";
+  };
+  nav.querySelectorAll(`:scope > .${HIDDEN}`).forEach((c) => {
+    if (!inRow(c)) c.classList.remove(HIDDEN);
+  });
+  const kids = [...nav.children].filter((c) => !c.classList.contains(MORE) && inRow(c)) as HTMLElement[];
   kids.forEach((k) => k.classList.remove(HIDDEN));
   const existing = nav.querySelector<HTMLElement>(`:scope > .${MORE}`);
   if (existing && !mine.has(existing)) existing.remove();
