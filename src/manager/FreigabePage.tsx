@@ -1,3 +1,4 @@
+import { NotizenPage } from "../notes/NotizenPage";
 import { useState } from "react";
 import {
   ApprovalTabsBar,
@@ -495,6 +496,8 @@ export function FreigabePage({
               <p className="atab-empty center">Der Workflow dieses Partners wird hier angezeigt.</p>
             </div>
           )
+        ) : pane === "notizen" ? (
+          <NotizenPage key={`partner-notes-${row.partner.name}`} book={`partner:${row.partner.name}`} owner={row.partner.name} />
         ) : pane !== "freigabe" ? (
           <div className="content-shell">
             <main className="page single wf-blank" />

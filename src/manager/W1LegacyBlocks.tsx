@@ -11,14 +11,20 @@ import {
   useWino1BlocksVersion,
   wino1BlocksOf,
   type W1Adresse,
+  type W1ArbeitszeitRow,
   type W1Bank,
+  type W1BerechtigungRow,
   type W1Blocks,
   type W1BlocksInput,
+  type W1EreignisRow,
   type W1Fahrzeug,
   type W1Kontakt,
+  type W1PersonalnummerRow,
   type W1System,
   type W1TableKey,
   type W1Token,
+  type W1Vorgesetzter,
+  type W1ZeitkontoRow,
 } from "./wino1Legacy";
 
 /**
@@ -26,6 +32,9 @@ import {
  * (notched card shape) for Systemdaten and Bankverbindung (⋮ Editieren turns the values into fields right in the card:
  * Abbrechen / Speichern), and standard tables for Fahrzeuge, Kontaktdaten, Adressen, Token & Schlüssel ("+ … hinzufügen"
  * adds a row, row ⋮ Editieren edits it in place, Löschen asks first). Every change gives a snackbar with Rückgängig.
+ * Then the blocks of the second Wino 1 screen (Ereignisse, Urlaub und Zeitkontostand, Arbeitszeitmodelle,
+ * Personalnummer, Berechtigungen, Vorgesetzter) and, outlined in violet, what HR needs from Wino 1 but it does not
+ * hold yet (MISSING, to be clarified with Philip Winter).
  */
 
 type Snack = { message: string; undo?: () => void };
@@ -88,6 +97,26 @@ const SYSTEM_FLAGS: { key: BoolKey<W1System>; label: string }[] = [
   { key: "urlaubSelbst", label: "Urlaub selbst genehmigen" },
   { key: "freierTag", label: "Arbeitszeit freier Tag" },
 ];
+const VORGESETZTER_FIELDS: { key: TextKey<W1Vorgesetzter>; label: string; wide?: boolean }[] = [{ key: "name", label: "Derzeitiger Vorgesetzter", wide: true }];
+const VORGESETZTER_FLAGS: { key: BoolKey<W1Vorgesetzter>; label: string }[] = [{ key: "manuell", label: "Manuell definiert" }];
+
+/** What HR needs from Wino 1 (Beschäftigungsdaten list) that the former software does not hold, or only in part. */
+const MISSING: { title: string; text: string }[] = [
+  { title: "Daten aus Dienstvertrag", text: "Nur Eintritt (Ereignisse) und Abteilung / Stelle (Berechtigungen). Es fehlen Position, Befristung, Probezeit, KV-Einstufung, Entgelt." },
+  { title: "Daten sonstige Vereinbarungen", text: "Kein Bereich für weitere Vereinbarungen zum Dienstverhältnis." },
+  { title: "Überträge in andere Perioden", text: "Nur die Summe „Urlaub Tage aus Vorjahr“ und das Zeitguthaben pro Jahr, keine einzelnen Übertrags-Buchungen." },
+  { title: "Überträge wegen Änderungen in der Lage der Arbeitszeit", text: "Wird nirgends erfasst." },
+  { title: "Home Office %", text: "In den Systemdaten gibt es nur den Schalter Homeoffice Ja / Nein, keinen Prozentsatz." },
+  { title: "Überstundenpauschale", text: "Wird nirgends erfasst." },
+  { title: "Sonderurlaube (Heirat, Jubiläum …)", text: "Nur als Freitext in der Bemerkung von Urlaub und Zeitkontostand, kein eigenes Feld." },
+  { title: "Stichtag Urlaub 6 Wochen", text: "Wird nirgends erfasst." },
+  {
+    title: "Dokumentation Abwesenheiten",
+    text: "Papamonat, Karenz, Präsenzdienst, unbezahlter Urlaub … mit Auswirkung auf den Urlaubsanspruch. Ereignisse hätten Art / von / bis, enthalten aber nur Eintritt und Außendienst.",
+  },
+  { title: "Abrechnung bei Beendigung", text: "Wird in Wino 1 nicht erfasst (nur in Wino 2: Kooperation → Dienstverhältnis auflösen)." },
+];
+
 const BANK_FIELDS: { key: keyof W1Bank; label: string; wide?: boolean }[] = [
   { key: "iban", label: "IBAN", wide: true },
   { key: "bic", label: "BIC" },
@@ -326,7 +355,7 @@ export function Wino1Blocks({ input }: { input: W1BlocksInput }) {
   const data = wino1BlocksOf(input);
   const save = (part: Partial<W1Blocks>) => saveWino1Blocks(input.name, part);
   const table = <K extends W1TableKey>(key: K) => (rows: W1Blocks[K]) => save({ [key]: rows } as Partial<W1Blocks>);
-  const record = <K extends "system" | "bank">(key: K) => (next: W1Blocks[K]) => {
+  const record = <K extends "system" | "bank" | "vorgesetzter">(key: K) => (next: W1Blocks[K]) => {
     const before = data[key];
     save({ [key]: next } as Partial<W1Blocks>);
     setSnack({ message: "Änderungen gespeichert.", undo: () => save({ [key]: before } as Partial<W1Blocks>) });
@@ -404,6 +433,113 @@ export function Wino1Blocks({ input }: { input: W1BlocksInput }) {
         onChange={table("tokens")}
         toast={setSnack}
       />
+      <TableCard<W1EreignisRow>
+        title="Ereignisse"
+        icon={a.w1Favourite}
+        noun="Ereignis"
+        rows={data.ereignisse}
+        cols={[
+          { key: "art", label: "Ereignis Art", width: "minmax(180px, 1.3fr)" },
+          { key: "bemerkung", label: "Bemerkung", width: "minmax(200px, 1.5fr)" },
+          { key: "von", label: "Ereignis von", width: "minmax(130px, 1fr)", kind: "date" },
+          { key: "bis", label: "Ereignis bis", width: "minmax(130px, 1fr)", kind: "date" },
+        ]}
+        blank={() => ({ id: newId("e"), art: "", bemerkung: "", von: "", bis: "" })}
+        describe={(r) => [r.art, r.von].filter(Boolean).join(" ab ") || "Ereignis"}
+        onChange={table("ereignisse")}
+        toast={setSnack}
+      />
+      <TableCard<W1ZeitkontoRow>
+        title="Urlaub und Zeitkontostand"
+        icon={a.calendar}
+        noun="Jahr"
+        rows={data.zeitkonto}
+        cols={[
+          { key: "jahr", label: "Jahr", width: "minmax(80px, 0.6fr)" },
+          { key: "anspruch", label: "Urlaub Tage Anspruch", width: "minmax(120px, 0.9fr)" },
+          { key: "vorjahr", label: "Urlaub Tage aus Vorjahr", width: "minmax(120px, 0.9fr)" },
+          { key: "stunden", label: "Zeitguthaben Stunden", width: "minmax(120px, 0.9fr)" },
+          { key: "minuten", label: "Zeitguthaben Minuten", width: "minmax(120px, 0.9fr)" },
+          { key: "bemerkung", label: "Bemerkung", width: "minmax(220px, 1.6fr)" },
+        ]}
+        blank={() => ({ id: newId("z"), jahr: "", anspruch: "", vorjahr: "", stunden: "0", minuten: "0", bemerkung: "" })}
+        describe={(r) => `Jahr ${r.jahr || "-"}`}
+        onChange={table("zeitkonto")}
+        toast={setSnack}
+      />
+      <TableCard<W1ArbeitszeitRow>
+        title="Arbeitszeitmodelle"
+        icon={a.w1TimeRecord}
+        noun="Arbeitszeitmodell"
+        rows={data.arbeitszeit}
+        cols={[
+          { key: "bis", label: "Bis", width: "minmax(104px, 0.9fr)", kind: "date" },
+          { key: "mo", label: "Mo", width: "minmax(64px, 0.5fr)" },
+          { key: "di", label: "Di", width: "minmax(64px, 0.5fr)" },
+          { key: "mi", label: "Mi", width: "minmax(64px, 0.5fr)" },
+          { key: "do", label: "Do", width: "minmax(64px, 0.5fr)" },
+          { key: "fr", label: "Fr", width: "minmax(64px, 0.5fr)" },
+          { key: "woche", label: "Wochenarbeitszeit", width: "minmax(110px, 0.8fr)" },
+          { key: "vza", label: "Vollzeit-Äquivalent", width: "minmax(110px, 0.8fr)" },
+          { key: "urlaub", label: "Urlaubsanspruch", width: "minmax(110px, 0.8fr)" },
+          { key: "modell", label: "Arbeitszeitmodell", width: "minmax(150px, 1fr)" },
+          { key: "zeitrahmen", label: "Zeitrahmen", width: "minmax(110px, 0.8fr)" },
+          { key: "druck", label: "Zeitaufzeichnung Druck Modell", width: "minmax(140px, 1fr)" },
+        ]}
+        blank={() => ({ id: newId("az"), bis: "", mo: "", di: "", mi: "", do: "", fr: "", woche: "", vza: "", urlaub: "", modell: "Fünf_Tage_Woche", zeitrahmen: "Default", druck: "Default" })}
+        describe={(r) => `${r.modell || "Arbeitszeitmodell"}${r.woche ? `, ${r.woche} h` : ""}`}
+        onChange={table("arbeitszeit")}
+        toast={setSnack}
+      />
+      <TableCard<W1PersonalnummerRow>
+        title="Personalnummer"
+        icon={a.w1Creator}
+        noun="Personalnummer"
+        rows={data.personalnummern}
+        cols={[
+          { key: "gueltigBis", label: "Gültig bis", width: "minmax(130px, 1fr)", kind: "date" },
+          { key: "nummer", label: "Nummer", width: "minmax(130px, 1fr)" },
+          { key: "kommentar", label: "Kommentar", width: "minmax(240px, 2fr)" },
+        ]}
+        blank={() => ({ id: newId("p"), gueltigBis: "", nummer: "", kommentar: "" })}
+        describe={(r) => `Personalnummer ${r.nummer || "-"}`}
+        onChange={table("personalnummern")}
+        toast={setSnack}
+      />
+      <TableCard<W1BerechtigungRow>
+        title="Berechtigungen"
+        icon={a.w1Key}
+        noun="Berechtigung"
+        rows={data.berechtigungen}
+        cols={[
+          { key: "mandant", label: "Mandant", width: "minmax(120px, 1fr)" },
+          { key: "abteilung", label: "Abteilung", width: "minmax(150px, 1.2fr)" },
+          { key: "stelle", label: "Stelle", width: "minmax(130px, 1fr)" },
+          { key: "von", label: "Gültig von", width: "minmax(120px, 0.9fr)", kind: "date" },
+          { key: "bis", label: "Gültig bis", width: "minmax(120px, 0.9fr)", kind: "date" },
+        ]}
+        blank={() => ({ id: newId("b"), mandant: "WINTER", abteilung: "", stelle: "", von: "", bis: "" })}
+        describe={(r) => [r.abteilung, r.stelle].filter(Boolean).join(", ") || "Berechtigung"}
+        onChange={table("berechtigungen")}
+        toast={setSnack}
+      />
+      <RecordCard
+        title="Vorgesetzter"
+        icon={a.w1Responsible}
+        value={data.vorgesetzter}
+        fields={VORGESETZTER_FIELDS}
+        flags={VORGESETZTER_FLAGS}
+        onSave={record("vorgesetzter")}
+      />
+      <section className="w1b-missing-list" aria-label="Fehlt in Wino 1">
+        {MISSING.map((m) => (
+          <article key={m.title} className="w1b-missing">
+            <span className="w1b-missing-tag">MISSING @ Philip Winter</span>
+            <h4>{m.title}</h4>
+            <p>{m.text}</p>
+          </article>
+        ))}
+      </section>
       {snack ? (
         <Snackbar
           message={snack.message}

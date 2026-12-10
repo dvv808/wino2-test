@@ -25,6 +25,8 @@ export const SOURCE_ITEMS: SourceItem[] = [
   { source: "kommunikation.chat", slot: "chat", module: "Kommunikation", label: "Chat-Anhang", entityType: null, dokumenttyp: "korrespondenz" },
   { source: "hrm.weiterbildung", slot: "zertifikat", module: "HRM", label: "Weiterbildung → Zertifikat", entityType: null, dokumenttyp: "anhang" },
   { source: "hrm.weiterbildung", slot: "dokument", module: "HRM", label: "Weiterbildungs-Manager → Dokumente", entityType: null, dokumenttyp: "anhang" },
+  { source: "hrm.bewerbung", slot: "dokument", module: "HRM", label: "Bewerber → Dokumente", entityType: null, dokumenttyp: "anhang" },
+  { source: "notizen.datei", slot: "notiz", module: "Notizen", label: "Notizbuch → Datei an Notiz", entityType: null, dokumenttyp: "anhang" },
   { source: "versicherer.bedingungen", slot: null, module: "Versicherer", label: "Bedingungen", entityType: "Versicherer", dokumenttyp: "bedingungen" },
 ];
 
@@ -39,6 +41,8 @@ export const SOURCE_LABEL: Record<UploadSource, string> = {
   "kommunikation.chat": "Kommunikation → Chat-Anhang",
   "versicherer.bedingungen": "Versicherer → Bedingungen",
   "hrm.weiterbildung": "HRM → Weiterbildung → Zertifikat",
+  "hrm.bewerbung": "HRM → Bewerber → Dokumente",
+  "notizen.datei": "Notizbuch → Datei an Notiz",
   "dms.dragdrop": "DMS → Drag & Drop",
 };
 

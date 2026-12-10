@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as a from "../assets/index";
-import { DateField, Icon } from "../ui";
+import { DateField, Icon, RadioRow } from "../ui";
 import { useWorkflow } from "../workflow";
 import { DataCard } from "../person/cards";
 import { CreateContactFields, Field, Select, Text } from "../person/forms";
@@ -240,10 +240,17 @@ function CheckPanel({ draft, onOpen }: { draft: Draft; onOpen: (m: TeamMember) =
   );
 }
 
-export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
+/**
+ * `bewerber`: HRM → Module → Workflows → Bewerber anlegen (Wino - Concepts 21963:52381). The same flow with "Bewerber
+ * Typ" as step 1: Bewerberart (Bewerber / Bewerber Potential, framed radios), HRM Zuständigkeit and the Abteilung the
+ * person applies for; no Partnertyp / Personentyp (always a Privatperson).
+ */
+export function MitarbeiterCreate({ onClose, bewerber = false }: { onClose: () => void; bewerber?: boolean }) {
   const { openMitarbeiter } = useWorkflow();
   const [step, setStep] = useState<Step>("typ");
-  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [draft, setDraft] = useState<Draft>(bewerber ? { ...EMPTY, typ: "Bewerber", personentyp: "Privatperson" } : EMPTY);
+  const steps = bewerber ? STEPS.map((s) => (s.id === "typ" ? { ...s, label: "Bewerber Typ" } : s)) : STEPS;
+  const title = bewerber ? "Neuen Bewerber anlegen" : "Neuen Partner anlegen";
   const [tried, setTried] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const leave = () => setLeaving(true);
@@ -298,18 +305,18 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="umw-modal pa-modal" role="dialog" aria-label="Neuen Partner anlegen">
+    <div className="umw-modal pa-modal" role="dialog" aria-label={title}>
       <button type="button" className="wmodal-scrim" aria-label="Schließen" onClick={leave} />
       <div className="umw-body pa-body">
         <header className="review-titlebar">
-          <span className="review-titlebar-label">Neuen Partner anlegen</span>
+          <span className="review-titlebar-label">{title}</span>
           <button type="button" className="review-titlebar-close" aria-label="Schließen" onClick={leave}>
             <Icon src={a.iconCloseDark} size={12} />
           </button>
         </header>
 
         <nav className="pa-steps" aria-label="Schritte">
-          {STEPS.map((entry, i) => {
+          {steps.map((entry, i) => {
             const current = entry.id === step;
             const done = index > i;
             return (
@@ -322,7 +329,25 @@ export function MitarbeiterCreate({ onClose }: { onClose: () => void }) {
         </nav>
 
         <div className="pa-main">
-          {step === "typ" ? (
+          {step === "typ" && bewerber ? (
+            <section className="pa-typ">
+              <h2>Bewerber Typ</h2>
+              <Field label="Bewerberart">
+                <div className="radio-stack pa-radio-stack">
+                  {(["Bewerber", "Bewerber Potential"] as MitarbeiterTyp[]).map((typ) => (
+                    <RadioRow key={typ} selected={draft.typ === typ} onSelect={() => patch({ typ, personentyp: "Privatperson" })}>
+                      {typ}
+                    </RadioRow>
+                  ))}
+                </div>
+              </Field>
+              <HrBeraterPick value={draft.verantwortlich} onPick={(v) => patch({ verantwortlich: v })} />
+              <Field label="Abteilung">
+                {/* The Abteilung applied for; the person stays in the Bewerber group until they become Mitarbeiter. */}
+                <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={ABTEILUNG_NAMEN} placeholder={LATER} />
+              </Field>
+            </section>
+          ) : step === "typ" ? (
             <section className="pa-typ">
               <h2>Personen- &amp; Partnertyp</h2>
               <Field label="Partnertyp">

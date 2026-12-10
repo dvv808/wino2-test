@@ -236,8 +236,8 @@ function Sidebar() {
   const [stammdatenOpen, setStammdatenOpen] = useState(true);
   return (
     <aside className="pp-side">
-      <header className="pp-side-head">
-        <span className="pp-side-glyph">
+      <header className="pp-side-head og-side-head">
+        <span className="og-side-avatar">
           <Icon src={a.moduleProfile} size={24} />
         </span>
         <span className="pp-side-title">

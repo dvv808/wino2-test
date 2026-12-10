@@ -377,7 +377,9 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
   const name = [s.vorname, s.nachname].filter(Boolean).join(" ") || person.name;
   return (
     // Bewerber / Bewerber Potential (Figma 21745:77159): lighter card, no "W" and no Winter mark – not (yet) Makler Winter.
-    <div className={employee ? "ma-bizcard" : "ma-bizcard bewerber"}>
+    // Bewerber card states (Wino - Comps 1086:2264): Base (chip + name), Base + (with birth date) as a short card when
+    // there are no private contacts yet; Max with Telefon / Mail Privat.
+    <div className={employee ? "ma-bizcard" : `ma-bizcard bewerber${contacts.length ? "" : " compact"}`}>
       <img className="ma-bizcard-bg" src={employee ? a.maCardBg : a.maCardBgBewerber} alt="" />
       <img className="ma-bizcard-deco" src={a.maCardDeco} alt="" />
       {employee ? <img className="ma-bizcard-w" src={a.maCardW} alt="" /> : null}
@@ -388,7 +390,7 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
           {person.photo ? (
             <img src={person.photo} alt="" />
           ) : !employee ? (
-            // Bewerber without Profilfoto (Figma 21748:25274): light disc with the Winter "W".
+            // Bewerber without Profilfoto (Wino - Comps Avatars "Type=Bewerber"): light disc with the applicant glyph.
             <img src={a.bewerberAvatar} alt="" />
           ) : (
             <>
@@ -409,9 +411,10 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
             ) : null}
             {name}
           </span>
-          {employee ? <span className="ma-bizcard-status">Verfügbar</span> : null}
+          {employee ? <span className="ma-bizcard-status">Verfügbar</span> : s.geburt ? <span className="ma-bizcard-born">{s.geburt}</span> : null}
         </div>
       </div>
+      {contacts.length ? (
       <div className="ma-bizcard-contacts">
         {contacts.map((contact) => (
           <div className="ma-bizcard-contact" key={contact.caption}>
@@ -426,6 +429,7 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
           </div>
         ))}
       </div>
+      ) : null}
     </div>
   );
 }
@@ -572,7 +576,14 @@ export function MitarbeiterProfil({
     readonly: true,
     cards: employee ? wino1Cards(w1Input) : [emptyCard("ma-wino1-leer", "Keine Daten aus Wino 1", "", a.winoIconLogo)],
   };
-  const groups: { id: ProfilLevel; label: string; icon: string; flat?: boolean; tree: { label?: string; items: ProfilArea[] }[] }[] = [
+  // Bewerber / Bewerber Potential (Wino - Concepts 21965:52385 / 21973:680205): Stammdaten with Allg. Personendaten,
+  // Kontakte, Adressen and Systemdaten (no Über mich, no Bankverbindung, no Externe Quellen), then Kooperation as a
+  // "nicht verfügbar" page with the "Bewerber zu Mitarbeiter umwandeln" card. No Inventar.
+  const BEWERBER_AREAS = ["personendaten", "kontakte", "adressen", "systemdaten"];
+  const groups: { id: ProfilLevel; label: string; icon: string; flat?: boolean; tree: { label?: string; items: ProfilArea[] }[] }[] = !employee ? [
+    { id: "stammdaten", label: "Stammdaten", icon: a.stammdaten, tree: [{ items: areas.filter((x) => BEWERBER_AREAS.includes(x.id)) }] },
+    { id: "beschaeftigung", label: "Kooperation", icon: a.cooperation, tree: [{ items: [] }] },
+  ] : [
     {
       id: "stammdaten",
       label: "Stammdaten",
@@ -582,7 +593,7 @@ export function MitarbeiterProfil({
         { label: "Externe Quellen", items: [wino1] },
       ],
     },
-    { id: "beschaeftigung", label: "Kooperation", icon: a.suitcaseWork, tree: [{ items: verhaeltnis }] },
+    { id: "beschaeftigung", label: "Kooperation", icon: a.cooperation, tree: [{ items: verhaeltnis }] },
     // No second level: the page is the Organigramm itself.
     { id: "organigramm", label: "Organigramm", icon: a.mOvGroup, flat: true, tree: [{ items: beschAreas.filter((x) => x.id === "organigramm") }] },
     { id: "inventar", label: "Inventar & Infrastruktur", icon: a.inventory, tree: [{ items: invAreas }] },
@@ -638,8 +649,8 @@ export function MitarbeiterProfil({
     <ProfileShelfProvider>
       <ShelfBody>
         <aside className="pp-side">
-          <header className="pp-side-head">
-            <span className="pp-side-glyph">
+          <header className="pp-side-head og-side-head">
+            <span className="og-side-avatar">
               <Icon src={a.moduleProfile} size={24} />
             </span>
             <span className="pp-side-title">
@@ -728,16 +739,16 @@ export function MitarbeiterProfil({
             {!employee && level === "beschaeftigung" ? (
               <div className="mm-overview mm-convert ma-convert">
                 <header>
-                  <Icon src={a.suitcaseWork} size={22} />
-                  Kooperation
+                  <Icon src={a.cooperation} size={22} />
+                  Kooperation Übersicht
                 </header>
                 <Halo />
                 <strong>
-                  Zu Mitarbeiter
+                  Bewerber zu Mitarbeiter
                   <br />
                   umwandeln
                 </strong>
-                <p>Als Mitarbeiter bekommt {person.name} Beschäftigungsdaten, Inventar, einen Wino Zugang und einen Dienstvertrag.</p>
+                <p>Als Mitarbeiter stehen weitere Funktionen und Möglichkeiten zur Verfügung.</p>
                 <button type="button" className="btn-secondary mm-start" onClick={() => setConverting(true)}>
                   Umwandlung starten
                 </button>
@@ -814,8 +825,24 @@ export function MitarbeiterProfil({
                       <EmptyGlyph src={group.icon} />
                     </span>
                   </div>
-                  <strong>Noch keine Daten unter {group.label}</strong>
-                  <p>{employee && placeholder ? `${group.label}: hier gibt es vorerst noch keine Einträge.` : `${group.label} gibt es ab dem Partnertyp Mitarbeiter (Systemdaten).`}</p>
+                  {employee ? (
+                    <>
+                      <strong>Noch keine Daten unter {group.label}</strong>
+                      <p>{placeholder ? `${group.label}: hier gibt es vorerst noch keine Einträge.` : `${group.label} gibt es ab dem Partnertyp Mitarbeiter (Systemdaten).`}</p>
+                    </>
+                  ) : (
+                    // Bewerber (Wino - Concepts 21973:680205): "<Level> nicht verfügbar" + link to the Umwandlung.
+                    <>
+                      <strong>{group.label} nicht verfügbar</strong>
+                      <p>
+                        Eine Kooperation kann nur für Mitarbeiter erstellt werden.
+                        <br />
+                        <button type="button" className="pp-empty-link" onClick={() => setConverting(true)}>
+                          Wandle diese Person zuerst in einen Mitarbeiter um.
+                        </button>
+                      </p>
+                    </>
+                  )}
                 </article>
               </div>
             </section>
@@ -840,13 +867,9 @@ export function MitarbeiterProfil({
                   )}
                 </header>
                 {area.id === "wino1" ? (
-                  // Wino 1 Beschäftigungsdaten: the note, then the blocks of the former software in the new look
+                  // Wino 1 Beschäftigungsdaten: the blocks of the former software in the new look
                   // (Systemdaten, Bankverbindung, Fahrzeuge, Kontaktdaten, Adressen, Token und Schlüssel).
                   <>
-                    <div className="ma-w1-note" role="note">
-                      <img src={a.infoRing} alt="" width={20} height={20} />
-                      <p>Diese werden von Wino 1 hier gespiegelt. Sieht nur HRM vorerst und wird in weiterer Folge neu gemacht.</p>
-                    </div>
                     {employee ? (
                       <Wino1Blocks
                         input={{
@@ -854,6 +877,8 @@ export function MitarbeiterProfil({
                           personalnummer: wino1Of(w1Input).personalnummer.nummer,
                           firmaMail: contactOf(person).mail,
                           firmaPhone: contactOf(person).phone,
+                          legacy: wino1Of(w1Input),
+                          eintritt: w1Input.eintritt,
                         }}
                       />
                     ) : null}

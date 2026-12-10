@@ -44,6 +44,8 @@ export type UploadSource =
   | "kommunikation.chat"
   | "versicherer.bedingungen"
   | "hrm.weiterbildung"
+  | "hrm.bewerbung"
+  | "notizen.datei"
   | "dms.dragdrop";
 
 /** Required for every upload: an upload without context does not compile. Unknown parts are explicit nulls. */

@@ -1,3 +1,4 @@
+import { NotizenPage } from "../notes/NotizenPage";
 import { MANAGEMENT_AREAS } from "../manager/BestandChrome";
 import { ModulePick } from "../manager/ModuleMenuGroups";
 import * as a from "../assets/index";
@@ -22,14 +23,18 @@ import { useHonorar } from "./store";
 import { HonorarSideContext } from "./ui";
 import { useEffect, useState } from "react";
 
-export function FinanzenModuleNav() {
+/** `notes` / `onNotes`: the Notizen pill opens the Finanzen notebook; any other pill closes it. */
+export function FinanzenModuleNav({ notes = false, onNotes }: { notes?: boolean; onNotes?: (open: boolean) => void } = {}) {
   const { openManager } = useWorkflow();
   return (
     <div className="module-nav">
       <button
         type="button"
         className="module-pill"
-        onClick={() => openManager()}
+        onClick={() => {
+          onNotes?.(false);
+          openManager();
+        }}
       >
         <Icon src={a.dashboard} size={24} />
         Dashboard
@@ -41,15 +46,15 @@ export function FinanzenModuleNav() {
           { id: "forderungen", label: "Forderungen", icon: a.honorar },
           { id: "verbindlichkeiten", label: "Verbindlichkeiten", icon: a.navBank },
         ]}
-        active="forderungen"
-        onPick={() => undefined}
+        active={notes ? undefined : "forderungen"}
+        onPick={() => onNotes?.(false)}
       />
       <div className="module-group">
         <button type="button" className="module-pill ghost">
           <Icon src={a.navFolder} size={24} />
           Dokumente
         </button>
-        <button type="button" className="module-pill ghost">
+        <button type="button" className={notes ? "module-pill ghost active" : "module-pill ghost"} onClick={() => onNotes?.(true)}>
           <Icon src={a.navNotes} size={24} />
           Notizen
         </button>
@@ -90,6 +95,7 @@ export function HonorarView() {
     closeRechnungWorkflow,
   } = useWorkflow();
   const [history, setHistory] = useState(false);
+  const [notes, setNotes] = useState(false);
   const [sideCollapsed, setSideCollapsed] = useState(false);
   const workflowFee = rechnungFeeId ? state.fees.find((fee) => fee.id === rechnungFeeId) : undefined;
   const workflowPartner = workflowFee ? state.partners.find((partner) => partner.id === workflowFee.partnerId)?.name : undefined;
@@ -130,7 +136,8 @@ export function HonorarView() {
               : {})}
         />
         <FinanzenAreaNav />
-        <FinanzenModuleNav />
+        <FinanzenModuleNav notes={notes} onNotes={setNotes} />
+        {notes ? <NotizenPage key="fin-notes" book="finanzen" owner="Finanzen" /> : (
         <HonorarSideContext.Provider
           value={{ collapsed: sideCollapsed, toggle: () => setSideCollapsed((value) => !value), sidebar: <HonorarSidebar /> }}
         >
@@ -161,6 +168,7 @@ export function HonorarView() {
           </div>
         </div>
         </HonorarSideContext.Provider>
+        )}
       </div>
       <TestPanel />
       {history ? (

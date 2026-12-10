@@ -3,29 +3,33 @@ import { ModuleMenuGroups } from "./ModuleMenuGroups";
 import { AufloesungWorkflow } from "./AufloesungWorkflow";
 import { BeschaeftigungWorkflow, beschStartOf } from "./BeschaeftigungWorkflow";
 import type { BeschAreaId } from "./beschaeftigung";
-import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab, WorkflowTabNav } from "../chrome";
+import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab, WorkflowTabNav, type WorkflowTabPage } from "../chrome";
 import { GlobalSearch } from "../search/GlobalSearch";
 import { useWorkflow } from "../workflow";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon, useClickOutside } from "../ui";
 import { HrmDashboard } from "./HrmDashboard";
 import { HrmListen } from "./HrmListen";
 import { MitarbeiterCard } from "./MitarbeiterCard";
 import { AbteilungScope } from "./mitarbeiterAuswahl";
-import { memberBySlug, slugOf, type TeamMember } from "./hrmTeam";
-import { MitarbeiterProfil, MitarbeiterStammdatenWorkflow, isBeschArea, isInvArea, isKoopArea, levelOf, takeNextView, type EditTarget, type ProfilLevel } from "./MitarbeiterProfil";
+import { isEmployee, memberBySlug, slugOf, type TeamMember } from "./hrmTeam";
+import { MitarbeiterProfil, MitarbeiterStammdatenWorkflow, stammOf, isBeschArea, isInvArea, isKoopArea, levelOf, takeNextView, type EditTarget, type ProfilLevel } from "./MitarbeiterProfil";
 import { MitarbeiterKoopWorkflow } from "./KooperationWorkflow";
 import { MitarbeiterInventarWorkflow } from "./InventarWorkflow";
 import type { InvAreaId } from "./inventar";
 import type { KoopAreaId } from "./kooperation";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { KalenderPage } from "../home/calendar/KalenderPage";
-import { HRM_MODULES, moduleShort, moduleIcon } from "./hrmModules";
+import { PERSON_MODULES, moduleShort, moduleIcon } from "./hrmModules";
 import { HomeWorkflows } from "../home/HomeWorkflows";
 import { KundenList } from "../home/KundenList";
 import { KommunikationPage } from "../person/KommunikationPage";
 import { ChatView } from "../chat/ChatView";
 import { contactOf } from "./MitarbeiterCard";
+import { BewerberDokumente } from "./BewerberDokumente";
+import { NotizenPage } from "../notes/NotizenPage";
+import { BewerberTermin } from "./BewerberTermin";
+import { terminById } from "./bewerber";
 import { useInfra } from "./infrastruktur";
 
 /** HRM, then the person's Bestand, Planner and Kommunikation mirrored from Home. */
@@ -66,7 +70,7 @@ const PAGES_AFTER = [
   { label: "Controlling", icon: a.dashboard },
 ] as const;
 type Page = (typeof PAGES_BEFORE)[number]["label"] | (typeof PAGES_AFTER)[number]["label"] | "Module" | "Verlauf";
-export const MA_MODULES = HRM_MODULES;
+export const MA_MODULES = PERSON_MODULES;
 type MaModule = (typeof MA_MODULES)[number];
 /** The module behind an HRM Listen tab (dashboard tiles jump there; only Anträge has a list so far). */
 const TAB_MODULE: Record<string, MaModule> = { zeit: "Zeitübersichten", reisen: "Reiselisten", antraege: "Beantragungen", weiterbildungen: "Weiterbildung", gespraeche: "MA Gespräche" };
@@ -78,11 +82,17 @@ const TAB_MODULE: Record<string, MaModule> = { zeit: "Zeitübersichten", reisen:
  */
 /** Open workflow per Mitarbeiter (slug), so its dock tab survives leaving the Mitarbeiter tab. */
 const OPEN_WORKFLOWS = new Map<string, EditTarget>();
+/** Open Termin tab per Bewerber (slug), kept the same way. */
+const OPEN_TERMINE = new Map<string, string>();
 
 export function MitarbeiterView() {
   const { mitarbeiterId } = useWorkflow();
   useInfra();
   const person = mitarbeiterId ? memberBySlug(mitarbeiterId) : undefined;
+  // Bewerber / Bewerber Potential (Wino - Concepts 21965:52385): only the HRM app pill; the third nav is Dashboard,
+  // Profil, Dokumente · Notizen · Mail · Workflows and Verlauf (no Module, no Controlling).
+  const bewerber = Boolean(person && !isEmployee(person));
+  const areas = bewerber ? (["HRM"] as const) : AREAS;
   const employee = person ? !person.typ || person.typ === "Mitarbeiter" : false;
   // Right after Partner anlegen the tab may open on Profil or straight in the Stammdaten Workflow.
   const [start] = useState(() => (mitarbeiterId ? takeNextView(mitarbeiterId) : undefined));
@@ -95,12 +105,29 @@ export function MitarbeiterView() {
   const setEditing = (next: EditTarget | null) => {
     setEditingState(next);
     setParked(false);
+    if (next) setTerminParked(true);
     if (mitarbeiterId) {
       if (next) OPEN_WORKFLOWS.set(mitarbeiterId, next);
       else OPEN_WORKFLOWS.delete(mitarbeiterId);
     }
   };
-  const showing = Boolean(editing && !parked);
+  // A Termin of a Bewerber (Workflows → Termine) opens as its own dock tab next to the workflow tab.
+  const [termin, setTerminState] = useState<string | null>(() => (mitarbeiterId ? OPEN_TERMINE.get(mitarbeiterId) ?? null : null));
+  const [terminParked, setTerminParked] = useState(true);
+  // Third nav of the Termin tab: Workflow (the Termin), Dokumente, Notizen, Mail, Workflows of this Bewerber.
+  const [terminPage, setTerminPage] = useState<WorkflowTabPage>("Workflow");
+  const openTermin = (id: string | null) => {
+    if (id !== termin) setTerminPage("Workflow");
+    setTerminState(id);
+    setTerminParked(!id);
+    if (id && editing) setParked(true);
+    if (mitarbeiterId) {
+      if (id) OPEN_TERMINE.set(mitarbeiterId, id);
+      else OPEN_TERMINE.delete(mitarbeiterId);
+    }
+  };
+  const terminShowing = Boolean(termin && !terminParked);
+  const showing = Boolean(editing && !parked) || terminShowing;
   // After a workflow, Profil opens on the level it came from (Stammdaten, Inventar or Kooperation).
   const [level, setLevel] = useState<ProfilLevel>("stammdaten");
   const edit = (target: EditTarget | null) => {
@@ -119,10 +146,17 @@ export function MitarbeiterView() {
     setPage("Module");
   };
   const [area, setArea] = useState<Area>("HRM");
+  // A Bewerber has only HRM, no Module and no Controlling: fall back if the tab was elsewhere.
+  useEffect(() => {
+    if (!bewerber) return;
+    if (area !== "HRM") setArea("HRM");
+    if (page === "Module" || page === "Controlling") setPage("Profil");
+  }, [bewerber, area, page]);
   const [mirrorPage, setMirrorPage] = useState<Record<"Bestand" | "Planner", string>>({ Bestand: "Kunden", Planner: "Kalender" });
   const [kommPage, setKommPage] = useState<"Chat" | "E-Mail" | "Telefonie">("Chat");
   const openArea = (next: Area) => {
     if (editing) setParked(true);
+    setTerminParked(true);
     setArea(next);
   };
   const scope = useMemo(() => (person ? [person.name] : null), [person]);
@@ -145,7 +179,7 @@ export function MitarbeiterView() {
         {/* Figma 21745:76795 / 21745:72464: the small app pills; HRM is the light tab until the Stammdaten Workflow opens. */}
         <nav className="apps-nav ma-apps-nav">
           <div className="app-pills">
-            {AREAS.map((item) => {
+            {areas.map((item) => {
               const active = item === area && !(showing && person);
               return active ? (
                 <span className="app-pill-tab" key={item}>
@@ -162,20 +196,35 @@ export function MitarbeiterView() {
               );
             })}
           </div>
-          {editing && person ? (
+          {(editing || termin) && person ? (
             <div className="workflow-dock">
+              {editing ? (
               <WorkflowDockTab
                 kicker={editing === "aufloesung" ? "Auflösung Workflow" : isBeschArea(editing) || editing === "dienstvertrag" ? "Beschäftigungsdaten Workflow" : isInvArea(editing) ? "Inventar Workflow" : editing === "zugang" ? "Wino Zugang" : "Stammdaten Workflow"}
                 name={person.name}
                 active={!parked}
-                onActivate={() => setParked(false)}
+                onActivate={() => {
+                  setParked(false);
+                  setTerminParked(true);
+                }}
                 onClose={() => setEditing(null)}
               />
+              ) : null}
+              {termin ? (
+                <WorkflowDockTab
+                  kicker={`Termin: ${terminById(person.name, termin)?.termin.title ?? "Termin"}`}
+                  name={person.name}
+                  icon={a.calendar}
+                  active={terminShowing}
+                  onActivate={() => openTermin(termin)}
+                  onClose={() => openTermin(null)}
+                />
+              ) : null}
             </div>
           ) : null}
         </nav>
 
-        {showing && person ? <WorkflowTabNav /> : null}
+        {terminShowing && person ? <WorkflowTabNav active={terminPage} onSelect={setTerminPage} /> : showing && person ? <WorkflowTabNav notes={{ book: `ma:${person.name}`, owner: person.name, photo: person.photo }} /> : null}
         {showing && person ? null : area === "Bestand" || area === "Planner" ? (
           <div className="module-nav">
             {MIRROR[area].map((item) => (
@@ -202,6 +251,7 @@ export function MitarbeiterView() {
               {item.label}
             </button>
           ))}
+          {bewerber ? null : (
           <div className="module-pick" ref={moduleRef}>
             <div className={`module-pill module-select${moduleMenu ? " open" : ""}${page === "Module" ? " active" : ""}`}>
               <button type="button" className="module-select-label" onClick={() => openModule(maModule)}>
@@ -224,6 +274,7 @@ export function MitarbeiterView() {
               </div>
             ) : null}
           </div>
+          )}
           {/* Dokumente · Notizen · Mail · Workflows sit together in one pill group, as in the HRM nav. */}
           <div className="module-group">
             {PAGES_AFTER.filter((item) => item.label !== "Controlling").map((item) => (
@@ -233,7 +284,7 @@ export function MitarbeiterView() {
               </button>
             ))}
           </div>
-          {PAGES_AFTER.filter((item) => item.label === "Controlling").map((item) => (
+          {PAGES_AFTER.filter((item) => item.label === "Controlling" && !bewerber).map((item) => (
             <button type="button" key={item.label} className={item.label === page ? "module-pill active" : "module-pill"} onClick={() => setPage(item.label)}>
               <Icon src={item.icon} size={24} />
               {item.label}
@@ -246,7 +297,23 @@ export function MitarbeiterView() {
         </div>
         )}
 
-        {person && editing ? <div className="ma-wf-slot" style={parked ? { display: "none" } : undefined}>{person && editing === "aufloesung" ? (
+        {person && termin && terminShowing ? (
+          terminPage === "Dokumente" ? (
+            <BewerberDokumente key={`${person.name}-termin-docs`} name={person.name} startFolder="Gesprächsprotokolle" />
+          ) : terminPage === "Notizen" ? (
+            // The Termin's own notebook (Figma Notizbuch); new notes land in the Termine folder.
+            <NotizenPage key={`termin-notes-${termin}`} book={`termin:${termin}`} owner={`${terminById(person.name, termin)?.termin.title ?? "Termin"} · ${person.name}`} photo={person.photo} defaultFolder="Termine" />
+          ) : terminPage === "Mail" ? (
+            <KommunikationPage key={`${person.name}-termin-mail`} applicant own={{ name: person.name, mail: stammOf(person).mails.find((c) => c.value.trim())?.value ?? "", photo: person.photo }} />
+          ) : terminPage === "Workflows" ? (
+            <div className="content-shell hw-page">
+              <HomeWorkflows person={person.name} photo={person.photo} bewerber onTermin={openTermin} />
+            </div>
+          ) : (
+            <BewerberTermin key={`${person.name}-${termin}`} person={person} terminId={termin} onClose={() => openTermin(null)} />
+          )
+        ) : null}
+        {person && editing ? <div className="ma-wf-slot" style={parked || terminShowing ? { display: "none" } : undefined}>{person && editing === "aufloesung" ? (
           <AufloesungWorkflow
             key={`${person.name}-aufloesung`}
             person={person}
@@ -318,7 +385,9 @@ export function MitarbeiterView() {
           <MirrorPage page={mirrorPage[area]} person={person} />
         ) : person ? (
           <AbteilungScope.Provider value={scope}>
-            {page === "Dashboard" && !employee ? (
+            {page === "Notizen" ? (
+              <NotizenPage key={`ma-notes-${person.name}`} book={`ma:${person.name}`} owner={person.name} photo={person.photo} />
+            ) : page === "Dashboard" && !employee ? (
               // Bewerber: their dashboard follows.
               <div className="content-shell mb-body">
                 <section className="mb-empty">
@@ -358,11 +427,16 @@ export function MitarbeiterView() {
               </div>
             ) : page === "Profil" ? (
               <MitarbeiterProfil key={`${person.name}-${level}`} person={person} level={level} onEdit={edit} />
+            ) : page === "Dokumente" && !employee ? (
+              <BewerberDokumente key={person.name} name={person.name} />
+            ) : page === "Mail" && !employee ? (
+              // Bewerber: their correspondence with HR, on their private mail address.
+              <KommunikationPage key={`${person.name}-mail`} applicant own={{ name: person.name, mail: stammOf(person).mails.find((c) => c.value.trim())?.value ?? "", photo: person.photo }} />
             ) : page === "Mail" ? (
               <KommunikationPage key={`${person.name}-mail`} own={{ name: person.name, mail: contactOf(person).mail, photo: person.photo }} />
             ) : page === "Workflows" ? (
               <div className="content-shell hw-page">
-                <HomeWorkflows person={person.name} photo={person.photo} />
+                <HomeWorkflows person={person.name} photo={person.photo} bewerber={!employee} onTermin={openTermin} />
               </div>
             ) : (
               <EmptyPage title={page === "Module" ? maModule : page} name={person.name} />
@@ -429,6 +503,7 @@ function MirrorPage({ page, person }: { page: string; person: TeamMember }) {
       </div>
     );
   if (page === "Kalender") return <KalenderPage owner={{ id: slugOf(person.name), name: person.name, photo: person.photo }} />;
+  if (page === "Notizblock") return <NotizenPage key={`ma-notes-${person.name}`} book={`ma:${person.name}`} owner={person.name} photo={person.photo} />;
   if (page === "Workflows")
     return (
       <div className="content-shell hw-page">

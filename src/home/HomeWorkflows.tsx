@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { mePhoto } from "../photos";
 import * as a from "../assets/index";
 import { WORKFLOW_STEPS, invoiceNumberOf, workflowStepIndex } from "../honorar/invoiceCells";
@@ -22,6 +22,8 @@ import { ROLE_USER } from "../mocks/honorar/seed";
 import { Icon, useClickOutside } from "../ui";
 import { useWorkflow } from "../workflow";
 import { demoKundenFiles } from "./kundenData";
+import { bewerbungOf, flowsOf, onTermine, termineVersion } from "../manager/bewerber";
+import { member } from "../manager/hrmTeam";
 import type { PartnerId } from "../person/partners";
 
 /** The signed-in Honorarverwalter: "Meine Workflows" are the ones she started, "Mit mir" the ones waiting on her. */
@@ -33,7 +35,9 @@ type StepState = RequestStatus | "wartet";
 /** Under a workflow row only its To-Dos and the workflows linked to it - never the workflow's own steps. */
 type Linked = {
   id: string;
-  kind: "To-Do" | "Workflow";
+  kind: "To-Do" | "Termin" | "Workflow";
+  /** To-Do / Termin: its own day (Fälligkeit), else the workflow's. */
+  due?: string;
   title: string;
   detail?: string;
   state: StepState;
@@ -61,7 +65,7 @@ type Flow = {
   open: () => void;
 };
 
-type SideFilter = "Alle" | "Workflows" | "To-Dos" | "Projekte";
+type SideFilter = "Alle" | "Workflows" | "To-Dos" | "Termine" | "Projekte";
 type Scope = { kind: "me" } | { kind: "channel"; name: string } | { kind: "person"; name: string };
 
 const CHANNELS = [
@@ -198,8 +202,62 @@ function seededFlows(name: string, photo: string | undefined, openPartner: (id: 
   });
 }
 
-/** `person`: the Mitarbeiter tab → Planner shows that colleague's workflows (scope "person"), not mine. */
-export function HomeWorkflows({ person, photo }: { person?: string; photo?: string } = {}) {
+/**
+ * A Bewerber's workflows (Mitarbeiter tab → Workflows of a Bewerber): the Bewerbungsprozess (and what follows from
+ * it) run by HR on that person, with its To-Dos (Termin ausmachen zum Gespräch …), data in bewerber.ts.
+ */
+function bewerberFlows(name: string, open: () => void, today: string, onTermin?: (id: string) => void): Flow[] {
+  const b = bewerbungOf(name);
+  const hr = b?.hr ?? "Julia Heigl";
+  const owner = { name: hr, photo: member(hr)?.photo };
+  return flowsOf(name).map((f) => ({
+    id: f.id,
+    title: b?.position ? `${f.title}: ${b.position}` : f.title,
+    due: f.due,
+    overdue: f.status === "offen" && Boolean(f.due && f.due < today),
+    category: { label: "Bewerbung", icon: a.mmApplicant },
+    step: f.step,
+    partner: { name, company: false },
+    tag: `WF: ${f.title}`,
+    owner,
+    ownerRole: "HRM Zuständigkeit",
+    status: f.status,
+    mine: hr === ME,
+    withMe: false,
+    linked: [
+      ...f.termine.map((t, i) => ({
+        id: t.id ?? `${f.id}-t${i}`,
+        kind: "Termin" as const,
+        title: t.title,
+        detail: `${t.am.split("-").reverse().join(".")}, ${t.zeit} · ${t.ort}`,
+        due: t.am,
+        state: t.state,
+        owner: { name: t.mit, photo: member(t.mit)?.photo },
+        open: () => onTermin?.(t.id ?? `${f.id}-t${i}`),
+      })),
+      ...f.todos.map((t, i) => ({
+        id: `${f.id}-todo-${i}`,
+        kind: "To-Do" as const,
+        title: t.title,
+        detail: t.due ? `fällig ${t.due.split("-").reverse().join(".")}` : undefined,
+        due: t.due,
+        state: t.state,
+        owner,
+        open,
+      })),
+    ],
+    open,
+  }));
+}
+
+/**
+ * `person`: the Mitarbeiter tab → Planner shows that colleague's workflows (scope "person"), not mine.
+ * `bewerber`: that person is a Bewerber: only the workflows about them (Bewerbungsprozess), whoever runs them.
+ */
+export function HomeWorkflows({ person, photo, bewerber = false, onTermin }: { person?: string; photo?: string; bewerber?: boolean; onTermin?: (id: string) => void } = {}) {
+  // Bewerber Termine change in their own tab (abgeschlossen, new To-Dos): follow them.
+  const [termVersion, setTermVersion] = useState(termineVersion);
+  useEffect(() => onTermine(() => setTermVersion(termineVersion())), []);
   const { state } = useHonorar();
   const {
     openRechnungWorkflow,
@@ -224,6 +282,7 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
   const [expanded, setExpanded] = useState<string[]>([]);
 
   const flows = useMemo<Flow[]>(() => {
+    if (bewerber && person) return bewerberFlows(person, () => undefined, new Date().toISOString().slice(0, 10), onTermin);
     const list: Flow[] = [];
 
     // Invoice workflows: Antrag (Kundenberater), Freigabe (Bestandsmanager), Verbuchung (Honorarverwalter).
@@ -294,7 +353,7 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
     // A colleague's tab: their own (seeded) workflows next to the ones they hold above.
     if (person) list.push(...seededFlows(person, photo, openPartner, new Date().toISOString().slice(0, 10)));
     return list;
-  }, [state, approvalOf, docSigner, requestedAt, requestNote, decisionNote, comments, openRechnungWorkflow, openFreigabe, person, photo, openPartner]);
+  }, [state, approvalOf, docSigner, requestedAt, requestNote, decisionNote, comments, openRechnungWorkflow, openFreigabe, person, photo, openPartner, bewerber, onTermin, termVersion]);
 
   const textOf = (flow: Flow): Record<Column, string> => ({
     Titel: `${flow.title} ${flow.linked.map((entry) => entry.title).join(" ")}`,
@@ -307,7 +366,7 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
   });
 
   const inScope = (flow: Flow) =>
-    scope.kind === "me" ? true : scope.kind === "channel" ? flow.channel === scope.name : flow.owner.name === scope.name;
+    bewerber || scope.kind === "me" ? true : scope.kind === "channel" ? flow.channel === scope.name : flow.owner.name === scope.name;
   // The chips are relative to me; looking at a channel or a colleague shows all of theirs.
   const visible = flows.filter((flow) => {
     if (!inScope(flow)) return false;
@@ -321,16 +380,22 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
   const todos = visible.flatMap((flow) =>
     flow.linked.filter((entry) => entry.kind === "To-Do").map((step) => ({ flow, step })),
   );
+  // Termine (Gespräche, Schnuppertage …) of the workflows, by day.
+  const termine = visible
+    .flatMap((flow) => flow.linked.filter((entry) => entry.kind === "Termin").map((step) => ({ flow, step })))
+    .sort((x, y) => (x.step.due ?? "").localeCompare(y.step.due ?? ""));
   const counts: Record<SideFilter, number> = {
-    Alle: visible.length + todos.length,
+    Alle: visible.length + todos.length + termine.length,
     Workflows: visible.length,
     "To-Dos": todos.length,
+    Termine: termine.length,
     Projekte: 0,
   };
   const sideIcons: Record<SideFilter, string> = {
     Alle: a.dashboard,
     Workflows: a.moduleWorkflow,
     "To-Dos": a.tickList,
+    Termine: a.calendar,
     Projekte: a.folder,
   };
 
@@ -456,7 +521,7 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
               >
                 <div className="cell hw-title">
                   <span className="hw-elbow" aria-hidden />
-                  <Icon src={step.kind === "To-Do" ? a.tickList : a.moduleWorkflow} size={18} />
+                  <Icon src={step.kind === "To-Do" ? a.tickList : step.kind === "Termin" ? a.calendar : a.moduleWorkflow} size={18} />
                   <span className="hw-title-copy">
                     <span>{step.title}</span>
                     {step.detail ? <small>{step.detail}</small> : null}
@@ -488,17 +553,17 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
   const todoRow = ({ flow, step }: (typeof todos)[number]) => (
     <div className="req-row hw-row" role="row" key={step.id} onClick={step.open}>
       <div className="cell hw-title">
-        <Icon src={a.tickList} size={18} />
+        <Icon src={step.kind === "Termin" ? a.calendar : a.tickList} size={18} />
         <span className="hw-title-copy">
           <strong>{step.title}</strong>
           <small>{flow.title}</small>
         </span>
       </div>
       <div className="cell">
-        {flow.due ? (
+        {(step.due ?? flow.due) ? (
           <span className="hw-due">
             <Icon src={a.calendar} size={16} />
-            {formatDay(flow.due)}
+            {formatDay((step.due ?? flow.due)!)}
           </span>
         ) : null}
       </div>
@@ -519,13 +584,13 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
       </div>
       <div className="cell">{step.owner ? <PersonBadge person={step.owner} /> : null}</div>
       <div className="cell hw-status">
-        <StatePill state={step.state} overdue={flow.overdue} />
+        <StatePill state={step.state} overdue={step.kind === "To-Do" && flow.overdue} />
       </div>
     </div>
   );
 
   const heading =
-    side === "To-Dos" ? `${todos.length} To-Dos` : side === "Projekte" ? "0 Projekte" : `${visible.length} Workflows`;
+    side === "To-Dos" ? `${todos.length} To-Dos` : side === "Termine" ? `${termine.length} Termine` : side === "Projekte" ? "0 Projekte" : `${visible.length} Workflows`;
 
   return (
     <div className="hw-layout">
@@ -689,10 +754,12 @@ export function HomeWorkflows({ person, photo }: { person?: string; photo?: stri
                 <p className="atab-empty center">Noch keine Projekte.</p>
               ) : side === "To-Dos" ? (
                 todos.map(todoRow)
+              ) : side === "Termine" ? (
+                termine.map(todoRow)
               ) : (
                 visible.map(flowRow)
               )}
-              {side !== "Projekte" && (side === "To-Dos" ? todos.length === 0 : visible.length === 0) ? (
+              {side !== "Projekte" && (side === "To-Dos" ? todos.length === 0 : side === "Termine" ? termine.length === 0 : visible.length === 0) ? (
                 <p className="atab-empty center">Keine Einträge für diesen Filter.</p>
               ) : null}
             </div>

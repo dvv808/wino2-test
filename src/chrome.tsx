@@ -9,6 +9,7 @@ import { standDate } from "./person/versions";
 import { discardPruefung, draftFor, usePruefungen } from "./person/pruefung";
 import type { FileContact } from "./person/partners";
 import { Icon } from "./ui";
+import { NotizenPage } from "./notes/NotizenPage";
 import { MANAGEMENT_VIEWS, useWorkflow, type WorkflowPane } from "./workflow";
 import { abteilungBySlug, memberBySlug, nameParts, slugOf } from "./manager/hrmTeam";
 
@@ -387,14 +388,15 @@ export function MitarbeiterTabs() {
           <div className={active ? "person-tab" : "person-tab inactive"} key={id}>
             <img className="tab-ear left" src={a.tabLeft} alt="" width={10} height={11} />
             <span className="person-tab-body">
-              {/* With a Profilfoto: the photo (and the online dot for Mitarbeiter); without: the partner person icon. */}
+              {/* With a Profilfoto: the photo (and the online dot for Mitarbeiter); without: Bewerber the white Icon_Applicant
+                  (Wino - Concepts 21965:52420), Mitarbeiter the partner person icon. */}
               {person.photo ? (
                 <span className="emp-avatar">
                   <img src={person.photo} alt="" />
                   {!person.typ || person.typ === "Mitarbeiter" ? <img className="emp-dot" src={a.statusDot} alt="" /> : null}
                 </span>
               ) : person.typ && person.typ !== "Mitarbeiter" ? (
-                <img className="emp-tab-bewerber" src={a.bewerberAvatar} alt="" width={24} height={24} />
+                <img className="emp-tab-bewerber" src={a.tabApplicant} alt="" width={24} height={24} />
               ) : (
                 <Icon src={a.person} size={24} />
               )}
@@ -462,6 +464,41 @@ export function AbteilungTabs() {
 }
 
 /** The Wino logo opens the home area (Planner, Kommunikation, Bestand, Wissen). */
+/** The three pieces of the Wino mark (logo-mark.svg), drawn inline so each can move on its own. */
+const MARK_PATHS = [
+  "M5.23373 24.9941C5.01156 24.9941 4.78939 24.934 4.58859 24.8182C4.19125 24.5866 3.952 24.1705 3.952 23.7073V11.2295C3.952 9.24785 5.01583 7.39914 6.72481 6.40401L17.4828 0.175864C17.8844 -0.0557616 18.3629 -0.0557616 18.7645 0.175864C19.1661 0.407489 19.4054 0.823556 19.4054 1.2911V5.54614C19.4054 6.0051 19.1618 6.42974 18.7645 6.66137L12.5396 10.2687C11.0912 11.1094 10.1897 12.675 10.1897 14.3565V21.6055C10.1897 22.0644 9.94195 22.4934 9.54461 22.725L5.87032 24.8268C5.66951 24.9426 5.45162 24.9984 5.23373 24.9984V24.9941ZM18.1194 0.857871C18.0553 0.857871 17.9827 0.875029 17.91 0.917922L7.15632 7.15036C5.70797 7.99107 4.81076 9.55239 4.81076 11.2295V23.7073C4.81076 23.9303 4.96029 24.0418 5.02438 24.0761C5.08846 24.1148 5.25936 24.1877 5.45162 24.0761L9.12591 21.9744C9.25836 21.8972 9.33953 21.7556 9.33953 21.6012V14.3522C9.33953 12.3662 10.4034 10.5175 12.1166 9.52237L18.3415 5.91502C18.474 5.83781 18.5552 5.69626 18.5552 5.54185V1.28681C18.5552 1.06376 18.4056 0.952237 18.3415 0.913633C18.3031 0.892186 18.2262 0.853582 18.1279 0.853582L18.1194 0.857871Z",
+  "M14.1674 36.0606C13.2061 36.0606 12.2448 35.8118 11.386 35.3143L0.640865 29.0732C0.239256 28.8416 0 28.4256 0 27.958C0 27.4948 0.239256 27.0787 0.640865 26.8471L4.31515 24.7196C4.70822 24.4922 5.19955 24.4922 5.59688 24.7196L11.8175 28.3312C13.2659 29.1719 15.0646 29.1719 16.5172 28.3312L22.7721 24.711C23.1694 24.4793 23.6607 24.4836 24.0581 24.711L27.7067 26.8557C28.1083 27.0916 28.3433 27.5076 28.3433 27.9709C28.3433 28.4341 28.104 28.8459 27.7024 29.0775L16.9316 35.3057C16.0772 35.799 15.1201 36.0477 14.1631 36.0477L14.1674 36.0606ZM1.06811 27.5891C0.875848 27.7007 0.854486 27.8851 0.854486 27.9623C0.854486 28.0395 0.875848 28.224 1.06811 28.3355L11.8133 34.5765C13.2616 35.4172 15.0603 35.4172 16.5087 34.5808L27.2795 28.3526C27.4717 28.2411 27.4931 28.0567 27.4931 27.9838C27.4931 27.9108 27.4717 27.7264 27.2795 27.6106L23.6308 25.4659C23.4984 25.3887 23.336 25.3887 23.2036 25.4659L16.9487 29.0861C15.2355 30.077 13.1078 30.077 11.3946 29.0818L5.17391 25.4702C5.04147 25.393 4.87912 25.393 4.74667 25.4702L1.07238 27.5977L1.06811 27.5891Z",
+  "M32.7225 30.5359C32.5046 30.5359 32.2868 30.4802 32.086 30.3643L28.4117 28.2626C28.0143 28.0352 27.7665 27.6063 27.7665 27.143V19.894C27.7665 18.2126 26.865 16.647 25.4167 15.8063L19.1918 12.1989C18.7944 11.9673 18.5509 11.5427 18.5509 11.0837V6.82865C18.5509 6.3654 18.7901 5.94934 19.1918 5.71342C19.5934 5.4818 20.0719 5.4818 20.4735 5.71342L31.2229 11.9459C32.9362 12.9367 34 14.7897 34 16.7714V29.2491C34 29.7124 33.7607 30.1284 33.3634 30.3601C33.1626 30.4759 32.9404 30.5359 32.7183 30.5359H32.7225ZM19.4054 6.82865V11.0837C19.4054 11.2381 19.4866 11.3797 19.619 11.4569L25.8439 15.0642C27.5572 16.0551 28.621 17.9081 28.621 19.894V27.143C28.621 27.2975 28.7022 27.439 28.8346 27.5162L32.5089 29.6223C32.7055 29.7338 32.8721 29.6566 32.9362 29.6223C33.0003 29.588 33.1455 29.4764 33.1455 29.2534V16.7757C33.1455 15.0985 32.244 13.5329 30.7957 12.6922L20.0462 6.45977C19.854 6.34825 19.6831 6.42116 19.619 6.45977C19.5549 6.49837 19.4054 6.60561 19.4054 6.83294V6.82865Z",
+];
+
+/**
+ * The Wino mark. On hover the three pieces slide in one after the other from their own direction and assemble the
+ * mark (styles: .logo-mark-piece); once per hover, ending exactly as it started.
+ */
+function LogoMark() {
+  return (
+    <svg className="mark logo-mark" width={34} height={36} viewBox="0 0 34 36.0606" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="wino-mark-p0" x1="3.952" y1="12.4992" x2="19.4054" y2="12.4992" gradientUnits="userSpaceOnUse">
+          <stop stopColor="white" />
+          <stop offset="1" stopColor="white" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="wino-mark-p1" x1="0" y1="30.3043" x2="28.3476" y2="30.3043" gradientUnits="userSpaceOnUse">
+          <stop stopColor="white" stopOpacity="0" />
+          <stop offset="1" stopColor="white" />
+        </linearGradient>
+        <linearGradient id="wino-mark-p2" x1="22.4004" y1="24.7796" x2="30.188" y2="11.3463" gradientUnits="userSpaceOnUse">
+          <stop stopColor="white" stopOpacity="0" />
+          <stop offset="1" stopColor="white" />
+        </linearGradient>
+      </defs>
+      {MARK_PATHS.map((d, i) => (
+        <path key={i} className={`logo-mark-piece p${i}`} d={d} fill={`url(#wino-mark-p${i})`} />
+      ))}
+    </svg>
+  );
+}
+
 export function LogoButton() {
   const { view, openHome } = useWorkflow();
 
@@ -480,8 +517,11 @@ export function LogoButton() {
           <span className="logo-tab-body" />
           <img className="tab-ear flip" src={a.tabRight} alt="" width={10} height={11} />
         </span>
-        <Icon src={a.logoGlow} size={52} className="glow" />
-        <Icon src={a.logoMark} size={34} className="mark" />
+        {/* Figma Wino Logo (8927:118615): the 52px disc (Ellipse 441, gradient fill + outline), the mark on top. */}
+        <Icon src={a.logoDisc} size={52} className="glow" />
+        {/* Hover: a point of light runs once around the disc rim (styles: .logo-orbit). */}
+        <span className="logo-orbit" aria-hidden="true" />
+        <LogoMark />
       </button>
     </div>
   );
@@ -702,12 +742,15 @@ export function ProfileMenu() {
 export function WorkflowDockTab({
   kicker,
   name,
+  icon = a.workflow,
   active = false,
   onActivate,
   onClose,
 }: {
   kicker: string;
   name: string;
+  /** Tab glyph (default the workflow icon; a Termin tab shows the calendar). */
+  icon?: string;
   active?: boolean;
   onActivate?: () => void;
   onClose?: () => void;
@@ -718,7 +761,7 @@ export function WorkflowDockTab({
       {active ? <img className="tab-ear left" src={a.wfTabLeft} alt="" width={10} height={10} /> : null}
       <button type="button" className="workflow-tab-body" onClick={onActivate}>
         <span className="workflow-main">
-          <Icon src={a.workflow} size={24} />
+          <Icon src={icon} size={24} />
           <span className="workflow-copy">
             <small>{kicker}</small>
             <strong>{name}</strong>
@@ -985,26 +1028,54 @@ const WORKFLOW_TOOLS = [
  * tools Dokumente · Notizen · Mail · Workflows, Verlauf on the right. Freigabe, Maklervereinbarung and
  * Rechnung workflows have their own third nav with extra panes (Freigabe) in the same place.
  */
-export function WorkflowTabNav({ onVerlauf }: { onVerlauf?: () => void }) {
+export type WorkflowTabPage = "Workflow" | "Dokumente" | "Notizen" | "Mail" | "Workflows";
+/**
+ * `active` / `onSelect`: the tools are real pages (e.g. the Bewerber Termin tab). Without them Workflow and Notizen
+ * are live: Notizen shows the notebook of that file (`notes` book / owner, default the partner of the file) right
+ * under the nav and hides the workflow below (kept mounted, so nothing typed is lost).
+ */
+export function WorkflowTabNav({
+  onVerlauf,
+  active,
+  onSelect,
+  notes,
+}: {
+  onVerlauf?: () => void;
+  active?: WorkflowTabPage;
+  onSelect?: (page: WorkflowTabPage) => void;
+  notes?: { book: string; owner: string; photo?: string };
+}) {
+  const { personName } = useWorkflow();
+  const [own, setOwn] = useState<WorkflowTabPage>("Workflow");
+  const controlled = !!onSelect;
+  const page = controlled ? active ?? "Workflow" : own;
+  const pick = (next: WorkflowTabPage) => {
+    if (controlled) onSelect?.(next);
+    else if (next === "Workflow" || next === "Notizen") setOwn(next);
+  };
+  const book = notes ?? { book: `partner:${personName}`, owner: personName };
   return (
-    <div className="module-nav wf-tab-nav">
-      <button type="button" className="module-pill active">
-        <Icon src={a.moduleWorkflow} size={24} />
-        Workflow
-      </button>
-      <div className="module-group">
-        {WORKFLOW_TOOLS.map((tool) => (
-          <button type="button" className="module-pill ghost" key={tool.label}>
-            <Icon src={tool.icon} size={24} />
-            {tool.label}
-          </button>
-        ))}
+    <>
+      <div className={!controlled && page === "Notizen" ? "module-nav wf-tab-nav wf-notes-on" : "module-nav wf-tab-nav"}>
+        <button type="button" className={page === "Workflow" ? "module-pill active" : "module-pill"} onClick={() => pick("Workflow")}>
+          <Icon src={a.moduleWorkflow} size={24} />
+          Workflow
+        </button>
+        <div className="module-group">
+          {WORKFLOW_TOOLS.map((tool) => (
+            <button type="button" className={page === tool.label ? "module-pill ghost active" : "module-pill ghost"} key={tool.label} onClick={() => pick(tool.label as WorkflowTabPage)}>
+              <Icon src={tool.icon} size={24} />
+              {tool.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="module-verlauf wf-tab-verlauf" onClick={onVerlauf} disabled={!onVerlauf}>
+          <Icon src={a.navVerlauf} size={24} />
+          Verlauf
+        </button>
       </div>
-      <button type="button" className="module-verlauf wf-tab-verlauf" onClick={onVerlauf} disabled={!onVerlauf}>
-        <Icon src={a.navVerlauf} size={24} />
-        Verlauf
-      </button>
-    </div>
+      {!controlled && page === "Notizen" ? <NotizenPage book={book.book} owner={book.owner} photo={book.photo} /> : null}
+    </>
   );
 }
 

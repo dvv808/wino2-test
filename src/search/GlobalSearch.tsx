@@ -247,6 +247,9 @@ function ResultCard({ entry, query, onOpen }: { entry: Entry; query: string; onO
   );
 }
 
+/** Length of the closing animation (.gs-panel.closing in styles.css). */
+const CLOSE_MS = 170;
+
 /** The header search button plus its Schnellsuche panel. Used in every header. */
 export function GlobalSearch() {
   const { openPartner, extraPartners, ashleyConverted, view, filePartnerId } = useWorkflow();
@@ -254,6 +257,17 @@ export function GlobalSearch() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("Alle");
   const [pos, setPos] = useState({ top: 0, right: 0 });
+  // The panel stays mounted for the closing animation (CSS `.gs-panel.closing`), then goes.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setShown(true);
+      return;
+    }
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => setShown(false), reduce ? 0 : CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
   const ref = useClickOutside<HTMLDivElement>(open, () => setOpen(false));
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -327,8 +341,8 @@ export function GlobalSearch() {
           <Icon src={a.searchActive} size={42} />
         </span>
       </button>
-      {open ? (
-        <div className="gs-panel" role="dialog" aria-label="Schnellsuche" style={{ top: pos.top, right: pos.right }}>
+      {open || shown ? (
+        <div className={open ? "gs-panel" : "gs-panel closing"} role="dialog" aria-label="Schnellsuche" style={{ top: pos.top, right: pos.right }}>
           <div className="gs-head">
             <img src={a.searchGlass} alt="" width={24} height={25} />
             <input

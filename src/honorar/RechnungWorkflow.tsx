@@ -1,3 +1,4 @@
+import { NotizenPage } from "../notes/NotizenPage";
 import { useEffect, useState } from "react";
 import { StepFade, WaveStepper } from "../stepperOverflow";
 import * as a from "../assets/index";
@@ -97,6 +98,9 @@ export function RechnungWorkflowPage() {
           </div>
         </div>
 
+        {pane === "notizen" && fee ? (
+          <NotizenPage key={`partner-notes-${partner?.name ?? fee.partnerId}`} book={`partner:${partner?.name ?? fee.partnerId}`} owner={partner?.name ?? "Partner"} />
+        ) : (
         <div className="content-shell">
           {!fee || !correction ? (
             <main className="page single rw-page">
@@ -118,6 +122,7 @@ export function RechnungWorkflowPage() {
             <main className="page single wf-blank" />
           )}
         </div>
+        )}
       </div>
     </div>
   );

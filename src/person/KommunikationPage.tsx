@@ -18,6 +18,7 @@ import { Snackbar } from "../ui";
 import { MailContextMenu, RenameDialog, ReplyBox, attachmentItems, type AttachmentAction, type ComposeMode, type Draft, type MailFile, type MailMenuAction } from "./MailCompose";
 import { MAIL_UPLOAD, UploadWizard } from "../chat/ChatFiles";
 import { MAIL_DOMAIN } from "../manager/hrmTeam";
+import { bewerbungOf } from "../manager/bewerber";
 import { getBox, setBox, useMailVersion } from "./mailStore";
 import mSendPlan from "../assets/mail/send-plan.svg";
 import * as a from "../assets/index";
@@ -252,8 +253,106 @@ function hrThreads(me: Sender): Thread[] {
   ];
 }
 
+/** ISO day moved by n days. */
+const shift = (iso: string, n: number) => {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+/** "02.12." + long form for a day (ISO) in a Bewerber mail. */
+const dayOf = (iso: string, time: string) => {
+  const [y, m, d] = iso.split("-");
+  return { day: `${d}.${m}.`, time, long: `${d}.${m}.${y}, ${time}` };
+};
+
+/**
+ * A Bewerber's mailbox (Mitarbeiter tab → Mail of a Bewerber): the correspondence between their private address
+ * and HR (Julia Heigl), following the application in bewerber.ts: Bewerbung, Eingangsbestätigung, Einladung zum
+ * Gespräch, Schnuppertag, Angebot, Evidenz. Newest thread first.
+ */
+function bewerberThreads(me: Sender): Thread[] {
+  const b = bewerbungOf(me.name);
+  const first = me.name.split(" ")[0];
+  const last = me.name.split(" ").pop() ?? me.name;
+  const sign = ["Liebe Grüße,", ANNA.name, "HR-Management · Makler Winter"];
+  if (!b || !b.position) {
+    return [
+      {
+        id: "t1",
+        subject: "Ihre Bewerbung bei Makler Winter: Unterlagen",
+        tags: ["#Bewerbung"],
+        unread: false,
+        messages: [
+          { id: "b1", from: ANNA, to: [me], day: "heute", time: "09:30", long: "Heute, 09:30", body: [`Hallo ${first},`, "danke für dein Interesse an Makler Winter. Damit wir deine Bewerbung prüfen können, schick uns bitte deinen Lebenslauf und deine letzten Zeugnisse.", ...sign] },
+        ],
+      },
+    ];
+  }
+  const out: Thread[] = [];
+  const g = b.gespraech;
+  if (b.status === "Angebot gelegt")
+    out.push({
+      id: "t-angebot",
+      subject: `Angebot: ${b.position}`,
+      tags: ["#Bewerbung", "#Angebot"],
+      unread: true,
+      messages: [
+        { id: "a2", from: me, to: [ANNA], ...dayOf("2026-12-08", "18:12"), body: [`Hallo Frau Heigl,`, "danke für das Angebot. Ich habe noch eine Frage zum Eintrittsdatum: Wäre auch der 07.01. möglich? Ich gebe Ihnen bis Freitag Bescheid.", `Liebe Grüße, ${first}`] },
+        { id: "a1", from: ANNA, to: [me], ...dayOf("2026-12-01", "10:05"), attachment: { name: `Angebot_${last}.pdf`, type: "pdf" }, body: [`Hallo ${first},`, `wie besprochen findest du im Anhang unser Angebot für die Stelle ${b.position}. Bitte gib uns bis ${b.schrittAm.split("-").reverse().join(".")} Bescheid.`, ...sign] },
+      ],
+    });
+  if (b.status === "Schnuppertag")
+    out.push({
+      id: "t-schnupper",
+      subject: "Einladung zum Schnuppertag",
+      tags: ["#Bewerbung", "#Schnuppertag"],
+      unread: true,
+      event: true,
+      messages: [
+        { id: "s2", from: me, to: [ANNA], ...dayOf("2026-12-05", "07:48"), body: ["Hallo Frau Heigl,", "vielen Dank, ich komme sehr gerne. Ich bin um 08:00 Uhr im Büro Schladming.", `Liebe Grüße, ${first}`] },
+        { id: "s1", from: ANNA, to: [me], ...dayOf("2026-12-04", "14:20"), attachment: { name: `Einladung_Schnuppertag_${last}.pdf`, type: "pdf" }, body: [`Hallo ${first},`, `wir laden dich am ${b.schrittAm.split("-").reverse().join(".")} zu einem Schnuppertag im ${b.abteilung} ein. Wir starten um 08:00 Uhr in der Oberen Klaus 244 in Schladming.`, ...sign] },
+      ],
+    });
+  if (b.status === "Vorgemerkt")
+    out.push({
+      id: "t-evidenz",
+      subject: "Ihre Bewerbung: in Evidenz",
+      tags: ["#Bewerbung", "#Evidenz"],
+      unread: false,
+      messages: [
+        { id: "v1", from: ANNA, to: [me], ...dayOf("2026-10-14", "11:00"), body: [`Hallo ${first},`, "danke für das gute Gespräch. Derzeit haben wir keine passende Stelle frei, wir halten deine Bewerbung aber gerne in Evidenz und melden uns im Jänner wieder bei dir.", ...sign] },
+      ],
+    });
+  if (g)
+    out.push({
+      id: "t-gespraech",
+      subject: `Einladung zum ${g.art}`,
+      tags: ["#Bewerbung", "#Gespräch"],
+      unread: g.status === "offen",
+      event: true,
+      messages: [
+        { id: "g2", from: me, to: [ANNA], ...dayOf(shift(g.am, -9), "08:15"), body: ["Hallo Frau Heigl,", "der Termin passt mir sehr gut, ich freue mich auf das Gespräch.", `Liebe Grüße, ${first}`] },
+        { id: "g1", from: ANNA, to: [me], ...dayOf(shift(g.am, -10), "16:40"), body: [`Hallo ${first},`, `danke für deine Bewerbung als ${b.position}. Wir möchten dich gerne kennenlernen und laden dich zum ${g.art} am ${g.am.split("-").reverse().join(".")} um 10:00 Uhr ins Büro Schladming ein. Passt dir der Termin?`, ...sign] },
+      ],
+    });
+  out.push({
+    id: "t-bewerbung",
+    subject: `Bewerbung als ${b.position}`,
+    tags: ["#Bewerbung", `#${b.quelle.replace(/\s+/g, "")}`],
+    unread: b.status === "Neu",
+    messages: [
+      ...(b.status === "Neu"
+        ? []
+        : [{ id: "e2", from: ANNA, to: [me], ...dayOf(b.eingang, "15:02"), body: [`Hallo ${first},`, "vielen Dank für deine Bewerbung. Wir haben deine Unterlagen erhalten und melden uns in den nächsten Tagen bei dir.", ...sign] } as Message]),
+      { id: "e1", from: me, to: [HR_BOX], ...dayOf(b.eingang, "09:24"), attachment: b.unterlagen[0] ? { name: b.unterlagen[0], type: "pdf" } : undefined, body: ["Sehr geehrte Damen und Herren,", `mit großem Interesse bewerbe ich mich als ${b.position} (${b.abteilung}). Im Anhang finden Sie meine Unterlagen. Über eine Einladung zu einem persönlichen Gespräch freue ich mich sehr.`, `Mit freundlichen Grüßen, ${me.name}`] },
+    ],
+  });
+  return out;
+}
+
 function threadsFor(partner: Sender, partnerId: string, mailTime?: string): Thread[] {
   if (partnerId === "hr-box") return hrThreads(partner);
+  if (partnerId.startsWith("bw-")) return bewerberThreads(partner);
   if (partnerId.startsWith("ma-")) return ownThreads(partner);
   if (partnerId === "ash") return reisepassThreads(partner);
   if (mailTime) return reisepassThreads(partner, mailTime);
@@ -370,7 +469,7 @@ const FOLDER_RULE = (me: Sender): Partial<Record<FolderId, (t: Thread) => boolea
  * `own`: a Mitarbeiter's own Kommunikation mirrored in their Mitarbeiter tab (their Firmen-Mail, same mailbox UI);
  * without it the page shows the open partner file's Kommunikation.
  */
-export function KommunikationPage({ own, home, box }: { own?: Sender; home?: boolean; box?: string } = {}) {
+export function KommunikationPage({ own, home, box, applicant }: { own?: Sender; home?: boolean; box?: string; applicant?: boolean } = {}) {
   useMailVersion();
   const workflow = useWorkflow();
   const personName = own?.name ?? workflow.personName;
@@ -432,8 +531,8 @@ export function KommunikationPage({ own, home, box }: { own?: Sender; home?: boo
   return (
     <ShelfBody>
       <aside className="pp-side">
-        <header className="pp-side-head">
-          <span className="pp-side-glyph">
+        <header className="pp-side-head og-side-head">
+          <span className="og-side-avatar">
             <Icon src={a.moduleCommunication} size={24} />
           </span>
           <span className="pp-side-title">
@@ -461,7 +560,7 @@ export function KommunikationPage({ own, home, box }: { own?: Sender; home?: boo
       <main className="pp-main km-main">
         {channel === "email" ? (
           own ? (
-            own.mail ? <Mailbox partner={own} partnerId={`ma-${own.name}`} reisepass={false} /> : <NoMail />
+            own.mail ? <Mailbox partner={own} partnerId={`${applicant ? "bw" : "ma"}-${own.name}`} reisepass={false} /> : <NoMail />
           ) : (
             <EmailView />
           )
@@ -535,7 +634,8 @@ function Mailbox({
   const current = threads.find((t) => t.id === selected) ?? threads[0];
   const unread = threads.filter((t) => t.unread).length;
   // The logged-in user writes: in an own inbox that is its owner, in a partner file the user (Julia Atkinson).
-  const me: Sender = filePartnerId.startsWith("ma-") ? partner : LUCY;
+  // A Bewerber's mailbox is run by HR (Julia Heigl).
+  const me: Sender = filePartnerId.startsWith("ma-") ? partner : filePartnerId.startsWith("bw-") ? ANNA : LUCY;
   const [compose, setCompose] = useState<{ mode: ComposeMode; threadId?: string; n: number; files?: MailFile[] } | null>(null);
   const [renameFile, setRenameFile] = useState<{ threadId: string; msgId: string; index: number; name: string } | null>(null);
   const [ablegen, setAblegen] = useState<File | null>(null);

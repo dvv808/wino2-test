@@ -11,7 +11,7 @@ import { GlobalSearch } from "../search/GlobalSearch";
 import { ME_MEMBER, MeinProfil } from "./MeinProfil";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { EmptyPage } from "../manager/MitarbeiterView";
-import { HRM_MODULES as MA_MODULES, moduleShort, moduleIcon } from "../manager/hrmModules";
+import { PERSON_MODULES as MA_MODULES, moduleShort, moduleIcon } from "../manager/hrmModules";
 import { KalenderPage } from "../home/calendar/KalenderPage";
 import { HrmListen } from "../manager/HrmListen";
 import { AbteilungScope } from "../manager/mitarbeiterAuswahl";

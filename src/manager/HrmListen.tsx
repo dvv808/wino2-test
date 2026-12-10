@@ -9,6 +9,7 @@ import { HrmDashboard } from "./HrmDashboard";
 import { HrmZeit } from "./HrmZeit";
 import { HrmReisen } from "./HrmReisen";
 import { HrmGespraeche } from "./HrmGespraeche";
+import { HrmBewerber } from "./HrmBewerber";
 import { HrmWeiterbildung } from "./HrmWeiterbildung";
 import { HnKicker } from "../honorar/ui";
 import { moduleMenuLabel, moduleOfTab } from "./hrmModules";
@@ -427,6 +428,8 @@ export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: strin
         <HrmWeiterbildung onReisen={() => setTab("reisen")} />
       ) : tab === "gespraeche" ? (
         <HrmGespraeche />
+      ) : tab === "bewerber" ? (
+        <HrmBewerber />
       ) : tab !== "antraege" ? (
         <p className="atab-empty center">Diese Liste folgt.</p>
       ) : (

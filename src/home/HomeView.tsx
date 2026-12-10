@@ -1,3 +1,4 @@
+import { NotizenPage } from "../notes/NotizenPage";
 import * as a from "../assets/index";
 import { KalenderPage } from "./calendar/KalenderPage";
 import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
@@ -170,6 +171,8 @@ export function HomeView() {
           <div className="content-shell wo-shell">
             <WissenOrganigramm />
           </div>
+        ) : area === "Planner" && page === "Notizblock" ? (
+          <NotizenPage key="me-notes" book={`ma:${ME}`} owner={ME} photo={meMember?.photo} />
         ) : workflows ? (
           <div className="content-shell hw-page">
             <HomeWorkflows />

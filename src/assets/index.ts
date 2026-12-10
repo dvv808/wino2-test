@@ -1,4 +1,5 @@
 export { default as logoGlow } from "./icons/logo-glow.svg";
+export { default as logoDisc } from "./icons/logo-disc.svg";
 export { default as logoMark } from "./icons/logo-mark.svg";
 export { default as search } from "./icons/search.svg";
 export { default as avatar } from "./images/avatar.png";
@@ -18,7 +19,6 @@ export { default as wfTabRight } from "./icons/wf-tab-right.svg";
 export { default as onhold } from "./icons/onhold.svg";
 export { default as chevron } from "./icons/chevron.svg";
 export { default as chevronDark } from "./icons/chevron-dark.svg";
-export { default as badgeOffen } from "./images/badge-offen.png";
 export { default as stepRingOuter } from "./icons/step-ring-outer.svg";
 export { default as stepRingMid } from "./icons/step-ring-mid.svg";
 export { default as stepRing } from "./icons/step-ring.svg";
@@ -318,7 +318,7 @@ export { default as subBusiness } from "./icons/sub-business.svg";
 export { default as commsMailSent } from "./icons/comms-mail-sent.svg";
 
 /* Widget: Homeoffice decision notices (Figma 22729:226663 / 226700 / 226729) */
-export { default as hoNoticeEllipse } from "./icons/ho-notice-icon-ellipse.png";
+export { default as hoNoticeEllipse } from "./icons/ho-notice-icon-ellipse.svg";
 export { default as hoNoticeStripe } from "./icons/ho-notice-stripe.svg";
 export { default as hoStatusGenehmigt } from "./icons/ho-status-genehmigt.svg";
 export { default as hoStatusAbgelehnt } from "./icons/ho-status-abgelehnt.svg";
@@ -430,7 +430,7 @@ export { default as kpiDueBg } from "./kpi/due-bg.svg";
 export { default as kpiDueLines } from "./kpi/due-lines.svg";
 export { default as kpiZeroBg } from "./kpi/zero-bg.svg";
 export { default as kpiZeroLines } from "./kpi/zero-lines.svg";
-export { default as kpiPillYellow } from "./kpi/pill-yellow.png";
+export { default as kpiPillYellow } from "./kpi/pill-yellow.svg";
 // Status zu Rechnungen table (Figma Wino 23039:107211)
 export { default as hnTblCancelled } from "./hn-table/status-cancelled.svg";
 export { default as hnTblOnhold } from "./hn-table/status-onhold.svg";
@@ -504,7 +504,6 @@ export { default as woChevronDisc } from "./wissen-og/chevron-disc.svg";
 export { default as woSearch } from "./wissen-og/search.svg";
 export { default as woAlle } from "./wissen-og/alle.svg";
 export { default as callBar } from "./call/bar.svg";
-export { default as callButton } from "./call/button.png";
 export { default as callDecline } from "./call/decline.svg";
 export { default as callGlow } from "./call/glow.png";
 export { default as callMinimize } from "./call/minimize.svg";
@@ -525,6 +524,8 @@ export { default as mmEducation } from "./icons/mm-education.svg";
 export { default as mmComment } from "./icons/mm-comment.svg";
 export { default as mmPayroll } from "./icons/mm-payroll.svg";
 export { default as mmPartnerAdd } from "./icons/mm-partner-add.svg";
+export { default as mmApplicant } from "./icons/mm-applicant.svg";
+export { default as tabApplicant } from "./icons/tab-applicant.svg";
 export { default as mmArrowLink } from "./icons/mm-arrow-link.svg";
 /** Nav copies (24px box, 1px strokes like the other nav icons, Figma 23264:262962). */
 export { default as phoneNav } from "./icons/phone-nav.svg";
@@ -537,3 +538,17 @@ export { default as lekWaves } from "./icons/lek-waves.svg";
 export { default as reiseCarDisc } from "./icons/reise-car-disc.svg";
 export { default as reiseAttentionDisc } from "./icons/reise-attention-disc.svg";
 export { default as reiseSquares } from "./icons/reise-squares.svg";
+export { default as cooperation } from "./icons/cooperation.svg";
+// Notizbuch (Figma Wino - Concepts 21974:874754)
+export { default as noteFolderTermine } from "./notes/folder-termine.svg";
+export { default as noteFolderAngebote } from "./notes/folder-angebote.svg";
+export { default as noteFolderAnalysen } from "./notes/folder-analysen.svg";
+export { default as noteFolderIdeen } from "./notes/folder-ideen.svg";
+export { default as noteFolderNone } from "./notes/folder-none.svg";
+export { default as noteFolderAdd } from "./notes/folder-add.svg";
+export { default as notesInfo } from "./notes/notes-info.svg";
+export { default as noteMenuFiles } from "./notes/menu-files.svg";
+export { default as noteMenuTodo } from "./notes/menu-todo.svg";
+export { default as noteChevron } from "./notes/note-chevron.svg";
+export { default as noteUser } from "./notes/note-user.svg";
+export { default as noteNew } from "./notes/note-new.svg";

@@ -1,7 +1,7 @@
 import { useContext, useState, type ReactNode } from "react";
 import * as a from "../assets/index";
 import audiLogo from "../assets/reisen/audi.svg";
-import dotInfo from "../assets/reisen/dot-info.png";
+import dotInfo from "../assets/reisen/dot-info.svg";
 import dotInfoLine from "../assets/reisen/dot-info-line.svg";
 import dotTermin from "../assets/reisen/dot-termin.svg";
 import forwardIcon from "../assets/reisen/forward.svg";

@@ -13,6 +13,7 @@ export const HRM_MODULES = [
   "Beantragungen",
   "Weiterbildung",
   "MA Gespräche",
+  "Bewerber",
 ] as const;
 export type HrmModule = (typeof HRM_MODULES)[number];
 
@@ -26,22 +27,28 @@ export const MODULE_TAB: Record<HrmModule, string> = {
   Beantragungen: "antraege",
   Weiterbildung: "weiterbildungen",
   "MA Gespräche": "gespraeche",
+  Bewerber: "bewerber",
 };
+
+/** Modules of one person (Mitarbeiter tab, Mein Bereich): no HRM-wide lists like Bewerber. */
+export const PERSON_MODULES: readonly HrmModule[] = HRM_MODULES.filter((m) => m !== "Bewerber");
 
 /** Modules of the HRM area and Abteilung tabs: without the personal Arbeitszeit & Kalender (Mitarbeiter tab / Mein Bereich only). */
 export const HRM_AREA_MODULES = HRM_MODULES.filter((m) => m !== "Arbeitszeit & Kalender");
+/** Abteilung tabs: the HRM modules without the Bewerber list (Bewerber belong to no Abteilung yet). */
+export const ABTEILUNG_MODULES: readonly HrmModule[] = HRM_AREA_MODULES.filter((m) => m !== "Bewerber");
 
 /** HRM Listen tab id → module (undefined for dashboard / settings tabs). */
 export const moduleOfTab = (tab: string): HrmModule | undefined => HRM_MODULES.find((m) => MODULE_TAB[m] === tab);
 
 /** Tabs HrmListen has a list for; the other modules show the empty state. */
-export const HRM_LIST_TABS = ["antraege", "zeit", "reisen", "weiterbildungen", "gespraeche"];
+export const HRM_LIST_TABS = ["antraege", "zeit", "reisen", "weiterbildungen", "gespraeche", "bewerber"];
 
 /** Module ▾ sections (same in HRM, Mitarbeiter tab, Mein Bereich and Abteilung tabs): what the modules are used for. */
 export const MODULE_GROUPS: { label: string; icon: string; items: HrmModule[] }[] = [
   { label: "Zeiterfassung", icon: a.aktClock, items: ["Arbeitszeit & Kalender", "Zeitübersichten", "AZ Aufzeichnungen / Abschlüsse", "AZ Überträge", "Regiestunden"] },
   { label: "Anträge & Reisen", icon: a.aktRequest, items: ["Beantragungen", "Reiselisten"] },
-  { label: "Entwicklung", icon: a.mbEducation, items: ["Weiterbildung", "MA Gespräche"] },
+  { label: "Entwicklung", icon: a.mbEducation, items: ["Weiterbildung", "MA Gespräche", "Bewerber"] },
 ];
 
 /** Icon and label of each module in the Module ▾ menu (Figma Wino 23264:260523). */
@@ -55,6 +62,7 @@ export const MODULE_ICON: Record<HrmModule, string> = {
   Reiselisten: a.mmCar,
   Weiterbildung: a.mmEducation,
   "MA Gespräche": a.mmComment,
+  Bewerber: a.mmApplicant,
 };
 const MENU_LABEL: Partial<Record<HrmModule, string>> = {
   Zeitübersichten: "Zeitübersicht",

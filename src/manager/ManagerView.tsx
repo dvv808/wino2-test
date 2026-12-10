@@ -1,3 +1,4 @@
+import { NotizenPage } from "../notes/NotizenPage";
 import { useEffect, useState } from "react";
 import { decide as decideHomeoffice, loadAntraege, onAntraegeChange, saveAntraege } from "../home/calendar/homeoffice";
 import { useHonorar } from "../honorar/store";
@@ -65,7 +66,7 @@ export function ManagerView() {
   // Area (Bestand / HRM) and list tab live in the URL: management/<area>/<tab>.
   const { managerNav, setManagerNav } = useWorkflow();
   const area = managerNav.area === "hrm" ? "HRM" : managerNav.area === "infrastruktur" ? "Organisation" : "Bestand";
-  const infraTab = (managerNav.tab === "dashboard" || INFRA_TABS.some((t) => t.id === managerNav.tab) ? managerNav.tab : "mail") as InfraTab | "dashboard";
+  const infraTab = (managerNav.tab === "dashboard" || managerNav.tab === "notizen" || INFRA_TABS.some((t) => t.id === managerNav.tab) ? managerNav.tab : "mail") as InfraTab | "dashboard" | "notizen";
   const listenTab = (managerNav.area === "bestand" ? managerNav.tab : "freigaben") as BestandListenTab;
   /** HRM → Settings (management/hrm/organigramm | regelung). */
   const settingsArea = area === "HRM" && (SETTINGS_TABS as string[]).includes(managerNav.tab) ? (managerNav.tab as SettingsArea) : null;
@@ -178,12 +179,21 @@ export function ManagerView() {
             onSettings={() => setManagerNav({ area: "hrm", tab: "organigramm" })}
           />
         ) : (
-          <BestandModuleNav settings={settingsArea !== null} onListen={() => setManagerNav({ area: "bestand", tab: "freigaben" })} />
+          <BestandModuleNav
+            settings={settingsArea !== null}
+            notes={managerNav.tab === "notizen"}
+            onListen={() => setManagerNav({ area: "bestand", tab: "freigaben" })}
+            onNotes={() => setManagerNav({ area: "bestand", tab: "notizen" })}
+          />
         )}
 
         {area === "HRM" && managerNav.tab === "mail" && !settingsArea ? (
           // HRM → Mail: the HR shared mailbox with its folders, like Home → Kommunikation → E-Mail.
           <KommunikationPage key="hr-mail" home own={HR_BOX} box="hr-box" />
+        ) : area === "HRM" && managerNav.tab === "notizen" && !settingsArea ? (
+          <NotizenPage key="hrm-notes" book="hrm" owner="Human Resources" />
+        ) : area !== "HRM" && managerNav.tab === "notizen" && !settingsArea ? (
+          <NotizenPage key="bestand-notes" book="bestand" owner="Bestand" />
         ) : area === "HRM" && managerNav.tab === "weiterbildungs-manager" ? (
           // HRM → Module → Workflows → Weiterbildungs-Manager (Figma Wino 23291:503660): full width, no side nav.
           <WbManager />

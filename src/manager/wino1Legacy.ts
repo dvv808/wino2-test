@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { PHONE_BASE } from "./hrmTeam";
+import type { W1Data } from "./wino1";
 
 /**
  * Externe Quellen → Wino 1 Beschäftigungsdaten: the blocks of the former software (Wino 1), shown in the new look:
- * Systemdaten and Bankverbindung (one record each, edited inline), Fahrzeuge, Kontaktdaten, Adressen and Token &
- * Schlüssel (tables: add a row, edit a row inline, delete after a prompt). Everything starts made up per person
+ * Systemdaten and Bankverbindung (one record each, edited inline), Fahrzeuge, Kontaktdaten, Adressen, Token &
+ * Schlüssel, Ereignisse, Urlaub und Zeitkontostand, Arbeitszeitmodelle, Personalnummer, Berechtigungen (tables: add a
+ * row, edit a row inline, delete after a prompt) and Vorgesetzter. Everything starts made up per person
  * (stable; the prototype is public, so no real addresses, numbers or accounts) and is kept per person in localStorage.
  */
 
@@ -34,6 +36,26 @@ export type W1Fahrzeug = { id: string; marke: string; type: string; kennzeichen:
 export type W1Kontakt = { id: string; bereich: "Firma" | "Privat"; type: string; nummer: string; anmerkung: string };
 export type W1Adresse = { id: string; plz: string; ort: string; strasse: string; land: string; gueltigBis: string };
 export type W1Token = { id: string; nummer: string; ausgehaendigt: string; rueckgabe: string };
+export type W1EreignisRow = { id: string; art: string; bemerkung: string; von: string; bis: string };
+export type W1ZeitkontoRow = { id: string; jahr: string; anspruch: string; vorjahr: string; stunden: string; minuten: string; bemerkung: string };
+export type W1ArbeitszeitRow = {
+  id: string;
+  bis: string;
+  mo: string;
+  di: string;
+  mi: string;
+  do: string;
+  fr: string;
+  woche: string;
+  vza: string;
+  urlaub: string;
+  modell: string;
+  zeitrahmen: string;
+  druck: string;
+};
+export type W1PersonalnummerRow = { id: string; gueltigBis: string; nummer: string; kommentar: string };
+export type W1BerechtigungRow = { id: string; mandant: string; abteilung: string; stelle: string; von: string; bis: string };
+export type W1Vorgesetzter = { name: string; manuell: boolean };
 
 export type W1Blocks = {
   system: W1System;
@@ -42,12 +64,27 @@ export type W1Blocks = {
   kontakte: W1Kontakt[];
   adressen: W1Adresse[];
   tokens: W1Token[];
+  ereignisse: W1EreignisRow[];
+  zeitkonto: W1ZeitkontoRow[];
+  arbeitszeit: W1ArbeitszeitRow[];
+  personalnummern: W1PersonalnummerRow[];
+  berechtigungen: W1BerechtigungRow[];
+  vorgesetzter: W1Vorgesetzter;
 };
-export type W1TableKey = "fahrzeuge" | "kontakte" | "adressen" | "tokens";
+export type W1TableKey = "fahrzeuge" | "kontakte" | "adressen" | "tokens" | "ereignisse" | "zeitkonto" | "arbeitszeit" | "personalnummern" | "berechtigungen";
 
 export const KONTAKT_TYPES = ["Mobiltelefon", "Telefon", "E-Mail-Adresse", "Fax"];
 
-export type W1BlocksInput = { name: string; personalnummer: string; firmaMail: string; firmaPhone: string };
+export type W1BlocksInput = {
+  name: string;
+  personalnummer: string;
+  firmaMail: string;
+  firmaPhone: string;
+  /** The person's Wino 1 record (wino1.ts): Ereignisse, Arbeitszeitmodell, Personalnummer, Berechtigungen, Vorgesetzter. */
+  legacy: W1Data;
+  /** dd.mm.yyyy */
+  eintritt: string;
+};
 
 /** FNV-1a: well mixed, so similar names (and "-car-0" / "-car-1") still get different values. Always unsigned. */
 const hash = (text: string) => {
@@ -86,6 +123,29 @@ const BANKS: [string, string][] = [
   ["BAWAG P.S.K.", "BAWAATWW"],
   ["Volksbank Steiermark", "VBOEATWW"],
 ];
+
+const YEAR = new Date().getFullYear();
+const dashless = (v: string) => (v === "-" ? "" : v);
+
+/** Urlaub und Zeitkontostand: one row per year since the Eintritt (at most eight), newest first, made up per person. */
+function zeitkontoRows(h: number, eintritt: string, urlaub: string): W1ZeitkontoRow[] {
+  const from = Math.max(Number(eintritt.slice(-4)) || 2019, YEAR - 7);
+  const anspruch = Number(urlaub) || 25;
+  return Array.from({ length: YEAR - from + 1 }, (_, i) => {
+    const jahr = YEAR - i;
+    const k = hash(`${h}-${jahr}`);
+    const jubilaeum = jahr - (Number(eintritt.slice(-4)) || 0) === 10;
+    return {
+      id: `z${jahr}`,
+      jahr: String(jahr),
+      anspruch: String(anspruch + (jahr === YEAR && k % 3 === 0 ? 1 : 0)),
+      vorjahr: String((5 + (k % 15)) / 2 + 2),
+      stunden: k % 5 === 0 ? String(4 + (k % 72)) : "0",
+      minuten: k % 5 === 0 ? String((k % 2) * 30) : "0",
+      bemerkung: jahr === YEAR ? `14.01.${YEAR}: Automatischer Übertrag aus ${YEAR - 1}` : jubilaeum ? "+ 1 Tag 10-jähriges Jubiläum" : "",
+    };
+  });
+}
 
 /** The made-up starting record of a person (stable per name). */
 export function wino1BlocksDefault(input: W1BlocksInput): W1Blocks {
@@ -143,6 +203,37 @@ export function wino1BlocksDefault(input: W1BlocksInput): W1Blocks {
       ...(h % 2 === 0 ? [{ id: "a1", plz: "8970", ort: "Schladming", strasse: `${pick(STREETS, h >>> 3)} ${(h % 60) + 2}/${(h % 9) + 1}`, land: "Österreich", gueltigBis: date(h >>> 1, 2018, 5) }] : []),
       { id: "a0", plz: ortPlz, ort, strasse: `${pick(STREETS, h)} ${(h % 120) + 1}`, land: "Österreich", gueltigBis: "" },
     ],
+    ereignisse: input.legacy.ereignisse.map((e, i) => ({ id: `e${i}`, art: e.art, bemerkung: dashless(e.bemerkung), von: dashless(e.von), bis: dashless(e.bis) })),
+    zeitkonto: zeitkontoRows(h, input.eintritt, input.legacy.arbeitszeit.urlaub),
+    arbeitszeit: [
+      {
+        id: "az0",
+        bis: dashless(input.legacy.arbeitszeit.bis),
+        mo: input.legacy.arbeitszeit.tage[0] ?? "",
+        di: input.legacy.arbeitszeit.tage[1] ?? "",
+        mi: input.legacy.arbeitszeit.tage[2] ?? "",
+        do: input.legacy.arbeitszeit.tage[3] ?? "",
+        fr: input.legacy.arbeitszeit.tage[4] ?? "",
+        woche: input.legacy.arbeitszeit.wochenarbeitszeit,
+        vza: input.legacy.arbeitszeit.vza,
+        urlaub: input.legacy.arbeitszeit.urlaub,
+        modell: input.legacy.arbeitszeit.modell,
+        zeitrahmen: input.legacy.arbeitszeit.zeitrahmen,
+        druck: input.legacy.arbeitszeit.druck,
+      },
+    ],
+    personalnummern: [
+      { id: "p0", gueltigBis: dashless(input.legacy.personalnummer.gueltigBis), nummer: input.legacy.personalnummer.nummer, kommentar: dashless(input.legacy.personalnummer.bemerkung) },
+    ],
+    berechtigungen: input.legacy.berechtigungen.map((b, i) => ({
+      id: `b${i}`,
+      mandant: b.mandat.toUpperCase(),
+      abteilung: b.abteilung,
+      stelle: b.stelle,
+      von: dashless(b.von),
+      bis: dashless(b.bis),
+    })),
+    vorgesetzter: { name: input.legacy.vorgesetzter, manuell: true },
     tokens: [
       { id: "t0", nummer: `EH${letters(h, 3)}${(h % 9000) + 1000}`, ausgehaendigt: date(h >>> 2, 2010, 14), rueckgabe: "" },
       ...(h % 3 !== 2 ? [{ id: "t1", nummer: `Token Alarmanlage Nr.: ${(h % 40) + 1}`, ausgehaendigt: "", rueckgabe: "" }] : []),

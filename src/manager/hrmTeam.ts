@@ -493,11 +493,13 @@ export function nameParts(person: TeamMember) {
   return { vorname: words.slice(0, -1).join(" "), nachname: words.at(-1) ?? "" };
 }
 
-/** Three Bewerber from the start (Benjamin Atkinson is the Bewerber of the Figma screens). */
+/** Five Bewerber from the start (Benjamin Atkinson is the Bewerber of the Figma screens); their applications: bewerber.ts. */
 for (const [vorname, nachname, typ, notiz] of [
   ["Benjamin", "Atkinson", "Bewerber", "War vorher bei der Allianz tätig."],
   ["Lena", "Hofbauer", "Bewerber", "Bewerbung als Innendienst, Gespräch am 25.11.2026."],
   ["Maximilian", "Steiner", "Bewerber Potential", "Initiativbewerbung, für 2027 vorgemerkt."],
+  ["Sophie", "Gruber", "Bewerber", "Bewerbung als Sachbearbeiterin Schaden, über Empfehlung."],
+  ["Jonas", "Leitner", "Bewerber", "Lehrstellenbewerbung Versicherungskaufmann, Schnuppertag am 15.12.2026."],
 ] as const) {
   registerMember({ name: `${vorname} ${nachname}`, role: typ, abteilung: "", typ, urlaubAnspruch: 25, angelegt: { Vorname: vorname, Nachname: nachname, Notiz: notiz } });
 }

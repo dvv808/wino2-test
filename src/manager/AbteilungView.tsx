@@ -10,7 +10,7 @@ import { HrmListen } from "./HrmListen";
 import { MitarbeiterSidebar } from "./MitarbeiterSidebar";
 import { abteilungBySlug } from "./hrmTeam";
 import { AbteilungScope } from "./mitarbeiterAuswahl";
-import { HRM_AREA_MODULES, HRM_LIST_TABS, MODULE_TAB, moduleOfTab, type HrmModule, moduleShort, moduleIcon } from "./hrmModules";
+import { ABTEILUNG_MODULES, HRM_LIST_TABS, MODULE_TAB, moduleOfTab, type HrmModule, moduleShort, moduleIcon } from "./hrmModules";
 import { EmptyPage } from "./MitarbeiterView";
 
 /**
@@ -93,7 +93,7 @@ export function AbteilungView() {
                   </div>
                   {menu ? (
                     <div className="module-menu" role="menu">
-                      <ModuleMenuGroups modules={HRM_AREA_MODULES} active={page === "Module" ? mod : undefined} onPick={openModule} />
+                      <ModuleMenuGroups modules={ABTEILUNG_MODULES} active={page === "Module" ? mod : undefined} onPick={openModule} />
                     </div>
                   ) : null}
                 </div>
