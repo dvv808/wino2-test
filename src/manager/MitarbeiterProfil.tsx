@@ -16,6 +16,7 @@ import { Halo } from "../person/MaklermandatPage";
 import { INV_AREAS, hasM365, hasOfficeKey, invAreaDone, invCards, inventarOf, type InvAreaId } from "./inventar";
 import { useWino1Version, wino1Cards, wino1Of, type W1CardId, type Wino1Input } from "./wino1";
 import { Wino1Editor } from "./Wino1Editor";
+import { Wino1Blocks } from "./W1LegacyBlocks";
 import { KompetenzenEditor } from "./KompetenzenEditor";
 import { bioOf, defaultBio, isFemaleRole, kompetenzenOf, useKompetenzenVersion } from "./kompetenzen";
 import { OrganigrammOf } from "../home/WissenOrganigramm";
@@ -588,7 +589,11 @@ export function MitarbeiterProfil({
     ...(own ? [] : [{ id: "berechtigungen" as ProfilLevel, label: "Wino Berechtigungen", icon: a.winoIconLogo, tree: [{ items: koopAreas.filter((x) => x.id === "zugang") }] }]),
   ];
   const group = groups.find((entry) => entry.id === level) ?? groups[0];
-  const sections = group.tree.flatMap((t) => t.items);
+  // For now (Dave, Dec 2026) these levels are empty states: no second level, no cards, no Plausibilitäts Check.
+  // The data and workflows behind them stay in the code; remove a level here to show it again.
+  const placeholder = EMPTY_LEVELS.includes(group.id);
+  if (placeholder) group.flat = true;
+  const sections = placeholder ? [] : group.tree.flatMap((t) => t.items);
   const go = (target: ProfilLevel, id?: string) => {
     setLevel(target);
     setOpen((current) => ({ ...current, [target]: true }));
@@ -626,7 +631,7 @@ export function MitarbeiterProfil({
     berechtigungen: employee ? [{ label: "Wino Zugang", target: "zugang", icon: a.winoIconLogo, done: zugangAktiv(zugang) }] : [],
   };
   // Mein Bereich → Profil is read only (except Über mich & Kompetenzen) and has no Plausibilitäts Check.
-  const plausi = own ? [] : plausiByLevel[level];
+  const plausi = own || placeholder ? [] : plausiByLevel[level];
   const locked = (id: string) => own && id !== "ueber";
 
   return (
@@ -810,7 +815,7 @@ export function MitarbeiterProfil({
                     </span>
                   </div>
                   <strong>Noch keine Daten unter {group.label}</strong>
-                  <p>{group.label} gibt es ab dem Partnertyp Mitarbeiter (Systemdaten).</p>
+                  <p>{employee && placeholder ? `${group.label}: hier gibt es vorerst noch keine Einträge.` : `${group.label} gibt es ab dem Partnertyp Mitarbeiter (Systemdaten).`}</p>
                 </article>
               </div>
             </section>
@@ -835,11 +840,24 @@ export function MitarbeiterProfil({
                   )}
                 </header>
                 {area.id === "wino1" ? (
-                  // Wino 1 Beschäftigungsdaten: no cards for now, only the note (Dave, Dec 2026).
-                  <div className="ma-w1-note" role="note">
-                    <img src={a.infoRing} alt="" width={20} height={20} />
-                    <p>Diese werden von Wino 1 hier gespiegelt. Sieht nur HRM vorerst und wird in weiterer Folge neu gemacht.</p>
-                  </div>
+                  // Wino 1 Beschäftigungsdaten: the note, then the blocks of the former software in the new look
+                  // (Systemdaten, Bankverbindung, Fahrzeuge, Kontaktdaten, Adressen, Token und Schlüssel).
+                  <>
+                    <div className="ma-w1-note" role="note">
+                      <img src={a.infoRing} alt="" width={20} height={20} />
+                      <p>Diese werden von Wino 1 hier gespiegelt. Sieht nur HRM vorerst und wird in weiterer Folge neu gemacht.</p>
+                    </div>
+                    {employee ? (
+                      <Wino1Blocks
+                        input={{
+                          name: person.name,
+                          personalnummer: wino1Of(w1Input).personalnummer.nummer,
+                          firmaMail: contactOf(person).mail,
+                          firmaPhone: contactOf(person).phone,
+                        }}
+                      />
+                    ) : null}
+                  </>
                 ) : area.id === "organigramm" && employee ? (
                   // Wissen Organigramm design, only the groups this person is in (their card marked).
                   <OrganigrammOf person={person.name} />
@@ -870,6 +888,9 @@ export function MitarbeiterProfil({
     </ProfileShelfProvider>
   );
 }
+
+/** Profil levels shown as an empty state for now (Dave, Dec 2026). */
+const EMPTY_LEVELS: ProfilLevel[] = ["beschaeftigung", "inventar", "berechtigungen"];
 
 /** Bewerber → Mitarbeiter: the person moves from the Bewerber group into the chosen Abteilung. */
 export function convertToMitarbeiter(person: TeamMember, abteilung: string) {

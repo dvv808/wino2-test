@@ -120,8 +120,7 @@ img {
 
 /* Home is open: the logo sits in a tab that runs into the area bar below, like the other active tabs. */
 .logo-btn.active {
-  border-radius: 12px 12px 0 0;
-  background: linear-gradient(180deg, #3d4245 0%, var(--wino-black-medium) 100%);
+  background: none;
 }
 
 .logo-btn .glow {
@@ -145,7 +144,8 @@ img {
 }
 
 .person-tab-body {
-  background: linear-gradient(180deg, #313537 58%, #444f56 100%);
+  /* Figma Wino 8928:59696: lighter than the bar from the very top (#373E42), running into #444F56, so it stands out. */
+  background: linear-gradient(180deg, #373e42 0%, #444f56 100%);
   height: 56px;
   display: flex;
   align-items: center;
@@ -18120,7 +18120,6 @@ button.hn-kpi.active strong {
   border: 0;
   border-radius: 6px;
   background: var(--wino-white);
-  box-shadow: 0 1px 4px rgba(49, 53, 55, 0.18);
   font: inherit;
   font-size: 13px;
   color: var(--wino-black-dark);
@@ -32574,7 +32573,7 @@ button.lek-tick:hover { border-color: #6c7a84; }
 .wbc-field > .wbr { margin-top: 18px; }
 
 /* Third nav too wide (Figma Wino 9432:59582): pills that do not fit hide from the end into the "Mehr ▾" pill (NavOverflow.tsx). */
-.module-nav > .nav-hidden { display: none !important; }
+.module-nav > .nav-hidden, .module-nav > .module-group > .nav-hidden { display: none !important; }
 .module-nav .module-select.nav-more { width: 244px; flex: none; }
 .module-nav .module-select.nav-more .module-select-label, .module-nav .module-select.nav-more .module-select-open .icon { flex: none; }
 .module-nav .module-select.nav-more .module-select-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -32717,3 +32716,232 @@ button.lek-tick:hover { border-color: #6c7a84; }
 @keyframes kal-hom-flash-info { 0%, 60% { box-shadow: inset 0 0 0 2px #506c7e, 0 0 0 4px rgba(80, 108, 126, 0.22); } 100% { box-shadow: none; } }
 @keyframes kal-hom-flash { 0%, 60% { box-shadow: inset 0 0 0 2px #d23552, 0 0 0 4px rgba(210, 53, 82, 0.18); } 100% { box-shadow: inset 0 0 0 1px #d23552; } }
 @media (prefers-reduced-motion: reduce) { .kal-hom-block.flash, .kal-hom-block.flash-info { animation: none; } }
+
+/* Content area under the third nav (Figma Wino 16702:176281, Rectangle 1637 + Group 631719): #F5F8FA, 24px bottom
+   corners, and 10px rounded top corners cut into the #E2E7EC nav band. The band colour in those corners comes from the
+   nav's own 10px shadow, which the content area covers everywhere except its rounded corners. Every page, one rule. */
+.shell { border-radius: 24px; }
+.shell > .module-nav { box-shadow: 0 10px 0 var(--wino-bg-light); }
+.shell > .module-nav + * { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+.shell > .module-nav + .content-shell:not(.hrm-settings) { background-color: #f5f8fa; }
+/* HRM Settings draws its own panels (no page background): no band strip under the nav there. */
+.shell > .module-nav:has(+ .hrm-settings) { box-shadow: none; }
+
+/* Wino 1 Beschäftigungsdaten blocks (Wino1Blocks.tsx): the former software's Systemdaten, Bankverbindung, Fahrzeuge,
+   Kontaktdaten, Adressen and Token & Schlüssel as data cards (one per block, as wide as two cards side by side). */
+.w1b-list { display: flex; flex-direction: column; gap: 20px; width: min(1040px, 100%); margin: 0 auto; padding-bottom: 44px; }
+.w1b-card { min-width: 0; }
+.w1b-card .pp-card-head { min-height: 32px; }
+/* "+ … hinzufügen": dark like Editieren, the plus icon in white. */
+.btn-primary.pp-edit.w1b-add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 24px 0 18px; }
+.w1b-add img { filter: brightness(0) invert(1); }
+.w1b-add:disabled { opacity: 0.5; cursor: default; }
+.w1b-body { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+/* Values: three columns, label above value (as the data card rows, but side by side for the many Wino 1 fields). */
+.w1b-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 32px; margin: 0; }
+.w1b-grid .span2 { grid-column: span 2; }
+.w1b-grid .span3 { grid-column: 1 / -1; }
+.w1b-grid.view dt { margin-bottom: 4px; font-size: 11px; letter-spacing: 0.11px; color: var(--wino-black-light, #6c7a84); }
+.w1b-grid.view dd { margin: 0; font-size: 13px; font-weight: 500; letter-spacing: 0.13px; color: var(--wino-black-dark); overflow-wrap: anywhere; }
+.w1b-grid.view.flags { padding-top: 20px; border-top: 1px solid transparent; border-image: linear-gradient(90deg, rgba(186, 204, 213, 0), #baccd5 15%, #baccd5 85%, rgba(186, 204, 213, 0)) 1; }
+.w1b-grid.view.flags dd { display: inline-flex; align-items: center; gap: 6px; }
+.w1b-grid.view.flags .off dd { font-weight: 400; color: var(--wino-black-light, #6c7a84); }
+/* Edit: workflow fields (Field / Text), switches in bordered boxes, Abbrechen / Speichern at the end of the card. */
+.w1b-form { display: flex; flex-direction: column; gap: 24px; }
+.w1b-grid.flags { gap: 12px 20px; }
+.w1b-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 14px; border: 1px solid var(--wino-bg-darker, #baccd5); border-radius: 8px; background: var(--wino-white); font-size: 13px; }
+.w1b-foot { display: flex; justify-content: flex-end; gap: 12px; padding-top: 4px; }
+/* Tables: the standard table inside the card; the row in edit gets workflow fields and ✓ / × at its end. */
+.w1b-table { min-width: 0; }
+/* Room for the outer lines at the start and end of every row (the sideways scroll would clip them). */
+.w1b-table .hn-st-scroll { padding: 0 2px 4px; }
+.w1b-table .hn-st-row.w1b-editing > div { padding-top: 6px; padding-bottom: 6px; }
+.w1b-table .hn-st-row.w1b-editing { background: #f3f8fb; }
+.w1b-cell-input { display: block; width: 100%; }
+.w1b-table .text-field, .w1b-table .sw-select { width: 100%; min-width: 0; }
+.w1b-tick { display: block; }
+.w1b-no { color: var(--wino-black-light, #6c7a84); }
+.w1b-row-actions { display: inline-flex; gap: 6px; }
+.w1b-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--wino-bg-darker, #baccd5); border-radius: 50%; background: var(--wino-white); cursor: pointer; }
+.w1b-icon-btn.ok { border-color: var(--wino-black-dark); }
+.w1b-icon-btn:disabled { opacity: 0.4; cursor: default; }
+.w1b-icon-btn:not(:disabled):hover { background: #ebf1f5; }
+.w1b-table .hn-st-head .hn-st-label { hyphens: none; -webkit-hyphens: none; overflow-wrap: normal; }
+/* The row in edit: ✓ / × side by side in the actions cell. */
+.w1b-table .hn-st-row.w1b-editing > .hn-st-more { padding-left: 4px; padding-right: 4px; }
+.w1b-row-actions .w1b-icon-btn { width: 24px; height: 24px; }
+
+/* Third nav hover (Dave, Dec 2026), every .module-nav and the Freigabe / Rechnung .content-nav: the white wipes in
+   from left to right (rounded leading edge) and fades out on leave. Pure CSS, no outline; the active pill stays as it is. */
+.module-nav .module-pill,
+.content-nav-items > .content-nav-item { position: relative; isolation: isolate; }
+/* The plain white hover is replaced by the fill below. */
+.module-nav .module-pill:not(.active):not(.module-history):hover,
+.content-nav-items > .content-nav-item:not(.active):hover { background: var(--wino-bg-lighter); }
+.module-nav .module-pill.module-history:not(.active):hover { background: transparent; }
+.module-nav .module-select.open { background: var(--wino-white); }
+.module-nav .module-pill::after,
+.content-nav-items > .content-nav-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--wino-white);
+  opacity: 0;
+  clip-path: inset(0 100% 0 0 round 32px);
+  /* Leave: fade out, then reset the wipe unseen. */
+  transition: opacity 220ms ease, clip-path 0s linear 220ms;
+  pointer-events: none;
+}
+.module-nav .module-pill:not(.active):not(:disabled):hover::after,
+.content-nav-items > .content-nav-item:not(.active):hover::after {
+  opacity: 1;
+  clip-path: inset(0 0 0 0 round 32px);
+  transition: clip-path 380ms cubic-bezier(0.22, 0.7, 0.2, 1), opacity 0s;
+}
+.module-nav .module-pill.active::after,
+.content-nav-items > .content-nav-item.active::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .module-nav .module-pill::after,
+  .content-nav-items > .content-nav-item::after,
+  .module-nav .module-pill:hover::after,
+  .content-nav-items > .content-nav-item:hover::after { transition: none; }
+}
+
+/* Main nav tabs (Figma Wino 8928:59696): the 1px white × of Figma (the shared 48px icon would draw a 0.4px line at
+   18px), a faded white 1 × 32px divider between two parked tabs (none next to the active tab or the logo), and a
+   hover box behind a parked tab (see below). */
+.main-nav .close-icon img { content: url("./assets/icons/tab-close.svg"); }
+.main-nav .person-tab { position: relative; }
+.main-nav .person-tab.inactive:not(.tab-tucked) + .person-tab.inactive::before {
+  content: "";
+  position: absolute;
+  left: -10.5px;
+  top: 12px;
+  width: 1px;
+  height: 32px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, #fff 50%, rgba(255, 255, 255, 0.03) 100%);
+  pointer-events: none;
+}
+.main-nav .person-tab.inactive .person-tab-body { position: relative; isolation: isolate; }
+/* Hover (Figma Tab "Status=Hover"): a 40px box, 8px radius, #444F56 at the top lightening to #6C7A84. */
+.main-nav .person-tab.inactive .person-tab-body::before {
+  content: "";
+  position: absolute;
+  inset: 8px 4px;
+  z-index: -1;
+  border-radius: 8px;
+  background: linear-gradient(0deg, #6c7a84 0%, #444f56 100%);
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+.main-nav .person-tab.inactive .person-tab-body:hover::before { opacity: 1; }
+.main-nav .person-tab.inactive .person-tab-body:hover { opacity: 1; }
+
+/* Close hover (Figma "Close White / Close Hover"): a 22px #313537 disc behind the ×, in parked and open tabs. */
+.main-nav .close-icon {
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+.main-nav .close-icon:hover,
+.main-nav .close-icon:focus-visible {
+  background: #313537;
+  box-shadow: 0 0 0 2px #313537;
+  outline: none;
+}
+
+/* Logo, search and avatar hover (Figma "Wino Logo", "Search", "Profile" Hover): a soft #D3E7F1 glow behind the disc,
+   two blurred discs (Figma layer blur 6 and 15; CSS blur is half the Figma radius). The avatar has the wide one only. */
+.logo-btn, .gs-btn, .avatar-wrap { isolation: isolate; }
+.logo-btn::before, .logo-btn::after,
+.gs-btn::before, .gs-btn::after,
+.avatar-wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: #d3e7f1;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+.gs-btn::before, .gs-btn::after, .avatar-wrap::before { inset: 0; }
+.gs-btn::before, .avatar-wrap::before { filter: blur(7.5px); }
+.gs-btn::after { filter: blur(3px); }
+/* Home hover (Figma Wino 8927:118615): the disc glow plus a tall oval (32 × 58) and a thin beam (10 × 64) through it. */
+.logo-btn::before { left: 17px; top: 7px; width: 46px; height: 46px; filter: blur(6px); }
+.logo-btn::after {
+  left: 26px;
+  top: 1px;
+  width: 28px;
+  height: 58px;
+  border-radius: 0;
+  background:
+    radial-gradient(4px 29px at 50% 50%, #d3e7f1 98%, transparent 100%),
+    radial-gradient(14px 26px at 50% 50%, #d3e7f1 98%, transparent 100%);
+  filter: blur(4px);
+}
+
+/* Home open: tab body 60 × 61 between the two ears, #373E42 → #444F56 (as the other open tabs); the disc gets a soft
+   dark #313537 shadow (Figma drop shadow 8). */
+.logo-tab {
+  position: absolute;
+  z-index: -2;
+  left: 0;
+  bottom: 0;
+  display: none;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.logo-btn.active .logo-tab { display: flex; }
+.logo-tab-body {
+  width: 60px;
+  height: 61px;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(180deg, #373e42 0%, #444f56 100%);
+}
+.logo-tab .tab-ear.flip { transform: scaleY(-1) rotate(-90deg) rotate(180deg); }
+.logo-btn.active .glow { filter: drop-shadow(0 0 4px #313537); }
+.logo-btn:hover::before, .logo-btn:hover::after, .logo-btn:focus-visible::before, .logo-btn:focus-visible::after,
+.gs-btn:hover::before, .gs-btn:hover::after, .gs-btn:focus-visible::before, .gs-btn:focus-visible::after,
+.avatar-wrap:hover::before, .avatar-wrap:focus-visible::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .main-nav .person-tab.inactive .person-tab-body::before, .main-nav .close-icon,
+  .logo-btn::before, .logo-btn::after, .gs-btn::before, .gs-btn::after, .avatar-wrap::before { transition: none; }
+}
+
+/* Profile menu opening (same motion as the Module ▾ menu): the card drops in softly from the avatar (fade + 6px +
+   slight scale from the top right), then the rows follow one after another (22ms apart). */
+.profile-pop {
+  transform-origin: calc(100% - 21px) 0;
+  animation: module-menu-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.profile-pop > *,
+.profile-pop-list > *,
+.profile-pop-subs > .profile-pop-item {
+  animation: module-menu-item-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(60ms + var(--pi, 0) * 22ms);
+}
+.profile-pop > .profile-pop-list, .profile-pop-list > .profile-pop-subs { animation: none; }
+.profile-pop-subs > img { animation: module-menu-item-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(60ms + 8 * 22ms); }
+.profile-pop > :nth-child(1) { --pi: 0; }
+.profile-pop > :nth-child(2) { --pi: 1; }
+.profile-pop > :nth-child(3) { --pi: 2; }
+.profile-pop-list > :nth-child(1) { --pi: 3; }
+.profile-pop-list > :nth-child(2) { --pi: 4; }
+.profile-pop-list > :nth-child(3) { --pi: 5; }
+.profile-pop-list > :nth-child(4) { --pi: 6; }
+.profile-pop-list > :nth-child(5) { --pi: 7; }
+.profile-pop-list > :nth-child(6) { --pi: 8; }
+.profile-pop-list > :nth-child(7) { --pi: 9; }
+.profile-pop-subs > .profile-pop-item:nth-of-type(1) { --pi: 9; }
+.profile-pop-subs > .profile-pop-item:nth-of-type(2) { --pi: 10; }
+.profile-pop > :nth-last-child(2) { --pi: 11; }
+.profile-pop > :nth-last-child(1) { --pi: 12; }
+@media (prefers-reduced-motion: reduce) {
+  .profile-pop, .profile-pop * { animation: none !important; }
+}

@@ -539,6 +539,12 @@ export function EmptyGlyph({ src }: { src: string }) {
       thinCache.set(src, done);
       return done;
     }
+    // Vite inlines some SVGs as base64 instead.
+    if (src.startsWith("data:image/svg+xml;base64,")) {
+      const done = thinSvg(new TextDecoder().decode(Uint8Array.from(atob(src.slice("data:image/svg+xml;base64,".length)), (c) => c.charCodeAt(0))));
+      thinCache.set(src, done);
+      return done;
+    }
     return src;
   });
   useEffect(() => {

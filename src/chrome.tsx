@@ -474,6 +474,12 @@ export function LogoButton() {
         aria-current={view === "home" ? "page" : undefined}
         onClick={() => openHome()}
       >
+        {/* Home open (Figma Wino 8927:118683): a 60px tab with the 10px ears, like the other open tabs. */}
+        <span className="logo-tab" aria-hidden="true">
+          <img className="tab-ear left" src={a.tabLeft} alt="" width={10} height={11} />
+          <span className="logo-tab-body" />
+          <img className="tab-ear flip" src={a.tabRight} alt="" width={10} height={11} />
+        </span>
         <Icon src={a.logoGlow} size={52} className="glow" />
         <Icon src={a.logoMark} size={34} className="mark" />
       </button>

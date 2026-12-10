@@ -71,7 +71,12 @@ function moreButton(nav: HTMLElement, open: (pill: HTMLElement) => void) {
   return more;
 }
 
-const hiddenItems = (nav: HTMLElement) => [...nav.children].filter((c) => c.classList.contains(HIDDEN)).flatMap(itemsOf);
+const isGroup = (c: Element) => c.classList.contains("module-group");
+/** Hidden pills in nav order: whole hidden children, and single hidden pills inside a still visible group. */
+const hiddenItems = (nav: HTMLElement) =>
+  [...nav.children].flatMap((c) =>
+    c.classList.contains(HIDDEN) ? itemsOf(c) : isGroup(c) ? [...c.children].filter((p) => p.classList.contains(HIDDEN)).flatMap(itemsOf) : [],
+  );
 const shownItem = (nav: HTMLElement) => {
   const items = hiddenItems(nav);
   return items.find((x) => x.active) ?? items[0];
@@ -103,7 +108,10 @@ function layout(nav: HTMLElement, open: (pill: HTMLElement) => void) {
     if (!inRow(c)) c.classList.remove(HIDDEN);
   });
   const kids = [...nav.children].filter((c) => !c.classList.contains(MORE) && inRow(c)) as HTMLElement[];
-  kids.forEach((k) => k.classList.remove(HIDDEN));
+  kids.forEach((k) => {
+    k.classList.remove(HIDDEN);
+    if (isGroup(k)) [...k.children].forEach((p) => p.classList.remove(HIDDEN));
+  });
   const existing = nav.querySelector<HTMLElement>(`:scope > .${MORE}`);
   if (existing && !mine.has(existing)) existing.remove();
   else if (existing) existing.hidden = true;
@@ -113,8 +121,18 @@ function layout(nav: HTMLElement, open: (pill: HTMLElement) => void) {
   if (!last || (last.getBoundingClientRect().right <= limit && nav.scrollWidth <= nav.clientWidth + 1)) return;
   const more = moreButton(nav, open);
   more.hidden = false;
-  for (let i = kids.length - 1; i > 0; i -= 1) {
-    kids[i].classList.add(HIDDEN);
+  // Hide from the end, one pill at a time: a group (Dokumente · Notizen · Mail · Workflows) gives up its pills one by
+  // one and only disappears when it is empty, so the row never hides more than it has to (the first pill always stays).
+  const units: { el: Element; group?: HTMLElement }[] = kids.flatMap((k) =>
+    isGroup(k) && k.children.length ? [...k.children].map((el) => ({ el, group: k })) : [{ el: k as Element }],
+  );
+  for (let i = units.length - 1; i > 0; i -= 1) {
+    const { el, group } = units[i];
+    el.classList.add(HIDDEN);
+    if (group && [...group.children].every((p) => p.classList.contains(HIDDEN))) {
+      [...group.children].forEach((p) => p.classList.remove(HIDDEN));
+      group.classList.add(HIDDEN);
+    }
     fill(nav, more);
     if (more.getBoundingClientRect().right <= limit) break;
   }
@@ -161,7 +179,7 @@ export function NavOverflow() {
       watch.disconnect();
       sizes.disconnect();
       document.querySelectorAll(`.${MORE}`).forEach((p) => p.remove());
-      document.querySelectorAll(`.module-nav > .${HIDDEN}`).forEach((k) => k.classList.remove(HIDDEN));
+      document.querySelectorAll(`.module-nav > .${HIDDEN}, .module-nav > .module-group > .${HIDDEN}`).forEach((k) => k.classList.remove(HIDDEN));
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);
     };
