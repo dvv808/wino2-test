@@ -871,6 +871,8 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
   const [hoModal, setHoModal] = useState<string | null>(null);
   /** The modal was opened by Bearbeiten: stay on that day. */
   const [hoExact, setHoExact] = useState(false);
+  // Bearbeiten of one request: only that one can be changed in the modal.
+  const [hoEdit, setHoEdit] = useState<string | undefined>(undefined);
   /** Arbeitszeit overlay: the day it opens on (its week), or null. Saved days draw the green strokes. */
   const [azModal, setAzModal] = useState<string | null>(null);
   const [arbeitszeiten, setArbeitszeitenState] = useState<Arbeitszeiten>(() => (owner ? {} : loadArbeitszeiten()));
@@ -933,6 +935,7 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
   const editAntrag = (x: HomeofficeAntrag) => {
     setHoOpen(null);
     setHoExact(true);
+    setHoEdit(x.id);
     setHoModal(x.day);
   };
 
@@ -1161,15 +1164,18 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
           today={today}
           start={hoModal}
           exact={hoExact}
+          editId={hoEdit}
           antraege={antraege}
           holidays={holidays}
           arbeitszeiten={arbeitszeiten}
           onClose={() => {
             setHoModal(null);
             setHoExact(false);
+            setHoEdit(undefined);
           }}
           onSave={(d, blocks) => {
             setHoExact(false);
+            setHoEdit(undefined);
             const next = saveDay(antraege, d, blocks, new Date().toISOString());
             setAntraege(next);
             setHoModal(null);

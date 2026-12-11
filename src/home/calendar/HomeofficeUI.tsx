@@ -260,6 +260,7 @@ export function HomeofficeModal({
   holidays,
   arbeitszeiten = {},
   exact = false,
+  editId,
   onClose,
   onSave,
 }: {
@@ -267,6 +268,8 @@ export function HomeofficeModal({
   start: string;
   /** Bearbeiten of an existing request: open on exactly that day, even if it is already past. */
   exact?: boolean;
+  /** Bearbeiten of one beantragt request: that one stays editable, every other Homeoffice of the day is locked. */
+  editId?: string;
   antraege: HomeofficeAntrag[];
   holidays: Set<string>;
   /** Erfasste Arbeitszeit: new Homeoffice times replace it where they overlap (shown before saving). */
@@ -299,8 +302,15 @@ export function HomeofficeModal({
   const errors = fieldErrors(blocks);
   const valid = (!blocked || !blocks.some((b) => !antraege.some((x) => x.id === b.id))) && blocks.length > 0 && Object.keys(errors).length === 0;
   const status = (b: HomeofficeBlock) => antraege.find((x) => x.id === b.id);
-  // A genehmigt time stays as it is (locked). A beantragt time can still be changed: saving sends a new request and
-  // deletes the old one. Speichern & Beantragen once a time was added, changed or removed.
+  // Homeoffice already beantragt or genehmigt on this day is locked (as Homeoffice in Arbeitszeit, Figma 23315:616750):
+  // grey fields, the status as tooltip and in the info card. Only the request opened with Bearbeiten can be changed:
+  // saving sends a new request and deletes the old one. Speichern & Beantragen once a time was added, changed or removed.
+  const active = (x: HomeofficeAntrag | undefined) => Boolean(x && x.status !== "zurueckgesetzt");
+  const isLocked = (b: HomeofficeBlock) => {
+    const x = status(b);
+    return Boolean(x && !(x.status === "offen" && x.id === editId));
+  };
+  const hoText = (x: HomeofficeAntrag) => `Homeoffice: ${hhmm(x.start)}–${hhmm(x.end)} (${STATUS_TEXT[x.status]}).`;
   const changed = (b: HomeofficeBlock) => {
     const x = status(b);
     return Boolean(x && x.status === "offen" && (x.start !== b.start || x.end !== b.end || (x.kommentar ?? "") !== b.kommentar.trim()));
@@ -316,6 +326,8 @@ export function HomeofficeModal({
     ...shownBlocks.flatMap((b) => fieldItems(b.key, label, tried || (b.start !== null && b.end !== null) ? errors[b.key] : undefined)),
     ...(tried && blocks.length === 0 ? [{ key: "", label, text: "Bitte mindestens eine Zeit angeben." }] : []),
   ];
+  // Homeoffice already on this day: one row per request in the grey info card under the times.
+  const existingHo = shownBlocks.filter((b) => active(status(b)));
   // Erfasste Arbeitszeit the new (not yet beantragt) times would shorten or remove.
   const replacedAz = arbeitszeitHit(
     arbeitszeiten,
@@ -394,11 +406,12 @@ export function HomeofficeModal({
               <>
                 {blocks.filter((b) => !blocked || status(b)).map((b) => {
                   const existing = status(b);
-                  // Genehmigt is locked; beantragt can still be changed (it is then asked for again).
-                  const locked = Boolean(existing && existing.status !== "offen");
+                  const locked = isLocked(b);
+                  // Locked Homeoffice: grey fields, the status as tooltip on hover / click (no status box in the block).
+                  const tip = locked && existing && active(existing) ? hoText(existing) : undefined;
                   const error: FieldErrors | undefined = tried || (b.start !== null && b.end !== null) ? errors[b.key] : undefined;
                   return (
-                    <div key={b.key} data-block={b.key} className={`kal-hom-block${error ? " invalid" : ""}`}>
+                    <div key={b.key} data-block={b.key} className={`kal-hom-block${error ? " invalid" : ""}${tip ? " on-ho" : ""}`}>
                       <div className="kal-hom-block-head">
                         <strong>Zeit</strong>
                         <span className="kal-hom-comment-wrap">
@@ -423,7 +436,7 @@ export function HomeofficeModal({
                             />
                           ) : null}
                         </span>
-                        {/* Beantragt and Genehmigt show their status block below instead of a tag. */}
+                        {/* Beantragt and Genehmigt show their status in the tooltip and the info card instead of a tag. */}
                         {existing && existing.status === "zurueckgesetzt" ? (
                           <em className={`kal-hom-tag ${existing.status}`}>{STATUS_SHORT[existing.status]}</em>
                         ) : null}
@@ -438,28 +451,12 @@ export function HomeofficeModal({
                         </button>
                         )}
                       </div>
-                      <TimeInput label="Beginn" value={b.start} raw={b.bad?.start} locked={locked} error={error?.start} onChange={(v, raw) => update(b.key, { start: v, bad: { ...b.bad, start: raw } })} />
-                      <TimeInput label="Ende" value={b.end} raw={b.bad?.end} locked={locked} error={error?.end} onChange={(v, raw) => update(b.key, { end: v, bad: { ...b.bad, end: raw } })} />
+                      <TimeInput label="Beginn" value={b.start} raw={b.bad?.start} locked={locked} error={error?.start} tip={tip} onChange={(v, raw) => update(b.key, { start: v, bad: { ...b.bad, start: raw } })} />
+                      <TimeInput label="Ende" value={b.end} raw={b.bad?.end} locked={locked} error={error?.end} tip={tip} onChange={(v, raw) => update(b.key, { end: v, bad: { ...b.bad, end: raw } })} />
                       {existing?.status === "offen" && changed(b) ? (
                         <p className="kal-hom-changed">
                           Geändert: wird neu beantragt, der bisherige Antrag ({hhmm(existing.start)}–{hhmm(existing.end)}) wird gelöscht.
                         </p>
-                      ) : null}
-                      {existing?.status === "offen" ? (
-                        <div className="kal-hom-status">
-                          <img src={a.calUrlaubPending} alt="" width={25} height={19} />
-                          <p>
-                            Status: Beantragt
-                            <br />
-                            Genehmigung ausstehend
-                          </p>
-                        </div>
-                      ) : existing?.status === "genehmigt" ? (
-                        // Genehmigt (Figma 22723:175729): green block, icon with the tick.
-                        <div className="kal-hom-status genehmigt">
-                          <img src={a.calHomeofficeApproved} alt="" width={25} height={19} />
-                          <p>Status: Genehmigt</p>
-                        </div>
                       ) : null}
                     </div>
                   );
@@ -479,7 +476,32 @@ export function HomeofficeModal({
               </>
             )}
           </div>
-          {/* Errors scroll with the day (the dialog grows), not pinned above the footer. */}
+          {/* Info and error cards scroll with the day (the dialog grows), not pinned above the footer. */}
+          {existingHo.length ? (
+            <InfoCard>
+              {existingHo.map((b) => {
+                const x = status(b)!;
+                return (
+                  <button
+                    type="button"
+                    className="kal-hom-info-row"
+                    key={b.key}
+                    onClick={() => jumpToBlock(b.key, "start", "flash-info")}
+                    onMouseEnter={() => markBlocks([b.key], "hl-info", true)}
+                    onMouseLeave={() => markBlocks([b.key], "hl-info", false)}
+                    onFocus={() => markBlocks([b.key], "hl-info", true)}
+                    onBlur={() => markBlocks([b.key], "hl-info", false)}
+                  >
+                    <b>{label}:</b>
+                    <span>
+                      Homeoffice: {hhmm(x.start)}–{hhmm(x.end)}
+                      <br />({STATUS_TEXT[x.status]}).
+                    </span>
+                  </button>
+                );
+              })}
+            </InfoCard>
+          ) : null}
           <ErrorBar items={errorItems} />
         </div>
 

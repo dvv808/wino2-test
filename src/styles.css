@@ -19156,38 +19156,6 @@ button.hn-kpi.active strong {
   color: var(--wino-green-homeoffice);
 }
 
-/* An already open request (Figma 22663:300309): status instead of the pill and the quoted comment. */
-.kal-hom-status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 51px;
-  margin: 2px -4px 0;
-  padding: 0 15px 0 13px;
-  border-radius: 8px;
-  background: var(--wino-signal-yellowlight);
-  box-sizing: border-box;
-}
-
-.kal-hom-status.genehmigt {
-  height: 35px;
-  background: var(--wino-signal-greenlight);
-}
-
-.kal-hom-status img {
-  flex: none;
-}
-
-.kal-hom-status p {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.37;
-  letter-spacing: 0.13px;
-  color: var(--wino-black-dark);
-  text-align: left;
-}
-
 .kal-hom-row {
   display: grid;
   grid-template-columns: 1fr 114px 1fr;
@@ -32707,7 +32675,10 @@ button.lek-tick:hover { border-color: #6c7a84; }
 }
 
 .kal-hom-info + div > .kal-hom-errors { margin-top: 12px; }
-.kal-hom-col + .kal-hom-errors { width: min(440px, 100%); }
+.kal-hom-col + .kal-hom-errors,
+.kal-hom-col + .kal-hom-info,
+.kal-hom-col + .kal-hom-info + .kal-hom-errors { width: min(440px, 100%); }
+.kal-hom-info + .kal-hom-errors { margin-top: 12px; }
 .kal-hom-block.flash { animation: kal-hom-flash 1.2s ease; }
 .kal-hom-block.flash-info { animation: kal-hom-flash-info 1.2s ease; }
 @keyframes kal-hom-flash-info { 0%, 60% { box-shadow: inset 0 0 0 2px #506c7e, 0 0 0 4px rgba(80, 108, 126, 0.22); } 100% { box-shadow: none; } }
