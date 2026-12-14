@@ -31939,7 +31939,10 @@ button.wo-tag:hover {
 .wo-of .wo-group + .wo-group { margin-top: 0; }
 .wo-of .wo-group-name { display: flex; flex-direction: column; gap: 4px; }
 .wo-of-empty { padding: 48px 0; text-align: center; color: #6c7a84; }
-.wo-card.focus { filter: drop-shadow(0 0 1px #3fae6a) drop-shadow(0 0 10px rgba(63, 174, 106, 0.55)); }
+/* The person's own card (Profil → Organigramm): the running hover stroke stays on, no green glow. */
+.wo-card.focus .og-card-stroke { opacity: 1; }
+.wo-card.focus .og-card-stroke .run { animation: og-stroke-run 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .wo-card.focus .og-card-stroke .run { animation: none; } }
 
 
 /* HRM Settings structure view: pencil / trash / + next to a name, drag & drop of Abteilungen */
@@ -33457,3 +33460,5 @@ button.lek-tick:hover { border-color: #6c7a84; }
 .nb-ctx .nb-ctx-upload { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 6px; font-size: 15px; letter-spacing: 0.15px; color: #313537; cursor: pointer; }
 .nb-ctx .nb-ctx-upload input { display: none; }
 .nb-ctx .nb-ctx-upload:hover { background: linear-gradient(90deg, #fff 0%, #baccd5 100%); }
+.wo-card-focus { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
+.wo-card.focus .og-card-stroke { z-index: 4; }

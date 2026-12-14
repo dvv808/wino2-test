@@ -638,6 +638,12 @@ function PersonTile({ entry, index, query, onKompetenz, focus }: { entry: Entry;
         {seit ? <small className="wo-card-since">seit {seit}</small> : null}
         <span className="wo-card-foot" aria-hidden />
         <CardStroke path={WO_CARD_PATH} width={274} height={412} gradientId="wo-card-run" />
+        {/* The person's own card (Profil → Organigramm): the Wino blue stroke (#2B7396, as on selected cards) around it, the running stroke on top. */}
+        {focus ? (
+          <svg className="wo-card-focus" viewBox="0 0 274 412" preserveAspectRatio="none" aria-hidden>
+            <path d={WO_CARD_PATH} fill="none" stroke="#2B7396" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          </svg>
+        ) : null}
         <span className="wo-card-copy">
           <strong className="wo-card-name">{person.name}</strong>
           {role ? <span className="wo-card-role">{role}</span> : null}
