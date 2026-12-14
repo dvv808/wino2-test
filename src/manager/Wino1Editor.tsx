@@ -39,7 +39,7 @@ export function Wino1Editor({ name, card, data, onClose, onSaved }: { name: stri
       <button type="button" className="wmodal-scrim" aria-label="Schließen" onClick={onClose} />
       <div className="umw-body pa-body">
         <header className="review-titlebar">
-          <span className="review-titlebar-label">Wino 1 Beschäftigungsdaten · {name}</span>
+          <span className="review-titlebar-label">Beschäftigungsdaten · {name}</span>
           <button type="button" className="review-titlebar-close" aria-label="Schließen" onClick={onClose}>
             <Icon src={a.iconCloseDark} size={12} />
           </button>
@@ -96,7 +96,7 @@ export function Wino1Editor({ name, card, data, onClose, onSaved }: { name: stri
             <section className="pa-summary">
               <header>
                 <h2>Zusammenfassung</h2>
-                <p>So wird {W1_TITLE[card]} in den Wino 1 Beschäftigungsdaten gespeichert:</p>
+                <p>So wird {W1_TITLE[card]} in den Beschäftigungsdaten (Wino 1) gespeichert:</p>
               </header>
               <div className="pa-summary-cards w1-summary">
                 <DataCard card={wino1Card(card, draft)} full />

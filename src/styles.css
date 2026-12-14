@@ -29337,6 +29337,18 @@ button.pp-val.file {
 .ma-org-row.aktiv { border-color: #a9d8b5; background: #f6fbf7; }
 .ma-org-row.geplant { border-color: #b7cfdc; background: #f3f8fb; }
 .ma-org-row.beendet { opacity: .7; }
+/* Zuordnung as a Kontakte entry panel (sw-entry): light blue, × top right; the status shows in the pill only. */
+.ma-org-row.sw-entry,
+.ma-org-row.sw-entry.aktiv,
+.ma-org-row.sw-entry.geplant,
+.ma-bv .ma-org-row.sw-entry,
+.ma-bv .ma-org-row.sw-entry.aktiv,
+.ma-bv .ma-org-row.sw-entry.geplant,
+.ma-bv .ma-org-row.sw-entry.neu { gap: 20px; padding: 20px 23px 24px; border: 0; border-radius: 12px; background: #f5f8fa; }
+.ma-org-row.sw-entry > header { gap: 12px; padding-right: 28px; }
+.ma-org-row.sw-entry > header strong { flex: 1; min-width: 0; font-size: 17px; font-weight: 500; letter-spacing: 0.17px; }
+.ma-org-row.sw-entry .block { align-items: stretch; justify-content: flex-start; flex-direction: column; gap: 8px; }
+.ma-org-list { gap: 16px; }
 .ma-org-row header { display: flex; align-items: center; gap: 10px; }
 .ma-org-group { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; font-size: 14px; }
 .ma-org-dienst { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #ebf1f5; color: #4c5559; }
@@ -29347,8 +29359,6 @@ button.pp-val.file {
 .ma-org-what { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .ma-org-dates { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ma-org-empty { font-size: 13px; color: #6b7479; }
-.ma-org-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.ma-org-actions .btn-secondary { display: inline-flex; align-items: center; gap: 6px; }
 .ma-org-panel { margin-top: 12px; padding: 14px 16px; border: 1px dashed #2b7396; border-radius: 12px; background: #f7fbfd; }
 .ma-org-panel h3 { margin: 0 0 8px; font-size: 15px; }
 .ma-org-panel-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
@@ -31907,6 +31917,9 @@ button.wo-tag:hover {
 .komp-editor-empty { font-size: 12px; color: #8a979f; }
 .komp-editor-new { display: flex; gap: 10px; }
 .komp-editor-new .text-field { flex: 1; }
+/* Organigramm Workflow → Über mich & Kompetenzen: the modal's fields in the workflow form (its width, not the modal's). */
+.org-wf-ueber { display: flex; flex-direction: column; gap: 16px; min-width: 0; text-align: left; }
+.org-wf-ueber h2 { margin: 0; }
 /* HRM Settings structure view: Aufbauorganisation only, no person panels */
 .og-row.flat { gap: 0; }
 .og-row-dot { flex: none; width: 8px; height: 8px; margin: 0 5px; border-radius: 50%; background: #baccd5; }
@@ -31943,6 +31956,12 @@ button.wo-tag:hover {
 .wo-card.focus .og-card-stroke { opacity: 1; }
 .wo-card.focus .og-card-stroke .run { animation: og-stroke-run 2.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .wo-card.focus .og-card-stroke .run { animation: none; } }
+/* Profil → Organigramm without any Abteilung: the Offen notice above the empty card. */
+.ma-org-missing { display: flex; flex-direction: column; gap: 24px; padding-top: 24px; }
+/* Profil → Organigramm: everyone but the person of the Profil at 80% (full on hover / focus). */
+.og-embed.mine .og-card-wrap:not(.focus) { opacity: 0.8; transition: opacity 0.15s ease; }
+.og-embed.mine .og-card-wrap:not(.focus):hover,
+.og-embed.mine .og-card-wrap:not(.focus):focus-within { opacity: 1; }
 
 
 /* HRM Settings structure view: pencil / trash / + next to a name, drag & drop of Abteilungen */
@@ -33462,3 +33481,16 @@ button.lek-tick:hover { border-color: #6c7a84; }
 .nb-ctx .nb-ctx-upload:hover { background: linear-gradient(90deg, #fff 0%, #baccd5 100%); }
 .wo-card-focus { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
 .wo-card.focus .og-card-stroke { z-index: 4; }
+
+/* Side nav first-level pills: the chevron gets the round hover of the Module picker chevron (.module-select-chevron). */
+.pp-area > .icon:last-child { position: relative; isolation: isolate; }
+.pp-area > .icon:last-child::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 50%;
+  background: transparent;
+  transition: background 120ms ease;
+}
+.pp-area > .icon:last-child:hover::before { background: var(--wino-bg-lighter); }

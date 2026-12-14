@@ -42,7 +42,7 @@ export function MeinProfil() {
         key="me-wf"
         own
         person={person}
-        area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId | BeschAreaId | "aufloesung">}
+        area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId | BeschAreaId | "aufloesung" | "ueber">}
         onArea={setEditing}
         onClose={close}
       />

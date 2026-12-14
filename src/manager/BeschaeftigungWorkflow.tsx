@@ -150,17 +150,8 @@ export function BeschaeftigungWorkflow({
       ...(isoDate(draft.eintritt) ? { eintrittTag: tag, eintrittMonat: monat, eintrittJahr: jahr } : {}),
     };
     if (draft.position) person.role = draft.position;
-    // Only complete Zuordnungen (Abteilung + at least one Rolle) reach the Organigramm.
-    const done = zs.filter((z) => z.gruppe && (z.member || z.fns.length));
-    saveZuordnungen(person.name, done);
+    const done = saveOrg(person, zs, groups);
     setZs(() => done);
-    // The Abteilung of the side nav follows today's Mitgliedschaft (H2).
-    const home = groups.find((g) => g.id === done.find((z) => z.member && zStatus(z) === "aktiv")?.gruppe);
-    if (home && ABTEILUNGEN.some((d) => d.name === home.name) && person.abteilung !== home.name) {
-      for (const dept of ABTEILUNGEN) dept.people = dept.people.filter((n) => n !== person.name);
-      ABTEILUNGEN.find((d) => d.name === home.name)?.people.push(person.name);
-      person.abteilung = home.name;
-    }
     // The Arbeitsvertrag always carries what the steps say; created by whoever saves it first.
     const next: Dienstvertrag = {
       ...vertrag,
@@ -921,7 +912,23 @@ function GroupSelect({ groups, value, onChange }: { groups: OrgGroup[]; value: s
   );
 }
 
-function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamMember; groups: OrgGroup[]; zs: Zuordnung[]; setZs: (f: (list: Zuordnung[]) => Zuordnung[]) => void; eintritt: string }) {
+/**
+ * Saves the Zuordnungen of a person (Beschäftigung workflow and Organigramm workflow): only complete ones (Abteilung +
+ * at least one Rolle) reach the Organigramm; the Abteilung of the side nav follows today's Mitgliedschaft (H2).
+ */
+export function saveOrg(person: TeamMember, zs: Zuordnung[], groups: OrgGroup[]): Zuordnung[] {
+  const done = zs.filter((z) => z.gruppe && (z.member || z.fns.length));
+  saveZuordnungen(person.name, done);
+  const home = groups.find((g) => g.id === done.find((z) => z.member && zStatus(z) === "aktiv")?.gruppe);
+  if (home && ABTEILUNGEN.some((d) => d.name === home.name) && person.abteilung !== home.name) {
+    for (const dept of ABTEILUNGEN) dept.people = dept.people.filter((n) => n !== person.name);
+    ABTEILUNGEN.find((d) => d.name === home.name)?.people.push(person.name);
+    person.abteilung = home.name;
+  }
+  return done;
+}
+
+export function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamMember; groups: OrgGroup[]; zs: Zuordnung[]; setZs: (f: (list: Zuordnung[]) => Zuordnung[]) => void; eintritt: string }) {
   // New Zuordnungen stay on top (in the order added) until saved; the rest newest first.
   const [fresh, setFresh] = useState<string[]>([]);
   const update = (id: string, fields: Partial<Zuordnung>) => setZs((list) => list.map((z) => (z.id === id ? { ...z, ...fields } : z)));
@@ -949,6 +956,15 @@ function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamMember; 
         </Notice>
       ) : null}
 
+      {/* As in Kontakte: the list title with Hinzufügen top right; new Zuordnungen open on top. */}
+      <div className="sw-toolbar">
+        <p className="sw-lead">Abteilungen</p>
+        <button type="button" className="btn-secondary sw-add" onClick={add}>
+          <Icon src={a.plusCircle} size={18} />
+          Hinzufügen
+        </button>
+      </div>
+
       <ul className="ma-org-list">
         {sorted.map((z) => {
           const g = groups.find((x) => x.id === z.gruppe);
@@ -956,7 +972,10 @@ function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamMember; 
           const rollen = rollenOf(z);
           const setRollen = (list: Rolle[]) => update(z.id, fromRollen(list));
           return (
-            <li key={z.id} className={`ma-org-row ${status}`}>
+            <li key={z.id} className={`sw-entry ma-org-row ${status}`}>
+              <button type="button" className="sw-entry-close" aria-label="Zuordnung entfernen" title="Zuordnung entfernen" onClick={() => setZs((list) => list.filter((x) => x.id !== z.id))}>
+                <img src={a.iconCloseDark} alt="" width={18} height={18} />
+              </button>
               <header>
                 <strong>{g ? g.name : "Neue Zuordnung"}</strong>
                 {status === "aktiv" ? (
@@ -972,9 +991,6 @@ function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamMember; 
                 ) : (
                   <span className="status-pill done">{status === "neu" ? "Neu" : STATUS_TEXT[status]}</span>
                 )}
-                <button type="button" className="og-icon-btn" aria-label="Zuordnung entfernen" title="Zuordnung entfernen" onClick={() => setZs((list) => list.filter((x) => x.id !== z.id))}>
-                  <Icon src={a.iconCloseDark} size={14} />
-                </button>
               </header>
               {g?.level === 3 ? null : (
                 <Field label="Abteilung">
@@ -1016,13 +1032,6 @@ function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamMember; 
         })}
         {!zs.length ? <li className="ma-org-empty">Noch keine Zuordnung.</li> : null}
       </ul>
-
-      <div className="ma-org-actions">
-        <button type="button" className="btn-secondary" onClick={add}>
-          <Icon src={a.plusCircle} size={16} />
-          Zuordnung hinzufügen
-        </button>
-      </div>
     </div>
   );
 }

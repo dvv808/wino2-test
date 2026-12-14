@@ -2,6 +2,7 @@ import * as a from "../assets/index";
 import { ModuleMenuGroups } from "./ModuleMenuGroups";
 import { AufloesungWorkflow } from "./AufloesungWorkflow";
 import { BeschaeftigungWorkflow, beschStartOf } from "./BeschaeftigungWorkflow";
+import { OrganigrammWorkflow, isOrgArea } from "./OrganigrammWorkflow";
 import type { BeschAreaId } from "./beschaeftigung";
 import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab, WorkflowTabNav, type WorkflowTabPage } from "../chrome";
 import { GlobalSearch } from "../search/GlobalSearch";
@@ -200,7 +201,7 @@ export function MitarbeiterView() {
             <div className="workflow-dock">
               {editing ? (
               <WorkflowDockTab
-                kicker={editing === "aufloesung" ? "Auflösung Workflow" : isBeschArea(editing) || editing === "dienstvertrag" ? "Beschäftigungsdaten Workflow" : isInvArea(editing) ? "Inventar Workflow" : editing === "zugang" ? "Wino Zugang" : "Stammdaten Workflow"}
+                kicker={editing === "aufloesung" ? "Auflösung Workflow" : isOrgArea(editing) ? "Organigramm Workflow" : isBeschArea(editing) || editing === "dienstvertrag" ? "Beschäftigungsdaten Workflow" : isInvArea(editing) ? "Inventar Workflow" : editing === "zugang" ? "Wino Zugang" : "Stammdaten Workflow"}
                 name={person.name}
                 active={!parked}
                 onActivate={() => {
@@ -323,6 +324,19 @@ export function MitarbeiterView() {
               setVersion((v) => v + 1);
             }}
           />
+        ) : person && editing && isOrgArea(editing) ? (
+          // Profil → Organigramm → Editieren: Organigramm and Über mich & Kompetenzen, two independent areas.
+          <OrganigrammWorkflow
+            key={`${person.name}-org`}
+            person={person}
+            area={editing}
+            onArea={setEditing}
+            onClose={() => {
+              setEditing(null);
+              setPage("Profil");
+              setVersion((v) => v + 1);
+            }}
+          />
         ) : person && editing && (isBeschArea(editing) || editing === "dienstvertrag") ? (
           // Beschäftigungsverhältnis workflow (Maklervereinbarung pattern); the Dienstvertrag opens at its Freigabe / Signaturen.
           <BeschaeftigungWorkflow
@@ -364,7 +378,7 @@ export function MitarbeiterView() {
           <MitarbeiterStammdatenWorkflow
             key={`${person.name}-wf`}
             person={person}
-            area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId | BeschAreaId | "aufloesung">}
+            area={editing as Exclude<EditTarget, InvAreaId | KoopAreaId | BeschAreaId | "aufloesung" | "ueber">}
             onArea={setEditing}
             onClose={() => {
               setEditing(null);

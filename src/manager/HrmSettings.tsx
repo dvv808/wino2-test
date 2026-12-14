@@ -200,14 +200,15 @@ function scrollToCard(root: HTMLElement | null, selector: string) {
 }
 
 /**
- * The Organigramm inside a Mitarbeiter's Profil (level Organigramm): the real one, the person's groups open, scrolled
- * to their card, which is outlined with the green gradient stroke.
+ * The Organigramm inside a Mitarbeiter's Profil (level Organigramm): the settings Organigramm with its small cards,
+ * the person's card outlined with the green gradient stroke. `mine`: only the groups the person is in (all open, no
+ * editing menus); otherwise the whole Organigramm, the person's groups open and scrolled to their card.
  */
-export function OrganigrammFor({ person }: { person: string }) {
+export function OrganigrammFor({ person, mine = false }: { person: string; mine?: boolean }) {
   return (
     <FocusCtx.Provider value={person}>
-      <div className="og-embed">
-        <Organigramm scope="mitarbeiter" searching={false} onCloseSearch={() => undefined} focus={person} />
+      <div className={mine ? "og-embed mine" : "og-embed"}>
+        <Organigramm scope="mitarbeiter" searching={false} onCloseSearch={() => undefined} focus={person} mine={mine} />
       </div>
     </FocusCtx.Provider>
   );
@@ -217,8 +218,8 @@ export function OrganigrammFor({ person }: { person: string }) {
  * `structure` (HRM Settings): Unternehmensbereiche and Abteilungen show only the Aufbauorganisation (names, hierarchy,
  * counts, ⋮), no person panels; people are placed in the Mitarbeiter's Beschäftigung → Organigramm. H3 keeps its panels.
  */
-function Organigramm({ scope, searching, onCloseSearch, focus, structure }: { scope: OrgScope; searching: boolean; onCloseSearch: () => void; focus?: string; structure?: boolean }) {
-  const groups = useOrganigramm().filter((g) => inScope(scope, g));
+function Organigramm({ scope, searching, onCloseSearch, focus, structure, mine }: { scope: OrgScope; searching: boolean; onCloseSearch: () => void; focus?: string; structure?: boolean; /** Only the focus person's H1 / H2 groups, read only. */ mine?: boolean }) {
+  const groups = useOrganigramm().filter((g) => inScope(scope, g) && (!mine || (g.level !== 3 && g.people.some((p) => p.name === focus))));
   const [query, setQuery] = useState("");
   const q = searching ? query.trim().toLowerCase() : "";
   // Geschäftsführung and the first Abteilung of each Dienst start open (as in Figma); with a focus person, their groups.
@@ -229,7 +230,7 @@ function Organigramm({ scope, searching, onCloseSearch, focus, structure }: { sc
   });
   const body = useRef<HTMLDivElement>(null);
   // Scroll to the person's (first) card once it is laid out.
-  useEffect(() => (focus ? scrollToCard(body.current, ".og-card-wrap.focus") : undefined), [focus]);
+  useEffect(() => (focus && !mine ? scrollToCard(body.current, ".og-card-wrap.focus") : undefined), [focus, mine]);
   const [jump, setJump] = useState<{ target: Jump; n: number } | null>(null);
   const goJump = (target: Jump) => {
     setOpen((list) => (list.includes(target.group) ? list : [...list, target.group]));
@@ -264,7 +265,7 @@ function Organigramm({ scope, searching, onCloseSearch, focus, structure }: { sc
     .filter((x): x is Shown => x !== null);
   const hits = shown.reduce((sum, x) => sum + (x.people ? x.people.length : 1), 0);
   const of = (level: OrgLevel) => shown.filter((x) => x.group.level === level);
-  const isOpen = (id: string) => Boolean(q) || open.includes(id);
+  const isOpen = (id: string) => Boolean(q) || Boolean(mine) || open.includes(id);
   const h3Title = scope === "bewerber" ? "Bewerber" : scope === "extern" ? "Extern" : "Weitere";
   // Drag & drop: a block (Einsatzbereich or Unternehmensbereich) takes the dragged Abteilung, before a row or at its end.
   const dropZone = (key: string, dienst: Dienst | "ohne", bereich?: string) => ({
@@ -292,6 +293,7 @@ function Organigramm({ scope, searching, onCloseSearch, focus, structure }: { sc
       open={isOpen(x.group.id)}
       onToggle={() => toggle(x.group.id)}
       structure={structure}
+      plain={mine}
       drag={
         structure && !q
           ? {
@@ -338,7 +340,7 @@ function Organigramm({ scope, searching, onCloseSearch, focus, structure }: { sc
               <SectionHead
                 icon={a.ogGroupOfCompanies}
                 title={x.group.name}
-                menu={q || structure ? undefined : [{ label: "Bearbeiten", icon: a.edit, onSelect: () => setEditUnit(x.group.id) }]}
+                menu={q || structure || mine ? undefined : [{ label: "Bearbeiten", icon: a.edit, onSelect: () => setEditUnit(x.group.id) }]}
               >
                 <GroupName group={x.group} query={q} big editing={editUnit === x.group.id} onEditEnd={() => setEditUnit(null)} />
                 {structure && !q && editUnit !== x.group.id ? (
@@ -376,7 +378,7 @@ function Organigramm({ scope, searching, onCloseSearch, focus, structure }: { sc
           ))
         : null}
 
-      {(!q && scope !== "extern" && scope !== "bewerber") || of(2).length ? (
+      {(!q && !mine && scope !== "extern" && scope !== "bewerber") || of(2).length ? (
         <section className="og-section" id="og-h2">
           <SectionHead icon={a.ogAbteilungen} title="Abteilungen">
             <h2 className="og-section-title">Abteilungen</h2>
@@ -397,7 +399,7 @@ function Organigramm({ scope, searching, onCloseSearch, focus, structure }: { sc
                   ) : (
                     <span className={d ? "og-dienst" : "og-dienst ohne"}>{dienstLabel(d)}</span>
                   )}
-                  {d && !q && dienstRename !== d ? (
+                  {d && !q && !mine && dienstRename !== d ? (
                     <UnitTools
                       name={dienstLabel(d)}
                       onEdit={() => setDienstRename(d)}
@@ -414,7 +416,7 @@ function Organigramm({ scope, searching, onCloseSearch, focus, structure }: { sc
                       .filter((sub) => sub.group.parent === x.group.id && isUnterabteilung(sub.group))
                       .map((sub) => (
                         <div className="og-sub" key={sub.group.id}>
-                          <GroupRow x={sub} query={q} open={isOpen(sub.group.id)} onToggle={() => toggle(sub.group.id)} structure={structure} />
+                          <GroupRow x={sub} query={q} open={isOpen(sub.group.id)} onToggle={() => toggle(sub.group.id)} structure={structure} plain={mine} />
                         </div>
                       ))}
                   </div>
@@ -531,7 +533,7 @@ function GroupName({ group, query, big, onToggle, editing, onEditEnd }: { group:
 
 /** One H2 / H3 group: chevron + name, line, ⋮; open → Führung and Mitglieder panels. */
 type RowDrag = { dragging: boolean; dropBefore: boolean; onStart: () => void; onEnd: () => void; onOver: () => void };
-function GroupRow({ x, query, open: openProp, onToggle, onNewSub, structure, drag }: { x: Shown; query: string; open: boolean; onToggle: () => void; onNewSub?: () => void; structure?: boolean; drag?: RowDrag }) {
+function GroupRow({ x, query, open: openProp, onToggle, onNewSub, structure, drag, plain }: { x: Shown; query: string; open: boolean; onToggle: () => void; onNewSub?: () => void; structure?: boolean; drag?: RowDrag; /** Read only (Profil): no ⋮ menu. */ plain?: boolean }) {
   const { group } = x;
   // Structure view: H1 / H2 rows do not open (no person panels).
   const flat = structure && group.level !== 3;
@@ -585,7 +587,7 @@ function GroupRow({ x, query, open: openProp, onToggle, onNewSub, structure, dra
         )}
         {sub && !flat ? <span className="og-sub-tag">Unterabteilung</span> : null}
         <GroupName group={group} query={query} onToggle={flat ? () => setRenaming(true) : onToggle} editing={renaming} onEditEnd={() => setRenaming(false)} />
-        {query || renaming ? null : flat ? (
+        {query || renaming || plain ? null : flat ? (
           <UnitTools name={group.name} onEdit={() => setRenaming(true)} onDelete={() => setConfirm(true)} />
         ) : (
           <ContextMenu label={`Aktionen für ${group.name}`} items={items} />

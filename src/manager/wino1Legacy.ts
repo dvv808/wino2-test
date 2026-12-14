@@ -19,6 +19,10 @@ export type W1System = {
   winmaklerVermittler: string;
   versicherungsnummer: string;
   versicherungsnummerLang: string;
+  /** Allgemeine Daten (Beschäftigungsdaten): Datum Eintritt / Austritt (Offboarding) and a Kommentar, dd.mm.yyyy. */
+  eintritt: string;
+  austritt: string;
+  eintrittKommentar: string;
   stellenbezeichnung: string;
   dvNr: string;
   fussballkarteVon: string;
@@ -57,8 +61,11 @@ export type W1PersonalnummerRow = { id: string; gueltigBis: string; nummer: stri
 export type W1BerechtigungRow = { id: string; mandant: string; abteilung: string; stelle: string; von: string; bis: string };
 export type W1Vorgesetzter = { name: string; manuell: boolean };
 
+/** Überstundenpauschale (Beschäftigungsdaten, new in Wino 2): Gültig ab / bis (dd.mm.yyyy) and a Kommentar. */
+export type W1Ueberstunden = { gueltigAb: string; gueltigBis: string; kommentar: string };
 export type W1Blocks = {
   system: W1System;
+  ueberstunden: W1Ueberstunden;
   bank: W1Bank;
   fahrzeuge: W1Fahrzeug[];
   kontakte: W1Kontakt[];
@@ -166,6 +173,10 @@ export function wino1BlocksDefault(input: W1BlocksInput): W1Blocks {
       winmaklerVermittler: kurz,
       versicherungsnummer: String(3000 + (h % 900)),
       versicherungsnummerLang: `${3000 + (h % 900)}${pad((h >>> 2) % 28 + 1)}${pad((h >>> 6) % 12 + 1)}${pad(60 + ((h >>> 8) % 40))}`,
+      // From the first Wino 1 Ereignis (the Eintritt).
+      eintritt: dashless(input.legacy.ereignisse[0]?.von ?? input.eintritt),
+      austritt: dashless(input.legacy.ereignisse[0]?.bis ?? ""),
+      eintrittKommentar: dashless(input.legacy.ereignisse[0]?.bemerkung ?? ""),
       stellenbezeichnung: "",
       dvNr: "",
       fussballkarteVon: "",
@@ -178,6 +189,7 @@ export function wino1BlocksDefault(input: W1BlocksInput): W1Blocks {
       urlaubSelbst: h % 5 === 0,
       freierTag: false,
     },
+    ueberstunden: { gueltigAb: "", gueltigBis: "", kommentar: "" },
     bank: { iban: `AT${pad(10 + (h % 89))} ${ibanDigits.slice(0, 4)} ${ibanDigits.slice(4, 8)} ${ibanDigits.slice(8, 12)} ${ibanDigits.slice(12, 16)}`, bic, institut: bankName },
     fahrzeuge: Array.from({ length: carCount }, (_, i) => {
       const k = hash(`${input.name}-car-${i}`);
@@ -254,7 +266,10 @@ function readAll(): Record<string, Partial<W1Blocks>> {
 }
 /** The record: the made-up start, with what was saved on top (per block). */
 export function wino1BlocksOf(input: W1BlocksInput): W1Blocks {
-  return { ...wino1BlocksDefault(input), ...(readAll()[input.name] ?? {}) };
+  const base = wino1BlocksDefault(input);
+  const saved = readAll()[input.name] ?? {};
+  // The system record is merged field by field, so records saved before a field existed still get its default.
+  return { ...base, ...saved, system: { ...base.system, ...(saved.system ?? {}) } };
 }
 export function saveWino1Blocks(name: string, part: Partial<W1Blocks>) {
   try {

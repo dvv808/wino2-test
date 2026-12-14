@@ -3,7 +3,7 @@ import { StepFade, WaveStepper } from "../stepperOverflow";
 import * as a from "../assets/index";
 import { BESCH_AREAS, beschaeftigungOf, dienstCard, dienstDone, entgeltCard, entgeltDone, organigrammCard, type BeschAreaId } from "./beschaeftigung";
 import { useOrganigramm, zStatus, zuordnungenOf } from "./organigramm";
-import { ContextMenu, DateField, Icon, Snackbar } from "../ui";
+import { ContextMenu, DateField, Icon, Notice, Snackbar } from "../ui";
 import { DataCard, EmptyGlyph, focusForm } from "../person/cards";
 import { DmsUpload } from "../dms/upload";
 import { BankFields, ContactFields, Drop, Field, Select, Text } from "../person/forms";
@@ -16,10 +16,11 @@ import { Halo } from "../person/MaklermandatPage";
 import { INV_AREAS, hasM365, hasOfficeKey, invAreaDone, invCards, inventarOf, type InvAreaId } from "./inventar";
 import { useWino1Version, wino1Cards, wino1Of, type W1CardId, type Wino1Input } from "./wino1";
 import { Wino1Editor } from "./Wino1Editor";
-import { Wino1Blocks } from "./W1LegacyBlocks";
+import { W1_BLOCKS, Wino1Blocks, w1bAnchor } from "./W1LegacyBlocks";
+import { saveWino1Blocks, wino1BlocksOf, type W1BlocksInput, type W1System } from "./wino1Legacy";
 import { KompetenzenEditor } from "./KompetenzenEditor";
 import { bioOf, defaultBio, isFemaleRole, kompetenzenOf, useKompetenzenVersion } from "./kompetenzen";
-import { OrganigrammOf } from "../home/WissenOrganigramm";
+import { OrganigrammFor } from "./HrmSettings";
 import { aufloesungCard, aufloesungOf, endetAm, ehemaligAb, isEhemalig, partnertypLabel, useAufloesungVersion } from "./aufloesung";
 import { KooperationCreate } from "./KooperationCreate";
 import { KOOP_AREAS, koopAreaDone, koopCards, vertragOf, vertragSigned, zugangAktiv, zugangOf, type KoopAreaId } from "./kooperation";
@@ -151,6 +152,14 @@ const addressLines = (s: MaStamm) => [[s.strasse, s.nummer].filter(filled).join(
 
 export type AreaId = "personendaten" | "kontakte" | "adressen" | "bank" | "beschaeftigung" | "systemdaten";
 type Area = { id: AreaId; label: string; nav: string; icon: string; cards: Card[] };
+
+/** The person's Wino 1 record input (Stammdaten → Systemdaten keeps Kostenstelle, Kostenträger and Homeoffice from it). */
+export function w1BlocksInputOf(person: TeamMember): W1BlocksInput {
+  const besch = beschaeftigungOf(person, anstellungOf(person));
+  const legacy = wino1Of({ name: person.name, eintritt: besch.eintritt, abteilung: person.abteilung, wochenstunden: besch.wochenstunden, urlaub: besch.urlaub, lead: false });
+  const { mail, phone } = contactOf(person);
+  return { name: person.name, personalnummer: legacy.personalnummer.nummer, firmaMail: mail, firmaPhone: phone, legacy, eintritt: besch.eintritt };
+}
 
 export function areasOf(person: TeamMember): Area[] {
   const h = hash(person.name);
@@ -285,6 +294,8 @@ export function areasOf(person: TeamMember): Area[] {
       }
     : null;
 
+  // Mitarbeiter: Kostenstelle, Kostenträger and Homeoffice (formerly Wino 1 Systemdaten in the Beschäftigungsdaten).
+  const w1 = employee ? wino1BlocksOf(w1BlocksInputOf(person)).system : null;
   const system: Card = {
     id: "ma-system-daten",
     title: "Systemdaten",
@@ -309,6 +320,19 @@ export function areasOf(person: TeamMember): Area[] {
           ...(employee && person.abteilung ? [{ label: "Abteilung", value: person.abteilung }] : []),
         ],
       },
+      ...(w1
+        ? [
+            {
+              kind: "rows" as const,
+              caption: "Kostenrechnung & Homeoffice",
+              rows: [
+                { label: "Kostenstelle", value: w1.kostenstelle || "-" },
+                { label: "Kostenträger", value: w1.kostentraeger || "-" },
+                { label: "Homeoffice", value: w1.homeoffice ? "Ja" : "Nein" },
+              ],
+            },
+          ]
+        : []),
     ],
   };
 
@@ -329,7 +353,8 @@ export function areasOf(person: TeamMember): Area[] {
 
 /** What Editieren opens: a Stammdaten, Inventar or Kooperation area (each in its own workflow). */
 /** `aufloesung`: the Dienstverhältnis auflösen workflow (Kooperation → Editieren). */
-export type EditTarget = AreaId | InvAreaId | KoopAreaId | BeschAreaId | "aufloesung";
+/** `ueber`: Über mich & Kompetenzen (Organigramm workflow, next to the Organigramm). */
+export type EditTarget = AreaId | InvAreaId | KoopAreaId | BeschAreaId | "aufloesung" | "ueber";
 export const isBeschArea = (target: EditTarget): target is BeschAreaId => BESCH_AREAS.some((area) => area.id === target);
 export const isInvArea = (target: EditTarget): target is InvAreaId => INV_AREAS.some((area) => area.id === target);
 export const isKoopArea = (target: EditTarget): target is KoopAreaId => KOOP_AREAS.some((area) => area.id === target);
@@ -337,12 +362,12 @@ export const isKoopArea = (target: EditTarget): target is KoopAreaId => KOOP_ARE
 /** The Profil's main levels: each is its own page (side nav group → page with its sections). */
 export type ProfilLevel = "stammdaten" | "beschaeftigung" | "organigramm" | "inventar" | "berechtigungen";
 /**
- * Profil levels (side nav, in this order): Stammdaten (Wino Daten + Externe Quellen), Beschäftigungsverhältnis
- * (Gültig / Entwürfe / Abgelaufen: Dienstverhältnis, Arbeitszeit & Entgelt, Dienstvertrag), Organigramm,
+ * Profil levels (side nav, in this order): Stammdaten (Wino Daten), Beschäftigungsdaten (for now the Wino 1 blocks,
+ * one side nav item each; later Gültig / Entwürfe / Abgelaufen: Dienstverhältnis, Arbeitszeit & Entgelt, Dienstvertrag), Organigramm,
  * Inventar & Infrastruktur, Wino Berechtigungen (Wino Zugang).
  */
 export const levelOf = (target: EditTarget): ProfilLevel =>
-  target === "organigramm"
+  target === "organigramm" || target === "ueber"
     ? "organigramm"
     : isBeschArea(target) || target === "beschaeftigung" || target === "dienstvertrag" || target === "aufloesung"
       ? "beschaeftigung"
@@ -435,7 +460,8 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
 }
 
 /** One section of a Profil level (and its side-nav item). */
-type ProfilArea = { id: string; label: string; nav: string; icon: string; cards: Card[]; done?: boolean; edit?: EditTarget; edits?: EditTarget[]; readonly?: boolean };
+/** `keep`: still shown while its level is an empty state (EMPTY_LEVELS). */
+type ProfilArea = { id: string; label: string; nav: string; icon: string; cards: Card[]; done?: boolean; edit?: EditTarget; edits?: EditTarget[]; readonly?: boolean; keep?: boolean };
 
 export function MitarbeiterProfil({
   person,
@@ -457,18 +483,20 @@ export function MitarbeiterProfil({
   const [, rerender] = useState(0);
   const [w1Edit, setW1Edit] = useState<W1CardId | null>(null);
   useWino1Version();
-  // "Über mich & Kompetenzen" (first Stammdaten item): edited only here, in its own dialog (no workflow step).
+  // "Über mich & Kompetenzen" (Organigramm level): the Organigramm workflow; in Mein Bereich (own) its own dialog.
   const [kompEdit, setKompEdit] = useState(false);
   useKompetenzenVersion();
   useAufloesungVersion();
   // Kooperation → Gültig → Editieren: the "Kooperation bearbeiten" overlay (Neues Dienstverhältnis / auflösen), as in the Maklermandat.
   const [koopCreate, setKoopCreate] = useState(false);
-  const onEdit = (target: EditTarget) => ((target as string) === "ueber" ? setKompEdit(true) : (target as string) === "gueltig" ? setKoopCreate(true) : onEditTarget(target));
+  const onEdit = (target: EditTarget) => (target === "ueber" && own ? setKompEdit(true) : (target as string) === "gueltig" ? setKoopCreate(true) : onEditTarget(target));
   const [open, setOpen] = useState<Record<ProfilLevel, boolean>>({ stammdaten: true, beschaeftigung: true, organigramm: true, inventar: true, berechtigungen: true });
   // Beschäftigung (own level and workflow): Dienstverhältnis, Arbeitszeit & Entgelt, Organigramm.
   const orgGroups = useOrganigramm();
   const besch = beschaeftigungOf(person, anstellungOf(person));
   const zs = zuordnungenOf(person.name, besch.eintritt);
+  // Mitarbeiter in no Abteilung of the Organigramm yet (e.g. right after Bewerber → Mitarbeiter): highlighted below.
+  const noAbteilung = employee && !orgGroups.some((g) => g.level !== 3 && g.people.some((p) => p.name === person.name));
   const beschAreas = employee
     ? BESCH_AREAS.map((area) => {
         const card = area.id === "dienstverhaeltnis" ? dienstCard(besch, person) : area.id === "entgelt" ? entgeltCard(besch) : zs.length ? organigrammCard(zs, orgGroups) : null;
@@ -491,7 +519,8 @@ export function MitarbeiterProfil({
     cards: ueberLeer
       ? [{ id: "ma-ueber-leer", empty: { icon: a.moduleProfile, title: "Noch kein Über mich und keine Kompetenzen angelegt", lead: "Du kannst", link: "Über mich und Kompetenzen hier anlegen" } }]
       : [{ id: "ma-ueber", icon: a.moduleProfile, title: "Über mich & Kompetenzen", blocks: [{ kind: "note", caption: "Über mich", text: bio || "-" }, { kind: "chips", caption: "Kompetenzen", items: kompetenzen }] }] };
-  const areas = [ueber, ...areasOf(person).filter((x) => !own || x.id !== "systemdaten")];
+  // Über mich & Kompetenzen sits in the Organigramm level (with the Organigramm), not in Stammdaten.
+  const areas = areasOf(person).filter((x) => !own || x.id !== "systemdaten");
   const s = stammOf(person);
   // Inventar and Kooperation: Mitarbeiter only (a Bewerber gets equipment, access and contract once hired).
   const items = inventarOf(person);
@@ -559,7 +588,7 @@ export function MitarbeiterProfil({
         },
       ]
     : [];
-  // Externe Quellen: what came over from Wino 1; each card is edited in the modal (Wino1Editor).
+  // Beschäftigungsdaten: what came over from Wino 1, its blocks as the side nav items (edited in place).
   const w1Input: Wino1Input = {
     name: person.name,
     eintritt: besch.eintritt,
@@ -570,41 +599,54 @@ export function MitarbeiterProfil({
   };
   const wino1: ProfilArea = {
     id: "wino1",
-    label: "Wino 1 Beschäftigungsdaten",
-    nav: "Wino 1 Beschäftigungsdaten",
+    label: "Beschäftigungsdaten",
+    nav: "Beschäftigungsdaten",
     icon: a.winoIconLogo,
     readonly: true,
+    keep: true,
     cards: employee ? wino1Cards(w1Input) : [emptyCard("ma-wino1-leer", "Keine Daten aus Wino 1", "", a.winoIconLogo)],
   };
+  // Side nav only: each Wino 1 block, scrolling to its card (no section of its own).
+  const w1Nav: ProfilArea[] = W1_BLOCKS.map((b) => ({ id: w1bAnchor(b.title), label: b.title, nav: b.title, icon: b.icon, cards: [], readonly: true, keep: true }));
   // Bewerber / Bewerber Potential (Wino - Concepts 21965:52385 / 21973:680205): Stammdaten with Allg. Personendaten,
   // Kontakte, Adressen and Systemdaten (no Über mich, no Bankverbindung, no Externe Quellen), then Kooperation as a
   // "nicht verfügbar" page with the "Bewerber zu Mitarbeiter umwandeln" card. No Inventar.
   const BEWERBER_AREAS = ["personendaten", "kontakte", "adressen", "systemdaten"];
-  const groups: { id: ProfilLevel; label: string; icon: string; flat?: boolean; tree: { label?: string; items: ProfilArea[] }[] }[] = !employee ? [
+  // `sections`: the page's sections when they differ from the side nav items (Beschäftigungsdaten: one Wino 1 section).
+  const groups: { id: ProfilLevel; label: string; icon: string; flat?: boolean; tree: { label?: string; items: ProfilArea[] }[]; sections?: ProfilArea[] }[] = !employee ? [
     { id: "stammdaten", label: "Stammdaten", icon: a.stammdaten, tree: [{ items: areas.filter((x) => BEWERBER_AREAS.includes(x.id)) }] },
-    { id: "beschaeftigung", label: "Kooperation", icon: a.cooperation, tree: [{ items: [] }] },
+    { id: "beschaeftigung", label: "Beschäftigungsdaten", icon: a.cooperation, tree: [{ items: [] }] },
   ] : [
     {
       id: "stammdaten",
       label: "Stammdaten",
       icon: a.stammdaten,
-      tree: [
-        { label: "Wino Daten", items: areas },
-        { label: "Externe Quellen", items: [wino1] },
-      ],
+      tree: [{ label: "Wino Daten", items: areas }],
     },
-    { id: "beschaeftigung", label: "Kooperation", icon: a.cooperation, tree: [{ items: verhaeltnis }] },
-    // No second level: the page is the Organigramm itself.
-    { id: "organigramm", label: "Organigramm", icon: a.mOvGroup, flat: true, tree: [{ items: beschAreas.filter((x) => x.id === "organigramm") }] },
+    {
+      id: "beschaeftigung",
+      label: "Beschäftigungsdaten",
+      icon: a.cooperation,
+      tree: [{ items: [...verhaeltnis, ...w1Nav] }],
+      sections: [...verhaeltnis, wino1],
+    },
+    // Organigramm (the groups of this person) and Über mich & Kompetenzen, both edited in the Organigramm workflow.
+    { id: "organigramm", label: "Organigramm", icon: a.mOvGroup, tree: [{ items: [...beschAreas.filter((x) => x.id === "organigramm"), ueber] }] },
     { id: "inventar", label: "Inventar & Infrastruktur", icon: a.inventory, tree: [{ items: invAreas }] },
     ...(own ? [] : [{ id: "berechtigungen" as ProfilLevel, label: "Wino Berechtigungen", icon: a.winoIconLogo, tree: [{ items: koopAreas.filter((x) => x.id === "zugang") }] }]),
   ];
   const group = groups.find((entry) => entry.id === level) ?? groups[0];
   // For now (Dave, Dec 2026) these levels are empty states: no second level, no cards, no Plausibilitäts Check.
-  // The data and workflows behind them stay in the code; remove a level here to show it again.
+  // The data and workflows behind them stay in the code; remove a level here to show it again. Areas marked `keep`
+  // (Beschäftigungsdaten from Wino 1) still show in such a level.
   const placeholder = EMPTY_LEVELS.includes(group.id);
-  if (placeholder) group.flat = true;
-  const sections = placeholder ? [] : group.tree.flatMap((t) => t.items);
+  for (const entry of groups) {
+    if (!EMPTY_LEVELS.includes(entry.id)) continue;
+    entry.tree = entry.tree.map((t) => ({ ...t, items: t.items.filter((x) => x.keep) })).filter((t) => t.items.length);
+    entry.sections = entry.sections?.filter((x) => x.keep);
+    if (!entry.tree.length) entry.flat = true;
+  }
+  const sections = group.sections ?? group.tree.flatMap((t) => t.items);
   const go = (target: ProfilLevel, id?: string) => {
     setLevel(target);
     setOpen((current) => ({ ...current, [target]: true }));
@@ -677,6 +719,7 @@ export function MitarbeiterProfil({
                   <span className="pp-area-label">
                     <Icon src={entry.icon} size={18} />
                     {entry.label}
+                    {entry.id === "organigramm" && noAbteilung ? <Icon src={a.onhold} size={16} className="ma-tree-open" /> : null}
                   </span>
                   <Icon src={expanded ? a.chevronDown : a.chevronDark} size={18} className={expanded ? undefined : "caret-side"} />
                 </button>
@@ -740,7 +783,7 @@ export function MitarbeiterProfil({
               <div className="mm-overview mm-convert ma-convert">
                 <header>
                   <Icon src={a.cooperation} size={22} />
-                  Kooperation Übersicht
+                  Beschäftigungsdaten Übersicht
                 </header>
                 <Halo />
                 <strong>
@@ -835,7 +878,7 @@ export function MitarbeiterProfil({
                     <>
                       <strong>{group.label} nicht verfügbar</strong>
                       <p>
-                        Eine Kooperation kann nur für Mitarbeiter erstellt werden.
+                        Beschäftigungsdaten gibt es nur für Mitarbeiter.
                         <br />
                         <button type="button" className="pp-empty-link" onClick={() => setConverting(true)}>
                           Wandle diese Person zuerst in einen Mitarbeiter um.
@@ -867,8 +910,8 @@ export function MitarbeiterProfil({
                   )}
                 </header>
                 {area.id === "wino1" ? (
-                  // Wino 1 Beschäftigungsdaten: the blocks of the former software in the new look
-                  // (Systemdaten, Bankverbindung, Fahrzeuge, Kontaktdaten, Adressen, Token und Schlüssel).
+                  // Beschäftigungsdaten (Wino 1): the blocks of the former software in the new look
+                  // (Allgemeine Daten, Bankverbindung, Fahrzeuge, Kontaktdaten, Token und Schlüssel, …).
                   <>
                     {employee ? (
                       <Wino1Blocks
@@ -883,9 +926,27 @@ export function MitarbeiterProfil({
                       />
                     ) : null}
                   </>
+                ) : area.id === "organigramm" && employee && noAbteilung ? (
+                  // Not in any Abteilung yet: Offen notice + empty card whose link opens the Organigramm workflow.
+                  <div className="ma-org-missing">
+                    <Notice tone="pending" title="Noch keiner Abteilung zugeordnet">
+                      {person.name} erscheint erst im Organigramm, wenn eine Abteilung mit Rolle und Zeitraum gesetzt ist.
+                    </Notice>
+                    <div className="pp-cards center">
+                      <DataCard
+                        card={{
+                          id: "ma-org-leer",
+                          empty: locked("organigramm")
+                            ? { icon: a.mOvGroup, title: "Noch keine Abteilung", lead: "", link: "" }
+                            : { icon: a.mOvGroup, title: "Noch keine Abteilung", lead: "Du kannst", link: "eine Abteilung hier zuordnen" },
+                        } as Card}
+                        onAdd={locked("organigramm") ? undefined : () => onEdit("organigramm")}
+                      />
+                    </div>
+                  </div>
                 ) : area.id === "organigramm" && employee ? (
-                  // Wissen Organigramm design, only the groups this person is in (their card marked).
-                  <OrganigrammOf person={person.name} />
+                  // The settings Organigramm (small cards), only the groups this person is in (their card marked).
+                  <OrganigrammFor person={person.name} mine />
                 ) : (
                 <div className={isEmpty ? "pp-cards center" : "pp-cards"}>
                   {area.cards.map((card, i) => (
@@ -1095,6 +1156,10 @@ export function MitarbeiterStammdatenWorkflow({
     photo: person.photo,
   }));
   const [saved, setSaved] = useState<string | null>(null);
+  // Systemdaten: Kostenstelle, Kostenträger, Homeoffice (Mitarbeiter only; stored with the Wino 1 record).
+  const employeeNow = isEmployee(person);
+  const [w1sys, setW1sys] = useState<W1System | null>(() => (employeeNow ? { ...wino1BlocksOf(w1BlocksInputOf(person)).system } : null));
+  const patchW1 = (partial: Partial<W1System>) => setW1sys((x) => (x ? { ...x, ...partial } : x));
   const s = draft.stamm;
   const patch = (partial: Partial<MaStamm>) => setDraft((d) => ({ ...d, stamm: { ...d.stamm, ...partial } }));
   const [bankFiles, setBankFiles] = useState<BankForm["files"]>([]);
@@ -1109,6 +1174,7 @@ export function MitarbeiterStammdatenWorkflow({
   // "Aktuell in Wino" cards on the right show the saved data right away.
   const save = (publish: boolean) => {
     applyDraft(person, draft);
+    if (w1sys) saveWino1Blocks(person.name, { system: w1sys });
     if (publish) {
       setSaved(null);
       setSnack({ id: Date.now(), message: "Änderungen gespeichert." });
@@ -1321,6 +1387,19 @@ export function MitarbeiterStammdatenWorkflow({
                   <Field label="HRM Zuständigkeit">
                     <Select value={s.hrm} onChange={(v) => patch({ hrm: v })} options={HRM_NAMES().length ? HRM_NAMES() : ["Julia Heigl"]} />
                   </Field>
+                  {w1sys ? (
+                    <>
+                      <Field label="Kostenstelle">
+                        <Text value={w1sys.kostenstelle} onChange={(v) => patchW1({ kostenstelle: v })} />
+                      </Field>
+                      <Field label="Kostenträger">
+                        <Text value={w1sys.kostentraeger} onChange={(v) => patchW1({ kostentraeger: v })} />
+                      </Field>
+                      <Field label="Homeoffice">
+                        <Select value={w1sys.homeoffice ? "Ja" : "Nein"} onChange={(v) => patchW1({ homeoffice: v === "Ja" })} options={["Ja", "Nein"]} />
+                      </Field>
+                    </>
+                  ) : null}
                 </>
               )}
             </form>
