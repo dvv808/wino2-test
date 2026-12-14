@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import * as a from "../../assets/index";
 import { AuthorNote, Icon } from "../../ui";
 import { member } from "../../manager/hrmTeam";
-import { addDays, hhmm, parseIso } from "./calendarData";
+import { hhmm, parseIso } from "./calendarData";
 import { GENEHMIGER, type HomeofficeAntrag } from "./homeoffice";
+import { ABW_GENEHMIGER, OWN_ABWESENHEITEN, abwZeit } from "./yearSeed";
 import { wbCounts } from "./WeiterbildungCal";
 import { ME } from "../../chat/chatStore";
 
@@ -32,42 +33,23 @@ type Beantragung = {
   action?: string;
 };
 
-function demo(today: string): Beantragung[] {
-  return [
-    {
-      id: "dv-sonstiges",
-      title: "DV Sonstiges",
-      lines: [`${dmy(addDays(today, 7))} - ${dmy(addDays(today, 9))}`, "08:00 - 12:00 Uhr"],
-      status: "offen",
-    },
-    {
-      id: "dv-arzt",
-      title: "DV Arzt",
-      lines: [dmy(addDays(today, -6)), "1 Tag"],
-      status: "info",
-      info: "Der Bericht des DV-Arztes ist nicht aktuell und entspricht nicht dem angegebenen Datum. Bitte aktuellen Bericht nachreichen.",
-      by: GENEHMIGER.name,
-      action: "DV Arzt editieren",
-    },
-    {
-      id: "pflegeurlaub",
-      title: "Pflegeurlaub",
-      lines: [`${dmy(addDays(today, 20))} - ${dmy(addDays(today, 26))}`, "7 Tage"],
-      status: "offen",
-    },
-    {
-      id: "urlaub",
-      title: "Urlaub",
-      lines: [`${dmy(addDays(today, 40))} - ${dmy(addDays(today, 44))}`, "5 Tage"],
-      status: "genehmigt",
-    },
-  ];
+/** Julia's Urlaub, Pflegeurlaub and Dienstverhinderungen: the same as in her Kalender (yearSeed.ts). */
+function demo(): (Beantragung & { day: string })[] {
+  return OWN_ABWESENHEITEN.filter((x) => x.art !== "Krank").map((x) => ({
+    id: x.id,
+    day: x.von,
+    title: x.art,
+    lines: [x.von === x.bis ? dmy(x.von) : `${dmy(x.von)} - ${dmy(x.bis)}`, x.start !== undefined && x.end !== undefined ? `${hhmm(x.start)} - ${hhmm(x.end)} Uhr` : abwZeit(x)],
+    status: x.status === "beantragt" ? "offen" : x.status === "genehmigt" ? "genehmigt" : "info",
+    info: x.status === "zurueckgesetzt" ? x.statusKommentar : undefined,
+    by: x.status === "zurueckgesetzt" ? ABW_GENEHMIGER : undefined,
+    action: x.status === "zurueckgesetzt" ? `${x.art} editieren` : undefined,
+  }));
 }
 
 export function beantragungen(antraege: HomeofficeAntrag[], today: string): Beantragung[] {
-  const homeoffice = [...antraege]
-    .sort((x, y) => x.day.localeCompare(y.day) || x.start - y.start)
-    .map<Beantragung>((x) => ({
+  const homeoffice = [...antraege].sort((x, y) => x.day.localeCompare(y.day) || x.start - y.start).map<Beantragung & { day: string }>((x) => ({
+      day: x.day,
       id: x.id,
       title: "Homeoffice",
       lines: [dmy(x.day), `${hhmm(x.start)} - ${hhmm(x.end)}`],
@@ -77,7 +59,9 @@ export function beantragungen(antraege: HomeofficeAntrag[], today: string): Bean
       by: x.status === "zurueckgesetzt" ? x.entschiedenVon ?? GENEHMIGER.name : undefined,
       action: x.status === "zurueckgesetzt" ? "Homeoffice neu beantragen" : undefined,
     }));
-  return [...homeoffice, ...demo(today)];
+  // Upcoming first (soonest on top), then the past ones (newest on top).
+  const key = (x: { day: string }) => (x.day >= today ? `0${x.day}` : `1${String(99999999 - Number(x.day.replace(/-/g, "")))}`);
+  return [...homeoffice, ...demo()].sort((x, y) => key(x).localeCompare(key(y)));
 }
 
 /** Numbers for the Aktivitäten entry and the Beantragungen row: infos need action, open ones wait. */

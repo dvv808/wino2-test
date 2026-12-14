@@ -5,6 +5,7 @@ import { useWorkflow } from "../workflow";
 import { bioOf, defaultBio, isFemaleRole, kompetenzenOf, useKompetenzenVersion } from "./kompetenzen";
 import { ABTEILUNGEN, member, slugOf, type TeamMember } from "./hrmTeam";
 import { firmenMail, firmenPhone, useInfra } from "./infrastruktur";
+import { endetAm, isEhemalig, useAufloesungVersion } from "./aufloesung";
 
 /**
  * The profile card of the Mitarbeiter tab: the partner dashboard card (Figma 20638:17154) for an employee.
@@ -23,6 +24,7 @@ export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage
   const [tab, setTab] = useState<"kontakt" | "abteilung" | "kompetenzen">("kontakt");
   const [flipped, setFlipped] = useState(false);
   useKompetenzenVersion();
+  useAufloesungVersion();
   useInfra();
   const { phone, mail } = contactOf(person);
   const dept = ABTEILUNGEN.find((d) => d.name === person.abteilung);
@@ -75,7 +77,11 @@ export function MitarbeiterCard({ person, onPage }: { person: TeamMember; onPage
         <>
           <div className="pd-identity">
             <h1 title={person.name}>{person.name}</h1>
-            <span className={person.typ && person.typ !== "Mitarbeiter" ? "pd-chip type-einfach" : "pd-chip type-kunde"}>{person.typ ?? "Mitarbeiter"}</span>
+            <span className={endetAm(person) || isEhemalig(person) ? "pd-chip ending" : person.typ && person.typ !== "Mitarbeiter" ? "pd-chip type-einfach" : "pd-chip type-kunde"}>
+              {person.typ ?? "Mitarbeiter"}
+              {isEhemalig(person) ? " ehemalig" : null}
+              {endetAm(person) ? <em className="chip-until"> bis {endetAm(person)}</em> : null}
+            </span>
             <span className="pd-avatar ma-card-avatar">
               {/* The rings of the Wissen Organigramm person card (Wino - Concepts 21910:1424237). */}
               <img className="ma-card-rings" src={a.woPopRings} alt="" />

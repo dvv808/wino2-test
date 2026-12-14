@@ -295,7 +295,7 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
       <div className="module-group">
         {MODULES.map((module) => {
           // HRM → Mail: the HR shared mailbox (hr@); HRM → Notizen: the HRM notebook.
-          const id = module.label === "Mail" ? "mail" : module.label === "Notizen" ? "notizen" : null;
+          const id = module.label === "Mail" ? "mail" : module.label === "Notizen" ? "notizen" : module.label === "Workflows" ? "workflows" : null;
           return (
             <button type="button" className={id && !settings && tab === id ? "module-pill ghost active" : "module-pill ghost"} key={module.label} onClick={id ? () => onTab(id) : undefined}>
               <Icon src={module.icon} size={24} />

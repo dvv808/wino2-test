@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { StepFade, WaveStepper } from "../stepperOverflow";
 import * as a from "../assets/index";
-import { BESCH_AREAS, beschaeftigungOf, dienstCard, dienstDone, entgeltCard, entgeltDone, organigrammCard, type BeschAreaId } from "./beschaeftigung";
+import { BESCH_AREAS, beschaeftigungOf, saveBeschaeftigung, dienstCard, dienstDone, entgeltCard, entgeltDone, organigrammCard, type BeschAreaId } from "./beschaeftigung";
 import { useOrganigramm, zStatus, zuordnungenOf } from "./organigramm";
 import { ContextMenu, DateField, Icon, Notice, Snackbar } from "../ui";
-import { DataCard, EmptyGlyph, focusForm } from "../person/cards";
+import { DataCard, EmptyGlyph, ThinIcon, focusForm } from "../person/cards";
 import { DmsUpload } from "../dms/upload";
 import { BankFields, ContactFields, Drop, Field, Select, Text } from "../person/forms";
 import type { BankForm } from "../person/stammdaten";
@@ -21,9 +21,9 @@ import { saveWino1Blocks, wino1BlocksOf, type W1BlocksInput, type W1System } fro
 import { KompetenzenEditor } from "./KompetenzenEditor";
 import { bioOf, defaultBio, isFemaleRole, kompetenzenOf, useKompetenzenVersion } from "./kompetenzen";
 import { OrganigrammFor } from "./HrmSettings";
-import { aufloesungCard, aufloesungOf, endetAm, ehemaligAb, isEhemalig, partnertypLabel, useAufloesungVersion } from "./aufloesung";
+import { AUFLOESUNG_ARTEN, OFFBOARDING_CHECKS, aufloesungCard, aufloesungOf, endetAm, ehemaligAb, isEhemalig, offboard, partnertypLabel, useAufloesungVersion, type AufloesungArt } from "./aufloesung";
 import { KooperationCreate } from "./KooperationCreate";
-import { KOOP_AREAS, koopAreaDone, koopCards, vertragOf, vertragSigned, zugangAktiv, zugangOf, type KoopAreaId } from "./kooperation";
+import { KOOP_AREAS, WINO_USER, koopAreaDone, koopCards, vertragOf, vertragSigned, zugangAktiv, zugangOf, type KoopAreaId } from "./kooperation";
 import {
   ABTEILUNGEN,
   WEB,
@@ -426,7 +426,10 @@ export function MaBizCard({ person, stamm }: { person: TeamMember; stamm?: MaSta
           {employee ? <img className="ma-bizcard-dot" src={a.statusDot} alt="Online" /> : null}
         </span>
         <div className="ma-bizcard-who">
-          <span className={employee && !isEhemalig(person) ? "chip kunde" : "chip einfach"}>{employee ? `${weiblich ? "Mitarbeiterin" : "Mitarbeiter"}${isEhemalig(person) ? " ehemalig" : ""}` : person.typ}</span>
+          <span className={employee && (isEhemalig(person) || endetAm(person)) ? "chip ending" : employee ? "chip kunde" : "chip einfach"}>
+            {employee ? `${weiblich ? "Mitarbeiterin" : "Mitarbeiter"}${isEhemalig(person) ? " ehemalig" : ""}` : person.typ}
+            {employee && endetAm(person) ? <em className="chip-until"> bis {endetAm(person)}</em> : null}
+          </span>
           <span className="ma-bizcard-name">
             {employee ? (
               <span className="ma-bizcard-mark">
@@ -480,6 +483,9 @@ export function MitarbeiterProfil({
   const [level, setLevel] = useState<ProfilLevel>(startLevel);
   // Bewerber → Mitarbeiter (as Einfache Person → Interessent in the Maklermandat): card, then a confirm dialog.
   const [converting, setConverting] = useState(false);
+  // Header ⋮ → Mitarbeiter entfernen: the Offboarding dialog (date, checklist → HRM workflow).
+  const [removing, setRemoving] = useState(false);
+  const [removedSnack, setRemovedSnack] = useState<string | null>(null);
   const [, rerender] = useState(0);
   const [w1Edit, setW1Edit] = useState<W1CardId | null>(null);
   useWino1Version();
@@ -767,8 +773,25 @@ export function MitarbeiterProfil({
               <button type="button" className="fg-head-search" aria-label="Suche">
                 <Icon src={a.searchDark} size={18} />
               </button>
+              {employee && !own && !isEhemalig(person) && !endetAm(person) ? (
+                <span className="fg-head-more">
+                  <ContextMenu label="Weitere Aktionen" items={[{ label: "Mitarbeiter entfernen", icon: a.trash, danger: true, onSelect: () => setRemoving(true) }]} />
+                </span>
+              ) : null}
             </span>
           </header>
+          {removing ? (
+            <OffboardDialog
+              person={person}
+              onCancel={() => setRemoving(false)}
+              onConfirm={(ende, art, checks) => {
+                offboard(person, ende, art, checks, WINO_USER);
+                setRemoving(false);
+                setRemovedSnack(`${person.name} wird am ${ende} offboardet. ${checks.length} Aufgaben wurden an HRM übergeben.`);
+              }}
+            />
+          ) : null}
+          {removedSnack ? <Snackbar key={removedSnack} message={removedSnack} onClose={() => setRemovedSnack(null)} /> : null}
 
           <div className="pp-strip">
             <div className="pp-strip-main">
@@ -844,9 +867,13 @@ export function MitarbeiterProfil({
             <ConvertDialog
               person={person}
               onCancel={() => setConverting(false)}
-              onConfirm={() => {
+              onConfirm={(eintritt, probezeit) => {
                 // The new Mitarbeiter lands on the Profil's Stammdaten page (Beschäftigungsdaten still to fill).
                 convertToMitarbeiter(person, "");
+                // Eintrittsdatum and Probezeit from the dialog go into the Anstellung / Beschäftigungsdaten.
+                const [tag, monat, jahr] = eintritt.split(".");
+                person.anstellung = { ...anstellungOf(person), eintrittTag: tag, eintrittMonat: monat, eintrittJahr: jahr };
+                saveBeschaeftigung(person, { ...beschaeftigungOf(person, person.anstellung), eintritt, vorrueckungsstichtag: eintritt, probezeit });
                 setConverting(false);
                 rerender((v) => v + 1);
                 go("stammdaten");
@@ -898,7 +925,8 @@ export function MitarbeiterProfil({
               <section className="pp-section" id={`ma-area-${area.id}`} key={area.id}>
                 <header className="pp-section-head">
                   <span className="pp-section-title">
-                    <Icon src={area.icon} size={32} />
+                    {/* One line width for every section icon (sources differ in viewBox and stroke). */}
+                    <ThinIcon src={area.icon} size={32} stroke={1.5} glyph={24} />
                     {area.label}
                   </span>
                   {area.readonly || locked(area.id) ? (
@@ -996,8 +1024,26 @@ const MA_FEATURES = ["Beschäftigungsdaten", "Inventar, Schlüssel & Badges, Ben
  * Interessenten": the compact dark card with Bewerber → Mitarbeiter, what the person gets, Abbrechen / Bestätigen.
  * The Abteilung is set right after, in the Beschäftigungsdaten of the Stammdaten Workflow.
  */
-function ConvertDialog({ person, onCancel, onConfirm }: { person: TeamMember; onCancel: () => void; onConfirm: () => void }) {
+const PROBEZEIT_OPTIONEN = ["1 Monat (§ 19 AngG)", "2 Wochen", "Keine Probezeit", "Eigenes Datum"];
+const PROBEZEIT_WERT: Record<string, string> = { "1 Monat (§ 19 AngG)": "1 Monat", "2 Wochen": "2 Wochen", "Keine Probezeit": "Keine" };
+const validDate = (d: string, m: string, y: string) =>
+  /^\d{1,2}$/.test(d) && /^\d{1,2}$/.test(m) && /^\d{4}$/.test(y) && +d >= 1 && +d <= 31 && +m >= 1 && +m <= 12;
+const dmyOf = (d: string, m: string, y: string) => `${d.padStart(2, "0")}.${m.padStart(2, "0")}.${y}`;
+
+function ConvertDialog({ person, onCancel, onConfirm }: { person: TeamMember; onCancel: () => void; onConfirm: (eintritt: string, probezeit: string) => void }) {
   const s = stammOf(person);
+  // Start date and Probezeit (predefined or own end date).
+  const [start, setStart] = useState({ d: "", m: "", y: "" });
+  const [probe, setProbe] = useState(PROBEZEIT_OPTIONEN[0]);
+  const [probeBis, setProbeBis] = useState({ d: "", m: "", y: "" });
+  const [tried, setTried] = useState(false);
+  const startOk = validDate(start.d, start.m, start.y);
+  const own = probe === "Eigenes Datum";
+  const probeOk = !own || validDate(probeBis.d, probeBis.m, probeBis.y);
+  const confirm = () => {
+    if (!startOk || !probeOk) return setTried(true);
+    onConfirm(dmyOf(start.d, start.m, start.y), own ? `bis ${dmyOf(probeBis.d, probeBis.m, probeBis.y)}` : PROBEZEIT_WERT[probe]);
+  };
   const name = [s.vorname, s.nachname].filter(Boolean).join(" ") || person.name;
   // Only what was entered: Telefon / Mail Privat (Bewerber have no Firma contacts).
   const contacts = [
@@ -1069,13 +1115,124 @@ function ConvertDialog({ person, onCancel, onConfirm }: { person: TeamMember; on
               ))}
             </ul>
           </div>
+          <div className="umw-fields">
+            <Field label="Eintrittsdatum (Start)" required>
+              <DateField day={start.d} month={start.m} year={start.y} onDay={(d) => setStart({ ...start, d })} onMonth={(m) => setStart({ ...start, m })} onYear={(y) => setStart({ ...start, y })} />
+            </Field>
+            {tried && !startOk ? <span className="off-error">Bitte ein gültiges Eintrittsdatum angeben.</span> : null}
+            <Field label="Probezeit Dauer">
+              <Select value={probe} onChange={setProbe} options={PROBEZEIT_OPTIONEN} />
+            </Field>
+            {own ? (
+              <Field label="Probezeit bis" required>
+                <DateField day={probeBis.d} month={probeBis.m} year={probeBis.y} onDay={(d) => setProbeBis({ ...probeBis, d })} onMonth={(m) => setProbeBis({ ...probeBis, m })} onYear={(y) => setProbeBis({ ...probeBis, y })} />
+              </Field>
+            ) : null}
+            {tried && !probeOk ? <span className="off-error">Bitte ein gültiges Datum für das Ende der Probezeit angeben.</span> : null}
+          </div>
         </div>
         <footer className="umw-foot">
           <button type="button" className="btn-secondary" onClick={onCancel}>
             Abbrechen
           </button>
-          <button type="button" className="btn-primary" onClick={onConfirm}>
+          <button type="button" className="btn-primary" onClick={confirm}>
             Umwandlung bestätigen
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Mitarbeiter entfernen (Profil header ⋮): built like the Umwandlung dialog. Offboarding-Datum (last day), Art der
+ * Auflösung, and the HRM checklist: every ticked item becomes a To-Do of the "Offboarding" workflow.
+ */
+function OffboardDialog({ person, onCancel, onConfirm }: { person: TeamMember; onCancel: () => void; onConfirm: (ende: string, art: AufloesungArt, checks: string[]) => void }) {
+  const s = stammOf(person);
+  const name = [s.vorname, s.nachname].filter(Boolean).join(" ") || person.name;
+  const [day, setDay] = useState("");
+  const [month, setMonth] = useState("");
+  const [year, setYear] = useState("");
+  const [art, setArt] = useState<AufloesungArt>("Einvernehmliche Auflösung");
+  const [checks, setChecks] = useState<string[]>(OFFBOARDING_CHECKS.map((c) => c.id));
+  const [tried, setTried] = useState(false);
+  const ende = `${day.padStart(2, "0")}.${month.padStart(2, "0")}.${year}`;
+  const valid = /^\d{1,2}$/.test(day) && /^\d{1,2}$/.test(month) && /^\d{4}$/.test(year) && !Number.isNaN(new Date(`${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T12:00:00`).getTime());
+  const toggle = (id: string) => setChecks((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+  return (
+    <div className="umw-modal" role="dialog" aria-label="Mitarbeiter entfernen">
+      <button type="button" className="wmodal-scrim" aria-label="Schließen" onClick={onCancel} />
+      <div className="umw-body off-body">
+        <header className="review-titlebar">
+          <span className="review-titlebar-label">Mitarbeiter entfernen</span>
+          <button type="button" className="review-titlebar-close" aria-label="Schließen" onClick={onCancel}>
+            <Icon src={a.iconCloseDark} size={12} />
+          </button>
+        </header>
+        <div className="umw-content">
+          <Halo size={96} icon={40} />
+          <h2 className="ma-umw-title">
+            <span>Offboarding:</span>
+            <strong>{name}</strong>
+          </h2>
+          <div className="umw-panel ma-umw-panel">
+            <span className="pp-card-shape" aria-hidden="true" />
+            <div className="ma-bizcard ma-umw-card">
+              <img className="ma-bizcard-bg" src={a.maCardBg} alt="" />
+              <img className="ma-bizcard-deco" src={a.maCardDeco} alt="" />
+              <img className="ma-bizcard-w" src={a.maCardW} alt="" />
+              <div className="ma-umw-head">
+                <span className={person.photo ? "ma-bizcard-photo" : "ma-bizcard-photo none"}>
+                  {person.photo ? <img src={person.photo} alt="" /> : <img src={a.bewerberAvatar} alt="" />}
+                </span>
+                <span className="ma-umw-copy">
+                  <span className="ma-umw-chips">
+                    <span className="chip kunde">Mitarbeiter</span>
+                    <Icon src={a.arrowRight} size={17} className="ma-umw-arrow" />
+                    <span className="chip ending">
+                      Mitarbeiter{valid ? <em className="chip-until"> bis {ende}</em> : " ehemalig"}
+                    </span>
+                  </span>
+                  <strong>{name}</strong>
+                  <span>{person.role}{person.abteilung ? ` · ${person.abteilung}` : ""}</span>
+                </span>
+              </div>
+            </div>
+            <div className="off-fields">
+              <Field label="Offboarding-Datum (letzter Arbeitstag)" required>
+                <DateField day={day} month={month} year={year} onDay={setDay} onMonth={setMonth} onYear={setYear} />
+              </Field>
+              {tried && !valid ? <span className="off-error">Bitte ein gültiges Datum angeben (TT MM JJJJ).</span> : null}
+              <Field label="Art der Auflösung">
+                <Select value={art} onChange={(v) => setArt(v as AufloesungArt)} options={[...AUFLOESUNG_ARTEN]} />
+              </Field>
+            </div>
+            <p>Checkliste für HRM – jeder Punkt wird als To-Do im Workflow „Offboarding: {name}“ angelegt:</p>
+            <ul className="off-checks">
+              {OFFBOARDING_CHECKS.map((c) => (
+                <li key={c.id}>
+                  <label>
+                    <input type="checkbox" checked={checks.includes(c.id)} onChange={() => toggle(c.id)} />
+                    <span>
+                      <strong>{c.title}</strong>
+                      <small>
+                        {c.detail} · {c.days === 0 ? "am Offboarding-Tag" : c.days < 0 ? `${-c.days} Tage davor` : `${c.days} Tage danach`}
+                      </small>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <p className="off-note">Bis zum Offboarding-Datum bleibt die Person Mitarbeiter, danach „Mitarbeiter ehemalig“. Die Organigramm-Zuordnungen enden an diesem Tag.</p>
+          </div>
+        </div>
+        <footer className="umw-foot">
+          <button type="button" className="btn-secondary" onClick={onCancel}>
+            Abbrechen
+          </button>
+          <button type="button" className="btn-primary" onClick={() => (valid ? onConfirm(ende, art, checks) : setTried(true))}>
+            Prozess starten...
           </button>
         </footer>
       </div>

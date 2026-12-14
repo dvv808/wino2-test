@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as a from "../assets/index";
 import { addDays, parseIso, weekStart } from "../home/calendar/calendarData";
 import { loadAntraege, onAntraegeChange } from "../home/calendar/homeoffice";
@@ -21,25 +21,62 @@ const dmy = (day: string) => {
 
 type Tone = "pink" | "yellow" | "green";
 
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * A number that counts softly to its value (ease-out, ~0.9 s): from 0 when it first shows, from the old value when
+ * the Mitarbeiter side nav changes it. `format` renders the running value (pad, tausend, + "h").
+ */
+function Count({ value, format, delay = 0 }: { value: number; format: (n: number) => string; delay?: number }) {
+  const [shown, setShown] = useState(() => (reducedMotion() ? value : 0));
+  const from = useRef(shown);
+  useEffect(() => {
+    if (reducedMotion()) {
+      setShown(value);
+      return;
+    }
+    const start = from.current;
+    let raf = 0;
+    let t0 = 0;
+    const step = (t: number) => {
+      if (!t0) t0 = t + delay;
+      const k = Math.min(1, Math.max(0, (t - t0) / 900));
+      const eased = 1 - Math.pow(1 - k, 3);
+      const next = start + (value - start) * eased;
+      from.current = next;
+      setShown(next);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, delay]);
+  return <>{format(Math.round(shown))}</>;
+}
+
+/** Stagger index for the CSS entrance animations. */
+const at = (i: number) => ({ "--i": i }) as CSSProperties;
+
 /** The small rounded badge with an up/down arrow and a number. */
 function Trend({ value, up, tone }: { value: number; up: boolean; tone: Tone }) {
   return (
     <span className={`hd-trend ${tone}`}>
       <img className={up ? "" : "down"} src={a.hrmTrend} alt={up ? "gestiegen" : "gesunken"} width={10} height={5} />
-      {pad(value)}
+      <Count value={value} format={pad} delay={250} />
     </span>
   );
 }
 
-function Kpi({ icon, value, label, trend, note, flip }: { icon: string; value: string; label: string; trend: ReactNode; note: string; flip?: boolean }) {
+function Kpi({ icon, value, unit = "", label, trend, note, flip, i = 0 }: { icon: string; value: number; unit?: string; label: string; trend: ReactNode; note: string; flip?: boolean; i?: number }) {
   return (
-    <div className={flip ? "hd-kpi flip" : "hd-kpi"}>
+    <div className={flip ? "hd-kpi flip" : "hd-kpi"} style={at(i)}>
       <img className="hd-waves" src={a.hrmWaves} alt="" />
       <div className="hd-kpi-top">
         <span className="hd-bubble">
           <Icon src={icon} size={24} />
         </span>
-        <strong>{value}</strong>
+        <strong>
+          <Count value={value} format={(n) => tausend(n) + unit} delay={i * 80} />
+        </strong>
       </div>
       <p className="hd-kpi-label">{label}</p>
       <p className="hd-kpi-foot">
@@ -55,7 +92,9 @@ function Counter({ value, label, icon, flip, onClick }: { value: number; label: 
   return (
     <button type="button" className={flip ? "hd-counter flip" : "hd-counter"} onClick={onClick} disabled={!onClick}>
       <span className="hd-counter-copy">
-        <strong>{pad(value)}</strong>
+        <strong>
+          <Count value={value} format={pad} />
+        </strong>
         <small>{label}</small>
       </span>
       <span className="hd-counter-icon">
@@ -72,10 +111,12 @@ function Bars({ bars, wide }: { bars: Bar[]; wide?: boolean }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
   return (
     <div className={wide ? "hd-bars wide" : "hd-bars"} style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}>
-      {bars.map((bar) => (
-        <div className="hd-bar-col" key={bar.label}>
+      {bars.map((bar, i) => (
+        <div className="hd-bar-col" key={bar.label} style={at(i)}>
           <div className="hd-bar-area">
-            <span className="hd-bar-value">{pad(bar.value)}</span>
+            <span className="hd-bar-value">
+              <Count value={bar.value} format={pad} delay={200 + i * 90} />
+            </span>
             <span className={`hd-bar-track ${bar.tone ?? ""}`} style={{ height: `${Math.max(bar.value ? 14 : 4, (bar.value / max) * 151)}px` }}>
               <span className="hd-bar-fill" />
             </span>
@@ -230,14 +271,14 @@ export function HrmDashboard({ onTab, exportSlot }: { onTab: (tab: string) => vo
           </header>
           <div className="hd-zeit-body">
             <div className="hd-kpis">
-              <Kpi icon={a.mbHoliday} value={tausend(urlaub)} label="Urlaubstage verbraucht" trend={<Trend value={hoherRest} up={false} tone="pink" />} note="hoher Resturlaub" />
-              <Kpi flip icon={a.house} value={`${tausend(homeofficeStunden)}h`} label="Homeoffice gesamt" trend={<Trend value={homeofficeKnapp} up tone="yellow" />} note="knapp/über 30%" />
-              <Kpi icon={a.mbSickness} value={tausend(krank)} label="Krankenstand" trend={<Trend value={krankDelta} up={krankDelta > 0} tone={krankDelta > 0 ? "pink" : "green"} />} note="seit letzter Woche" />
-              <Kpi flip icon={a.mbBlocked} value={`${tausend(dv)}h`} label="Dienstverhinderung gesamt" trend={<Trend value={dvDelta} up={dvDelta > 0} tone={dvDelta > 0 ? "yellow" : "green"} />} note="seit letzter Woche" />
+              <Kpi i={0} icon={a.mbHoliday} value={urlaub} label="Urlaubstage verbraucht" trend={<Trend value={hoherRest} up={false} tone="pink" />} note="hoher Resturlaub" />
+              <Kpi i={1} flip icon={a.house} value={homeofficeStunden} unit="h" label="Homeoffice gesamt" trend={<Trend value={homeofficeKnapp} up tone="yellow" />} note="knapp/über 30%" />
+              <Kpi i={2} icon={a.mbSickness} value={krank} label="Krankenstand" trend={<Trend value={krankDelta} up={krankDelta > 0} tone={krankDelta > 0 ? "pink" : "green"} />} note="seit letzter Woche" />
+              <Kpi i={3} flip icon={a.mbBlocked} value={dv} unit="h" label="Dienstverhinderung gesamt" trend={<Trend value={dvDelta} up={dvDelta > 0} tone={dvDelta > 0 ? "yellow" : "green"} />} note="seit letzter Woche" />
             </div>
             <div className="hd-zeit-chart">
-              {zeitGroups.map((group) => (
-                <div className="hd-zeit-group" key={group.label}>
+              {zeitGroups.map((group, gi) => (
+                <div className="hd-zeit-group" key={group.label} style={at(gi)}>
                   <Icon src={group.icon} size={24} />
                   <span className="hd-zeit-group-label">{group.label}</span>
                   <Bars bars={group.bars} />
@@ -260,12 +301,14 @@ export function HrmDashboard({ onTab, exportSlot }: { onTab: (tab: string) => vo
             <Counter value={status("genehmigt")} label="genehmigt" icon={a.confirm} onClick={() => onTab("antraege")} />
           </div>
           <div className="hd-tiles" role="img" aria-label={groups.map((g) => `${g.count} ${g.label}`).join(", ")}>
-            {groups.flatMap((g, gi) => Array.from({ length: tiles[gi] }, (_, i) => <span className={`hd-tile ${g.id}`} key={`${g.id}-${i}`} />))}
-            {antraege.length ? null : Array.from({ length: TILES }, (_, i) => <span className="hd-tile empty" key={i} />)}
+            {groups
+              .flatMap((g, gi) => Array.from({ length: tiles[gi] }, (_, i) => ({ id: g.id, key: `${g.id}-${i}` })))
+              .map((t, n) => <span className={`hd-tile ${t.id}`} key={t.key} style={at(n)} />)}
+            {antraege.length ? null : Array.from({ length: TILES }, (_, i) => <span className="hd-tile empty" key={i} style={at(i)} />)}
           </div>
           <ul className="hd-legend">
-            {groups.map((g) => (
-              <li key={g.id}>
+            {groups.map((g, gi) => (
+              <li key={g.id} style={at(gi)}>
                 <span className={`hd-dot ${g.id}`} />
                 <Icon src={g.icon} size={24} />
                 {g.count} {g.label}

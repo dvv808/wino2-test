@@ -40,7 +40,11 @@ export type Aufloesung = {
   status: "entwurf" | "abgeschlossen";
   erstelltVon: string;
   erstelltAm: string;
+  /** "Mitarbeiter entfernen" (Profil header ⋮): the HRM Offboarding checklist, a To-Do each in the Offboarding workflow. */
+  todos?: OffboardingTodo[];
 };
+
+export type OffboardingTodo = { id: string; title: string; detail: string; /** yyyy-mm-dd */ due: string; done?: boolean };
 
 export const blankAufloesung = (): Aufloesung => ({
   art: "",
@@ -181,3 +185,55 @@ export function aufloesungCard(r: Aufloesung, person: TeamMember): Card {
     ],
   };
 }
+
+/**
+ * Offboarding (Profil header ⋮ → Mitarbeiter entfernen): what HRM has to do when someone leaves. Each picked item
+ * becomes a To-Do in the "Offboarding: <Name>" workflow (HRM → Workflows, the person's Workflows), due relative
+ * to the Offboarding-Datum (negative = days before).
+ */
+export const OFFBOARDING_CHECKS: { id: string; title: string; detail: string; days: number }[] = [
+  { id: "gespraech", title: "Austrittsgespräch führen", detail: "Feedback, Übergabe und offene Fragen klären", days: -10 },
+  { id: "uebergabe", title: "Übergabe der Kunden & Aufgaben", detail: "Kunden, Workflows und To-Dos an Kolleg:innen übertragen", days: -7 },
+  { id: "endabrechnung", title: "Endabrechnung an die Personalverrechnung", detail: "Resturlaub, Zeitkonto, Urlaubsersatzleistung (§ 10 UrlG)", days: -5 },
+  { id: "inventar", title: "Inventar, Schlüssel & Badges zurücknehmen", detail: "Laptop, Handy, Büroschlüssel, Zugangskarte", days: 0 },
+  { id: "zugang", title: "Wino Zugang & Microsoft 365 sperren", detail: "Am letzten Arbeitstag nach Dienstende", days: 0 },
+  { id: "postfach", title: "Postfach & Durchwahl übergeben", detail: "Weiterleitung einrichten, Durchwahl freigeben", days: 1 },
+  { id: "oegk", title: "ÖGK Abmeldung", detail: "Innerhalb von 7 Tagen nach dem Ende", days: 3 },
+  { id: "zeugnis", title: "Dienstzeugnis ausstellen (§ 39 AngG)", detail: "Auf Verlangen, schriftlich", days: 7 },
+];
+
+const addDays = (iso: string, days: number) => {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Mitarbeiter entfernen: closes the Dienstverhältnis on `ende` and creates the Offboarding To-Dos. */
+export function offboard(person: TeamMember, ende: string, art: AufloesungArt, checks: string[], by: string) {
+  const iso = isoDate(ende);
+  if (!iso) return;
+  const todos = OFFBOARDING_CHECKS.filter((c) => checks.includes(c.id)).map((c) => ({ id: c.id, title: c.title, detail: c.detail, due: addDays(iso, c.days) }));
+  const now = new Date();
+  saveAufloesung(person, {
+    ...blankAufloesung(),
+    art,
+    ende,
+    erklaertAm: `${String(now.getDate()).padStart(2, "0")}.${String(now.getMonth() + 1).padStart(2, "0")}.${now.getFullYear()}`,
+    urlaub: URLAUB_OPTIONEN[0],
+    status: "abgeschlossen",
+    erstelltVon: by,
+    erstelltAm: now.toISOString().slice(0, 10),
+    todos,
+  });
+}
+
+/** Ticks an Offboarding To-Do off (or on again). */
+export function toggleOffboardingTodo(name: string, id: string) {
+  const person = TEAM.find((m) => m.name === name);
+  const r = store[name];
+  if (!person || !r?.todos) return;
+  saveAufloesung(person, { ...r, todos: r.todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) });
+}
+
+/** Every person with an Offboarding (for HRM → Workflows). */
+export const offboardings = () => Object.entries(store).filter(([, r]) => r.todos?.length).map(([name, r]) => ({ name, r }));

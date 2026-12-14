@@ -393,6 +393,21 @@ const WO_CARD_PATH =
  * the rings top left, contact rail Chat / Mail / Telefon on the right edge, name in Syncopate, job pill, bio, then one
  * panel with Rolle (group + Mitglied / Funktionen) and Kompetenzen.
  */
+/** The person card overlay for anyone by name (e.g. the chat header): their Mitglied group, else any group they sit in. */
+export function PersonPopFor({ name, onClose }: { name: string; onClose: () => void }) {
+  const groups = useOrganigramm();
+  const all = groups.flatMap((g) => g.people.map((p) => ({ g, p }))).filter((x) => x.p.name === name);
+  const hit = all.find((x) => x.p.member) ?? all[0];
+  const group: OrgGroup = hit?.g ?? ({ id: "", name: member(name)?.abteilung ?? "", people: [] } as unknown as OrgGroup);
+  const person: OrgPerson = hit?.p ?? ({ name, member: true, fns: [] } as unknown as OrgPerson);
+  const entry = entryOf(person, group);
+  const m = member(name);
+  const eintritt = m && !person.extern ? beschaeftigungOf(m, anstellungOf(m)).eintritt : "";
+  const z = m && group.id ? zuordnungenOf(name, eintritt).find((x) => x.gruppe === group.id && zStatus(x) === "aktiv") : undefined;
+  const roles = [...(person.member ? ["Mitglied"] : []), ...person.fns.map((fn) => fnLabel(fn, isFemale(entry.role)))];
+  return <PersonPop entry={entry} seit={z?.von || eintritt} roles={roles} photo={photoOf(name)} onClose={onClose} />;
+}
+
 function PersonPop({ entry, seit, roles, photo, onClose }: { entry: Entry; seit: string; roles: string[]; photo: string; onClose: () => void }) {
   const { setHomeNav, openMitarbeiter } = useWorkflow();
   const { person, group, role, abteilung, kompetenzen } = entry;

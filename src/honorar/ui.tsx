@@ -373,7 +373,8 @@ export const HonorarSideContext = createContext<{
  * Page kicker with the shelve toggle in front. With the side nav shelved, the kicker
  * itself opens the side nav as a dropdown (chevron at the end).
  */
-export function HnKicker({ children }: { children: ReactNode }) {
+/** `after`: a control set right after the title, on its line (e.g. the HRM Dashboard Export link). */
+export function HnKicker({ children, after }: { children: ReactNode; after?: ReactNode }) {
   const { collapsed, toggle, sidebar } = useContext(HonorarSideContext);
   const { finanzenPage, finanzenMonth, finanzenStep, finanzenYear } = useWorkflow();
   const [open, setOpen] = useState(false);
@@ -422,6 +423,7 @@ export function HnKicker({ children }: { children: ReactNode }) {
         ) : (
           children
         )}
+        {after}
       </h1>
       {collapsed && open ? <div className="hn-kicker-panel">{sidebar}</div> : null}
     </div>

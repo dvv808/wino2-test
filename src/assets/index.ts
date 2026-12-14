@@ -552,3 +552,6 @@ export { default as noteMenuTodo } from "./notes/menu-todo.svg";
 export { default as noteChevron } from "./notes/note-chevron.svg";
 export { default as noteUser } from "./notes/note-user.svg";
 export { default as noteNew } from "./notes/note-new.svg";
+// Content nav Kommunikation pills (Figma Wino 23322:701614): Icon_Chat, Icon_MobilePhone.
+export { default as navChat } from "./icons/nav-chat.svg";
+export { default as navMobile } from "./icons/nav-mobile.svg";

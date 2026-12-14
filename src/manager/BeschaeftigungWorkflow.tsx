@@ -777,7 +777,7 @@ function DienstForm({ draft, patch }: { draft: Beschaeftigung; patch: (f: Partia
       </Field>
       {draft.befristung === "Befristet" ? <DateInput label="Befristet bis" value={draft.befristetBis} onChange={(v) => patch({ befristetBis: v })} /> : null}
       <Field label="Probezeit (§ 19 AngG, höchstens 1 Monat)">
-        <Select value={draft.probezeit} onChange={(v) => patch({ probezeit: v })} options={PROBEZEIT} />
+        <Select value={draft.probezeit} onChange={(v) => patch({ probezeit: v })} options={PROBEZEIT.includes(draft.probezeit) || !draft.probezeit ? PROBEZEIT : [...PROBEZEIT, draft.probezeit]} />
       </Field>
       <Field label="Kollektivvertrag">
         <Select value={draft.kollektivvertrag} onChange={(v) => patch({ kollektivvertrag: v })} options={KOLLEKTIVVERTRAEGE} />

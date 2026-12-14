@@ -1,4 +1,5 @@
 import { NotizenPage } from "../notes/NotizenPage";
+import { HomeWorkflows } from "../home/HomeWorkflows";
 import { useEffect, useState } from "react";
 import { decide as decideHomeoffice, loadAntraege, onAntraegeChange, saveAntraege } from "../home/calendar/homeoffice";
 import { useHonorar } from "../honorar/store";
@@ -190,6 +191,9 @@ export function ManagerView() {
         {area === "HRM" && managerNav.tab === "mail" && !settingsArea ? (
           // HRM → Mail: the HR shared mailbox with its folders, like Home → Kommunikation → E-Mail.
           <KommunikationPage key="hr-mail" home own={HR_BOX} box="hr-box" />
+        ) : area === "HRM" && managerNav.tab === "workflows" && !settingsArea ? (
+          // HRM → Workflows: the HR workflows (Offboarding from Profil ⋮ → Mitarbeiter entfernen).
+          <HomeWorkflows key="hrm-workflows" hrm />
         ) : area === "HRM" && managerNav.tab === "notizen" && !settingsArea ? (
           <NotizenPage key="hrm-notes" book="hrm" owner="Human Resources" />
         ) : area !== "HRM" && managerNav.tab === "notizen" && !settingsArea ? (

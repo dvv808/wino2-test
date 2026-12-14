@@ -8,6 +8,7 @@ import { member } from "../manager/hrmTeam";
 import { hhmm, parseIso } from "../home/calendar/calendarData";
 import { GENEHMIGER, focusAntrag, loadAntraege, onAntraegeChange, type HomeofficeAntrag } from "../home/calendar/homeoffice";
 import { useWorkflow } from "../workflow";
+import { ABW_GENEHMIGER, OWN_ABWESENHEITEN, abwZeit, type AbwArt } from "../home/calendar/yearSeed";
 
 /**
  * Mein Bereich → Listen (Figma 17685:117446): what I asked for. "Anträge" lists the own requests – Homeoffice
@@ -91,41 +92,26 @@ function homeofficeRows(antraege: HomeofficeAntrag[]): Antrag[] {
   }));
 }
 
-/** The two rows of the Figma frame. */
-const DEMO: Antrag[] = [
-  { id: "urlaub-1", art: "Urlaub", day: "2026-01-01", datum: "01.01.2026", zeit: "09:00 - 11:30 (2h 30m)", beantragt: { datum: "12.12.2025", zeit: "10:14" }, status: "beantragt" },
-  {
-    id: "krank-1",
-    art: "Krank",
-    day: "2026-05-03",
-    datum: "03.05.2026 - 07.05.2026",
-    zeit: "4 Tage 4 Stunden",
-    beantragt: { datum: "03.05.2026", zeit: "07:42" },
-    status: "beantragt",
-  },
-  {
-    id: "urlaub-2",
-    art: "Urlaub",
-    day: "2026-08-10",
-    datum: "10.08.2026 - 21.08.2026",
-    zeit: "10 Tage",
-    beantragt: { datum: "02.06.2026", zeit: "09:20" },
-    status: "genehmigt",
-    kommentar: "Alles in Ordnung.",
-    by: "Thomas Winter",
-  },
-  {
-    id: "arzt-1",
-    art: "Dienstverh. Arzt",
-    day: "2026-10-21",
-    datum: "21.10.2026",
-    zeit: "14:00 - 16:00 (2h)",
-    beantragt: { datum: "15.10.2026", zeit: "11:05" },
-    status: "zurueckgesetzt",
-    kommentar: "Bitte die Terminbestätigung als Anhang hinzufügen.",
-    by: "Thomas Winter",
-  },
-];
+/** Urlaub, Krankenstände and Dienstverhinderungen: the same as in the Kalender (yearSeed.ts). */
+const ART_OF: Record<AbwArt, Art | null> = { Urlaub: "Urlaub", Krank: "Krank", "DV Arzt": "Dienstverh. Arzt", "DV Sonstiges": "Dienstverh. Sonstiges", Pflegeurlaub: null };
+const DEMO: Antrag[] = OWN_ABWESENHEITEN.flatMap((x) => {
+  const art = ART_OF[x.art];
+  if (!art) return [];
+  const [d, t] = x.beantragt.split("T");
+  return [
+    {
+      id: x.id,
+      art,
+      day: x.von,
+      datum: x.von === x.bis ? dmy(x.von) : `${dmy(x.von)} - ${dmy(x.bis)}`,
+      zeit: abwZeit(x),
+      beantragt: { datum: dmy(d), zeit: t },
+      status: x.status,
+      kommentar: x.status === "beantragt" ? x.kommentar : x.statusKommentar || (x.art === "Krank" ? undefined : "Keine Anmerkungen."),
+      by: x.status === "beantragt" || x.art === "Krank" ? undefined : ABW_GENEHMIGER,
+    },
+  ];
+});
 
 function StatusPill({ status }: { status: Status }) {
   const tone = status === "beantragt" ? "open" : status === "genehmigt" ? "done" : "rejected";

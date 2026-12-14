@@ -26,6 +26,7 @@ import { HomeWorkflows } from "../home/HomeWorkflows";
 import { KundenList } from "../home/KundenList";
 import { KommunikationPage } from "../person/KommunikationPage";
 import { ChatView } from "../chat/ChatView";
+import { unreadOf, useChat } from "../chat/chatStore";
 import { contactOf } from "./MitarbeiterCard";
 import { BewerberDokumente } from "./BewerberDokumente";
 import { NotizenPage } from "../notes/NotizenPage";
@@ -155,6 +156,7 @@ export function MitarbeiterView() {
   }, [bewerber, area, page]);
   const [mirrorPage, setMirrorPage] = useState<Record<"Bestand" | "Planner", string>>({ Bestand: "Kunden", Planner: "Kalender" });
   const [kommPage, setKommPage] = useState<"Chat" | "E-Mail" | "Telefonie">("Chat");
+  const chatUnread = useChat(person?.name ?? "").reduce((sum, c) => sum + unreadOf(c, person?.name ?? ""), 0);
   const openArea = (next: Area) => {
     if (editing) setParked(true);
     setTerminParked(true);
@@ -237,10 +239,11 @@ export function MitarbeiterView() {
           </div>
         ) : area === "Kommunikation" ? (
           <div className="module-nav">
-            {(["Chat", "E-Mail", "Telefonie"] as const).map((label) => (
+            {(["E-Mail", "Chat", "Telefonie"] as const).map((label) => (
               <button type="button" key={label} className={label === kommPage ? "module-pill active" : "module-pill"} onClick={() => setKommPage(label)}>
-                <Icon src={a.navMail} size={24} />
+                <Icon src={label === "Chat" ? a.navChat : label === "Telefonie" ? a.navMobile : a.navMail} size={24} />
                 {label}
+                {label === "Chat" && chatUnread ? <span className="mb-action-count">{chatUnread}</span> : null}
               </button>
             ))}
           </div>

@@ -23,7 +23,8 @@ import { Icon, useClickOutside } from "../ui";
 import { useWorkflow } from "../workflow";
 import { demoKundenFiles } from "./kundenData";
 import { bewerbungOf, flowsOf, onTermine, termineVersion } from "../manager/bewerber";
-import { member } from "../manager/hrmTeam";
+import { member, slugOf } from "../manager/hrmTeam";
+import { offboardings, toggleOffboardingTodo, useAufloesungVersion, type Aufloesung } from "../manager/aufloesung";
 import type { PartnerId } from "../person/partners";
 
 /** The signed-in Honorarverwalter: "Meine Workflows" are the ones she started, "Mit mir" the ones waiting on her. */
@@ -251,10 +252,49 @@ function bewerberFlows(name: string, open: () => void, today: string, onTermin?:
 }
 
 /**
+ * Offboarding (Profil header ⋮ → Mitarbeiter entfernen): one workflow per person, run by HRM (Julia Heigl), its
+ * To-Dos are the ticked checklist items. A click on a To-Do ticks it off (or on again).
+ */
+function offboardingFlow(name: string, r: Aufloesung, today: string, openPerson: () => void): Flow {
+  const todos = r.todos ?? [];
+  const hr = r.erstelltVon || "Julia Heigl";
+  const owner = { name: hr, photo: member(hr)?.photo };
+  const open = todos.filter((t) => !t.done);
+  const next = open.slice().sort((x, y) => x.due.localeCompare(y.due))[0];
+  return {
+    id: `offboarding-${name}`,
+    title: `Offboarding: ${name}`,
+    due: next?.due ?? todos[todos.length - 1]?.due,
+    overdue: Boolean(next && next.due < today),
+    category: { label: "Offboarding", icon: a.moduleWorkflow },
+    step: open.length ? `${todos.length - open.length} / ${todos.length} erledigt` : "Fertig",
+    partner: { name, company: false },
+    tag: `WF: Offboarding · bis ${r.ende}`,
+    owner,
+    ownerRole: "HRM",
+    status: open.length ? "offen" : "abgeschlossen",
+    mine: false,
+    withMe: false,
+    linked: todos.map((t) => ({
+      id: `offboarding-${name}-${t.id}`,
+      kind: "To-Do" as const,
+      title: t.title,
+      detail: `${t.detail} · fällig ${t.due.split("-").reverse().join(".")}`,
+      due: t.due,
+      state: t.done ? ("abgeschlossen" as const) : ("offen" as const),
+      owner,
+      open: () => toggleOffboardingTodo(name, t.id),
+    })),
+    open: openPerson,
+  };
+}
+
+/**
  * `person`: the Mitarbeiter tab → Planner shows that colleague's workflows (scope "person"), not mine.
  * `bewerber`: that person is a Bewerber: only the workflows about them (Bewerbungsprozess), whoever runs them.
  */
-export function HomeWorkflows({ person, photo, bewerber = false, onTermin }: { person?: string; photo?: string; bewerber?: boolean; onTermin?: (id: string) => void } = {}) {
+export function HomeWorkflows({ person, photo, bewerber = false, onTermin, hrm = false }: { person?: string; photo?: string; bewerber?: boolean; onTermin?: (id: string) => void; /** HRM → Workflows: the HR workflows (Offboarding). */ hrm?: boolean } = {}) {
+  const offVersion = useAufloesungVersion();
   // Bewerber Termine change in their own tab (abgeschlossen, new To-Dos): follow them.
   const [termVersion, setTermVersion] = useState(termineVersion);
   useEffect(() => onTermine(() => setTermVersion(termineVersion())), []);
@@ -269,6 +309,7 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin }: { p
     decisionNote,
     comments,
     openPartner,
+    openMitarbeiter,
   } = useWorkflow();
   const [side, setSide] = useState<SideFilter>("Workflows");
   // Whose workflows the page shows: mine (default), a Firmenkanal's, or a colleague's (dropdown on the side card).
@@ -282,6 +323,8 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin }: { p
   const [expanded, setExpanded] = useState<string[]>([]);
 
   const flows = useMemo<Flow[]>(() => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (hrm) return offboardings().map(({ name, r }) => offboardingFlow(name, r, todayIso, () => openMitarbeiter(slugOf(name))));
     if (bewerber && person) return bewerberFlows(person, () => undefined, new Date().toISOString().slice(0, 10), onTermin);
     const list: Flow[] = [];
 
@@ -352,8 +395,11 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin }: { p
     }
     // A colleague's tab: their own (seeded) workflows next to the ones they hold above.
     if (person) list.push(...seededFlows(person, photo, openPartner, new Date().toISOString().slice(0, 10)));
+    // The person's own Offboarding (run by HRM) sits on top.
+    const off = person ? offboardings().find((o) => o.name === person) : undefined;
+    if (person && off) list.unshift(offboardingFlow(person, off.r, todayIso, () => undefined));
     return list;
-  }, [state, approvalOf, docSigner, requestedAt, requestNote, decisionNote, comments, openRechnungWorkflow, openFreigabe, person, photo, openPartner, bewerber, onTermin, termVersion]);
+  }, [state, approvalOf, docSigner, requestedAt, requestNote, decisionNote, comments, openRechnungWorkflow, openFreigabe, person, photo, openPartner, bewerber, onTermin, termVersion, hrm, offVersion, openMitarbeiter]);
 
   const textOf = (flow: Flow): Record<Column, string> => ({
     Titel: `${flow.title} ${flow.linked.map((entry) => entry.title).join(" ")}`,
@@ -366,11 +412,12 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin }: { p
   });
 
   const inScope = (flow: Flow) =>
-    bewerber || scope.kind === "me" ? true : scope.kind === "channel" ? flow.channel === scope.name : flow.owner.name === scope.name;
+    // Offboarding is about the person (run by HRM): shown in their tab and in HRM → Workflows.
+    bewerber || hrm || flow.id.startsWith("offboarding-") || scope.kind === "me" ? true : scope.kind === "channel" ? flow.channel === scope.name : flow.owner.name === scope.name;
   // The chips are relative to me; looking at a channel or a colleague shows all of theirs.
   const visible = flows.filter((flow) => {
     if (!inScope(flow)) return false;
-    if (scope.kind === "me" && chip === "Meine Workflows" && !flow.mine) return false;
+    if (!hrm && scope.kind === "me" && chip === "Meine Workflows" && !flow.mine) return false;
     if (scope.kind === "me" && chip === "Mit mir" && !flow.withMe) return false;
     if (scope.kind === "me" && chip === "In Beobachtung" && (flow.mine || flow.withMe)) return false;
     if (status !== "Alle" && flow.status !== status) return false;

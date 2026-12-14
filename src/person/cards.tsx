@@ -524,45 +524,106 @@ export function focusForm() {
 /* Empty-state glyph: icons come with different viewBoxes (18, 24, 40 …), so scaled up to 54px their strokes
    would differ (an 18px icon gets 3px lines). Every stroke is drawn 1.25px on screen instead
    (non-scaling-stroke injected into the SVG), as in Figma. */
-const THIN_STYLE = "<style>*{vector-effect:non-scaling-stroke;stroke-width:1.25px}</style>";
 const thinCache = new Map<string, string>();
 
-function thinSvg(text: string) {
-  return "data:image/svg+xml," + encodeURIComponent(text.replace(/<svg([^>]*)>/, (m) => m + THIN_STYLE));
+function thinSvg(text: string, stroke: number) {
+  const style = `<style>*{vector-effect:non-scaling-stroke;stroke-width:${stroke}px}</style>`;
+  return "data:image/svg+xml," + encodeURIComponent(text.replace(/<svg([^>]*)>/, (m) => m + style));
 }
 
-export function EmptyGlyph({ src }: { src: string }) {
+/** An icon drawn with one fixed line width whatever its size or source viewBox (empty states, Profil section heads). */
+export function ThinIcon({ src, size, stroke = 1.25, glyph }: { src: string; size: number; stroke?: number; glyph?: number }) {
+  const key = `${stroke}|${src}`;
   const [out, setOut] = useState(() => {
-    if (thinCache.has(src)) return thinCache.get(src)!;
+    if (thinCache.has(key)) return thinCache.get(key)!;
     if (src.startsWith("data:image/svg+xml,")) {
-      const done = thinSvg(decodeURIComponent(src.slice("data:image/svg+xml,".length)));
-      thinCache.set(src, done);
+      const done = thinSvg(decodeURIComponent(src.slice("data:image/svg+xml,".length)), stroke);
+      thinCache.set(key, done);
       return done;
     }
     // Vite inlines some SVGs as base64 instead.
     if (src.startsWith("data:image/svg+xml;base64,")) {
-      const done = thinSvg(new TextDecoder().decode(Uint8Array.from(atob(src.slice("data:image/svg+xml;base64,".length)), (c) => c.charCodeAt(0))));
-      thinCache.set(src, done);
+      const done = thinSvg(new TextDecoder().decode(Uint8Array.from(atob(src.slice("data:image/svg+xml;base64,".length)), (c) => c.charCodeAt(0))), stroke);
+      thinCache.set(key, done);
       return done;
     }
     return src;
   });
   useEffect(() => {
-    if (thinCache.has(src) || src.startsWith("data:") || !/\.svg(\?|$)/.test(src)) return;
+    if (thinCache.has(key) || src.startsWith("data:") || !/\.svg(\?|$)/.test(src)) return;
     let live = true;
     fetch(src)
       .then((r) => r.text())
       .then((text) => {
-        const done = thinSvg(text);
-        thinCache.set(src, done);
+        const done = thinSvg(text, stroke);
+        thinCache.set(key, done);
         if (live) setOut(done);
       })
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [src]);
-  return <Icon src={out} size={40} />;
+  }, [src, key, stroke]);
+  // `glyph`: scale and centre the drawn shape to this size, so icons whose art fills a different part of the box match.
+  const [fit, setFit] = useState<string | undefined>(() => (glyph ? fitCache.get(out) : undefined));
+  useEffect(() => {
+    if (!glyph) return;
+    if (fitCache.has(out)) return setFit(fitCache.get(out));
+    let live = true;
+    const img = new Image();
+    img.src = out;
+    img
+      .decode()
+      .then(() => {
+        const n = 128;
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = n;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, n, n);
+        const data = ctx.getImageData(0, 0, n, n).data;
+        let x0 = n, y0 = n, x1 = -1, y1 = -1;
+        for (let i = 0; i < n * n; i++) {
+          if (data[i * 4 + 3] < 40) continue;
+          const x = i % n, y = (i / n) | 0;
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+        if (x1 < 0 || !out.startsWith("data:image/svg+xml,")) return;
+        // Rewrite the viewBox around the drawn shape: the line width stays fixed (non-scaling stroke), only the shape scales.
+        const text = decodeURIComponent(out.slice("data:image/svg+xml,".length));
+        const vb = /viewBox=["']([^"']+)["']/.exec(text)?.[1].trim().split(/[\s,]+/).map(Number);
+        const wAttr = Number(/<svg[^>]*\swidth=["']([\d.]+)/.exec(text)?.[1]);
+        const hAttr = Number(/<svg[^>]*\sheight=["']([\d.]+)/.exec(text)?.[1]);
+        const [vx, vy, vw, vh] = vb && vb.length === 4 ? vb : [0, 0, wAttr || 24, hAttr || 24];
+        const cx = vx + (((x0 + x1 + 1) / 2) / n) * vw, cy = vy + (((y0 + y1 + 1) / 2) / n) * vh;
+        const span = Math.max(((x1 - x0 + 1) / n) * vw, ((y1 - y0 + 1) / n) * vh) * (size / glyph);
+        const box = `${(cx - span / 2).toFixed(3)} ${(cy - span / 2).toFixed(3)} ${span.toFixed(3)} ${span.toFixed(3)}`;
+        let svg = text.replace(/<svg([^>]*)>/, (_m, attrs: string) => `<svg${attrs.replace(/\s(viewBox|width|height|preserveAspectRatio)=["'][^"']*["']/g, "")} width="${size}" height="${size}" viewBox="${box}">`);
+        svg = svg.replace(/overflow=["']visible["']/, "");
+        const t = "data:image/svg+xml," + encodeURIComponent(svg);
+        fitCache.set(out, t);
+        if (live) setFit(t);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [out, glyph, size]);
+  if (!glyph) return <Icon src={out} size={size} />;
+  return (
+    <span style={{ display: "inline-flex", flex: "none", opacity: fit ? 1 : 0 }}>
+      <Icon src={fit ?? out} size={size} />
+    </span>
+  );
+}
+
+const fitCache = new Map<string, string>();
+
+export function EmptyGlyph({ src }: { src: string }) {
+  return <ThinIcon src={src} size={40} />;
 }
 
 function EmptyCard({ empty, onAdd }: { empty: Empty; onAdd?: () => void }) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, headerDate, isoWeek, monthGrid, placeInLanes, seedWeek, topOf, weekDays, weekStart } from "./calendarData";
+import { addDays, feiertag, headerDate, isWorkday, isoWeek, monthGrid, placeInLanes, seedWeek, topOf, weekDays, weekStart } from "./calendarData";
 
 describe("Kalender dates", () => {
   it("weeks start on Monday and KW follows ISO 8601", () => {
@@ -54,11 +54,16 @@ describe("Kalender layout", () => {
     expect(topOf(7 * 60 + 30, 6 * 60)).toBe(69);
   });
 
-  it("starts with a clean week: only the Nationalfeiertag", () => {
-    const week = seedWeek("2026-11-11");
+  it("knows the Austrian Feiertage of every year", () => {
+    const week = seedWeek("2026-10-28");
     expect(week.entries).toEqual([]);
     expect(week.worked).toEqual([]);
-    expect(week.allDay.map((x) => x.title)).toEqual(["Nationalfeiertag"]);
-    expect(week.holidays.has("2026-11-10")).toBe(true);
+    expect(week.allDay.map((x) => x.title)).toEqual(["Nationalfeiertag", "Allerheiligen"]);
+    expect(week.holidays.has("2026-10-26")).toBe(true);
+    // Easter 2026 is 5 April: Ostermontag, Christi Himmelfahrt, Pfingstmontag, Fronleichnam follow it.
+    expect(["2026-04-06", "2026-05-14", "2026-05-25", "2026-06-04"].map((d) => feiertag(d))).toEqual(["Ostermontag", "Christi Himmelfahrt", "Pfingstmontag", "Fronleichnam"]);
+    expect(feiertag("2027-03-29")).toBe("Ostermontag");
+    expect(isWorkday("2026-12-24")).toBe(true);
+    expect(isWorkday("2026-12-25")).toBe(false);
   });
 });

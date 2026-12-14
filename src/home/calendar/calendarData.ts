@@ -155,78 +155,95 @@ export const KALENDER: KalenderDef[] = [
   { id: "andrea", name: "Andrea Sullivan", owner: "geteilt" },
 ];
 
-const h = (hours: number, minutes = 0) => hours * 60 + minutes;
+// ---------------------------------------------------------------- Feiertage (Österreich)
+
+/** Easter Sunday (anonymous Gregorian computus). */
+function easter(year: number) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const hh = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - hh - k) % 7;
+  const m = Math.floor((a + 11 * hh + 22 * l) / 451);
+  const month = Math.floor((hh + l - 7 * m + 114) / 31);
+  const day = ((hh + l - 7 * m + 114) % 31) + 1;
+  return iso(new Date(year, month - 1, day));
+}
+
+/** The 13 gesetzliche Feiertage in Austria for one year: day → name. */
+export function feiertage(year: number): Record<string, string> {
+  const e = easter(year);
+  const fix = (m: number, d: number) => `${year}-${pad(m)}-${pad(d)}`;
+  return {
+    [fix(1, 1)]: "Neujahr",
+    [fix(1, 6)]: "Heilige Drei Könige",
+    [addDays(e, 1)]: "Ostermontag",
+    [fix(5, 1)]: "Staatsfeiertag",
+    [addDays(e, 39)]: "Christi Himmelfahrt",
+    [addDays(e, 50)]: "Pfingstmontag",
+    [addDays(e, 60)]: "Fronleichnam",
+    [fix(8, 15)]: "Mariä Himmelfahrt",
+    [fix(10, 26)]: "Nationalfeiertag",
+    [fix(11, 1)]: "Allerheiligen",
+    [fix(12, 8)]: "Mariä Empfängnis",
+    [fix(12, 25)]: "Christtag",
+    [fix(12, 26)]: "Stefanitag",
+  };
+}
+
+const FEIERTAGE_CACHE: Record<number, Record<string, string>> = {};
+/** Name of the Feiertag on `day`, or undefined. */
+export function feiertag(day: string) {
+  const year = Number(day.slice(0, 4));
+  FEIERTAGE_CACHE[year] ??= feiertage(year);
+  return FEIERTAGE_CACHE[year][day];
+}
+
+/** Every Feiertag from 2024 to 2030 (Sollzeit 0, no Homeoffice, shaded column). */
+export const HOLIDAYS: Set<string> = new Set(
+  Array.from({ length: 7 }, (_, i) => Object.keys(feiertage(2024 + i))).flat(),
+);
+
+/** Mo–Fr and no Feiertag. */
+export const isWorkday = (day: string) => {
+  const wd = parseIso(day).getDay();
+  return wd !== 0 && wd !== 6 && !HOLIDAYS.has(day);
+};
 
 /**
- * The week around `today`, clean: no Termine, Urlaub, Reisen or erfasste Arbeitszeit – only the Nationalfeiertag
- * (Di) stays. Sollzeit per day stays, Istzeit starts at 0:00 until Arbeitszeit is erfasst.
+ * The base of the week around `day`: only the Feiertage (as all-day items). Termine, Urlaub, Reisen and erfasste
+ * Arbeitszeit come from yearSeed.ts. `holidays` holds every Feiertag (2024–2030), so the Homeoffice / Arbeitszeit
+ * modals and the Sollzeit know them in any week.
  */
-export function seedWeek(today: string) {
-  const [mo, di, mi, doo, fr] = weekDays(today);
+export function seedWeek(day: string, calendar: CalendarId = "lucy") {
   const entries: CalendarEntry[] = [];
-  const allDay: AllDayItem[] = [{ id: "a4", calendar: "lucy", day: di, title: "Nationalfeiertag" }];
+  const allDay: AllDayItem[] = weekDays(day)
+    .filter((d) => feiertag(d))
+    .map((d) => ({ id: `ft-${calendar}-${d}`, calendar, day: d, title: feiertag(d)! }));
   const worked: WorkedBlock[] = [];
-  const times: Record<string, DayTimes> = {
-    [mo]: { soll: h(8, 30), ist: 0, from: h(7), to: h(17) },
-    [di]: { soll: 0, ist: 0, from: 0, to: 0 },
-    [mi]: { soll: h(8, 30), ist: 0, from: h(8), to: h(17, 30) },
-    [doo]: { soll: h(8, 30), ist: 0, from: h(8), to: h(17) },
-    [fr]: { soll: h(4, 30), ist: 0, from: h(8), to: h(12, 30) },
-  };
-  return { entries, allDay, worked, times, holidays: new Set([di]) };
+  return { entries, allDay, worked, holidays: HOLIDAYS };
 }
 
 // ---------------------------------------------------------------- someone else's calendar (Mitarbeiter tab → Planner)
 
-/** Whose calendar the Kalender shows: Lucy's own by default, or a Mitarbeiter's (read only, own seeded week). */
+/** Whose calendar the Kalender shows: Lucy's own by default, or a Mitarbeiter's (read only, own seeded year). */
 export type KalenderOwner = { id: string; name: string; photo?: string };
 
-/** Small seeded random, so every person keeps the same week. */
-function rand(seed: string) {
-  let s = 0;
-  for (const ch of seed) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+/** Small seeded random, so every person and day stays the same on every load. */
+export function rand(seed: string) {
+  // FNV-1a hash of the seed, then mulberry32: neighbouring seeds ("…-2026-03-02", "…-2026-03-03") stay unrelated.
+  let s = 2166136261;
+  for (const ch of seed) s = Math.imul(s ^ ch.charCodeAt(0), 16777619) >>> 0;
   return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
+    s = (s + 0x6d2b79f5) | 0;
+    let r = Math.imul(s ^ (s >>> 15), 1 | s);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-const TERMINE = [
-  { title: "Kundentermin Beratung", ort: "Büro Schladming" },
-  { title: "Innendienst Weekly Meeting", teams: true },
-  { title: "Rückruf Schadensmeldung" },
-  { title: "Vertragsprüfung KFZ" },
-  { title: "Jahresgespräch Vorbereitung" },
-  { title: "Beratung Haushaltsversicherung", ort: "Kunde vor Ort" },
-  { title: "Team-Abstimmung", teams: true },
-  { title: "Angebot erstellen" },
-] as const;
-
-/**
- * A Mitarbeiter's week around `today`: 4–7 Termine on Mo, Mi–Fr, worked time on the past days, the Nationalfeiertag
- * (Di) and now and then an Urlaub day or a day in the Kapfenberg office. Seeded by the person's id.
- */
-export function seedPersonWeek(today: string, owner: KalenderOwner) {
-  const base = seedWeek(today);
-  const r = rand(owner.id);
-  const [mo, di, mi, doo, fr] = weekDays(today);
-  const workdays = [mo, mi, doo, fr];
-  const entries: CalendarEntry[] = [];
-  const allDay: AllDayItem[] = [{ id: `${owner.id}-ft`, calendar: owner.id, day: di, title: "Nationalfeiertag" }];
-  const urlaub = r() < 0.3 ? workdays[Math.floor(r() * workdays.length)] : "";
-  if (urlaub) allDay.push({ id: `${owner.id}-u`, calendar: owner.id, day: urlaub, title: "Urlaub" });
-  const office = r() < 0.35 ? workdays.find((d) => d !== urlaub && r() < 0.5) : undefined;
-  if (office) allDay.push({ id: `${owner.id}-o`, calendar: owner.id, day: office, title: "Büro Kapfenberg", office: true });
-  const count = 4 + Math.floor(r() * 4);
-  for (let i = 0; i < count; i += 1) {
-    const day = workdays[Math.floor(r() * workdays.length)];
-    if (day === urlaub) continue;
-    const start = (8 + Math.floor(r() * 8)) * 60 + (r() < 0.5 ? 0 : 30);
-    const t = TERMINE[Math.floor(r() * TERMINE.length)];
-    entries.push({ id: `${owner.id}-t${i}`, calendar: owner.id, day, start, end: Math.min(start + (r() < 0.5 ? 60 : 90), 18 * 60), kind: "termin", ...t });
-  }
-  const worked: WorkedBlock[] = workdays
-    .filter((d) => d < today && d !== urlaub)
-    .map((d) => ({ calendar: owner.id, day: d, start: 8 * 60 - (r() < 0.5 ? 30 : 0), end: (d === fr ? 12 : 16) * 60 + 30 }));
-  return { ...base, entries, allDay, worked };
 }

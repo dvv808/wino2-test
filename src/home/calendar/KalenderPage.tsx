@@ -17,10 +17,10 @@ import {
   parseIso,
   placeInLanes,
   seedWeek,
-  seedPersonWeek,
   type KalenderOwner,
   topOf,
   weekDays,
+  weekStart,
   type CalendarEntry,
 } from "./calendarData";
 import { AktivitaetenPanel, BeantragungenPanel, counts } from "./Aktivitaeten";
@@ -28,7 +28,9 @@ import { HomeofficeModal, HomeofficePopover } from "./HomeofficeUI";
 import { MiniMonth } from "./MiniMonth";
 import { ArbeitszeitModal } from "./ArbeitszeitUI";
 import { defaultBlocks, loadArbeitszeiten, onArbeitszeitenChange, saveArbeitszeiten, type Arbeitszeiten } from "./arbeitszeit";
-import { withoutHomeoffice, workMinutes } from "./overlap";
+import { subtract, withoutHomeoffice, workMinutes } from "./overlap";
+import { ownWorked, seedKalenderWeek, type PersonAbwesenheit } from "./yearSeed";
+import { HISTORY } from "../../manager/hrmAntraege";
 import { decide, inCalendar, loadAntraege, sollzeit, onFocus, takeFocus, onAntraegeChange, remove, saveAntraege, saveDay, type HomeofficeAntrag } from "./homeoffice";
 import { readDayParam, writeDayParam } from "../../mobile/dayParam";
 import { useWorkflow } from "../../workflow";
@@ -61,7 +63,10 @@ const useOwner = () => useContext(OwnerCtx);
 const OWN = "lucy";
 const ownId = (owner: KalenderOwner | null) => owner?.id ?? OWN;
 const calendarsOf = (owner: KalenderOwner | null) => (owner ? [{ id: owner.id, name: owner.name, owner: "ich" as const }] : KALENDER);
-const weekSeed = (today: string, owner: KalenderOwner | null) => (owner ? seedPersonWeek(today, owner) : seedWeek(today));
+/** Seeded year (yearSeed.ts): the shown week of the own calendars, or of the Mitarbeiter with their HRM Anträge. */
+const personAbw = (owner: KalenderOwner): PersonAbwesenheit[] =>
+  HISTORY.filter((x) => x.person.name === owner.name).map((x) => ({ art: x.art, von: x.day, bis: x.bis ?? x.day, status: x.status }));
+const weekSeed = (day: string, today: string, owner: KalenderOwner | null) => seedKalenderWeek(day, today, owner, owner ? personAbw(owner) : []);
 
 const SETTINGS_KEY = "wino.kalender.24h";
 
@@ -285,8 +290,28 @@ function EntryCard({
   const compact = height < 40;
   const shared = calendarsOf(useOwner()).find((k) => k.id === entry.calendar)?.owner === "geteilt";
   const tooltip = [`${hhmm(entry.start)}–${hhmm(entry.end)} ${entry.title}`, entry.ort, entry.teams ? "MS Teams" : ""].filter(Boolean).join(" · ");
+  // Text that does not fit fades out (class "cut") instead of ending in a half line.
+  const cardRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const mark = () => {
+      // Too little room for time + title on two lines: keep them on one line (fading out at the right) so the title shows.
+      card.classList.remove("tight");
+      const text = card.querySelector<HTMLElement>(".kal-entry-text");
+      if (text && !card.classList.contains("compact") && text.scrollHeight > text.clientHeight + 1 && text.clientHeight < 34) card.classList.add("tight");
+      card.querySelectorAll<HTMLElement>(".kal-entry-text, .kal-entry-meta > span").forEach((el) => {
+        el.classList.toggle("cut", el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+      });
+    };
+    mark();
+    const ro = new ResizeObserver(mark);
+    ro.observe(card);
+    return () => ro.disconnect();
+  }, [entry.title, entry.ort, entry.teams, height, compact]);
   return (
     <button
+      ref={cardRef}
       type="button"
       className={`kal-entry ${entry.kind}${entry.kind === "weiterbildung" && entry.status === "offen" ? " entwurf" : ""}${compact ? " compact" : ""}${selected ? " selected" : ""}${shared ? " shared" : ""}`}
       style={{
@@ -452,7 +477,8 @@ function WeekGrid({
   const days = weekDays(day);
   const owner = useOwner();
   const me = ownId(owner);
-  const seed = useMemo(() => weekSeed(today, owner), [today, owner]);
+  const monday = weekStart(day);
+  const seed = useMemo(() => weekSeed(monday, today, owner), [monday, today, owner]);
   const showHomeoffice = visible.has(me);
   const { from, to } = full24 ? FULL_RANGE : DEFAULT_RANGE;
   const hours = Array.from({ length: (to - from) / 60 }, (_, i) => from + i * 60);
@@ -477,10 +503,16 @@ function WeekGrid({
 
   const [, setWbVersion] = useState(0);
   useEffect(() => onWeiterbildungChange(() => setWbVersion((v) => v + 1)), []);
-  const entries = [...seed.entries, ...wbEntries(owner ? owner.name : ME, me)].filter((e) => visible.has(e.calendar));
+  const wbList = wbEntries(owner ? owner.name : ME, me);
+  // Seeded Termine give way to Weiterbildung Termine (and their Reise) of the same time.
+  const seeded = seed.entries.filter((e) => !wbList.some((w) => w.day === e.day && w.calendar === e.calendar && w.start < e.end && e.start < w.end));
+  const entries = [...seeded, ...wbList].filter((e) => visible.has(e.calendar));
   const allDay = seed.allDay.filter((e) => visible.has(e.calendar));
   const showOwn = visible.has(me);
-  const worked = seed.worked.filter((w) => visible.has(w.calendar) && !(w.calendar === me && arbeitszeiten[w.day]));
+  // Seeded Arbeitszeit of past days: replaced by saved Arbeitszeit, Homeoffice cut out (the request is the time).
+  const worked = seed.worked
+    .filter((w) => visible.has(w.calendar) && !(w.calendar === me && arbeitszeiten[w.day]))
+    .flatMap((w) => subtract(w, inCalendar(homeoffice, w.day)).map((p) => ({ ...w, ...p })));
   const workedOf = (d: string) => [
     ...worked.filter((w) => w.day === d),
     ...(showOwn
@@ -661,7 +693,9 @@ function WeekGrid({
             erfasste Arbeitszeit and Homeoffice, each minute once. Homeoffice is labeled on the calendar. */}
         {days.map((d) => {
           const soll = seed.holidays.has(d) ? 0 : sollzeit(d);
-          const ist = workMinutes([...(arbeitszeiten[d] ?? []), ...inCalendar(homeoffice, d)]);
+          const seededWork = seed.worked.filter((w) => w.calendar === me && w.day === d);
+          // Urlaub, Krankenstand, Pflegeurlaub: the Sollzeit counts as done.
+          const ist = seed.credited.has(d) && !arbeitszeiten[d] ? soll : workMinutes([...(arbeitszeiten[d] ?? seededWork), ...inCalendar(homeoffice, d)]);
           return (
             <div key={d} className={`kal-foot-cell${d === today ? " today" : ""}`}>
               <dl>
@@ -1144,7 +1178,7 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
           holidays={holidays}
           blocksFor={(d) => {
             if (arbeitszeiten[d]) return arbeitszeiten[d];
-            const demo = seedWeek(today).worked.filter((w) => w.calendar === "lucy" && w.day === d);
+            const demo = ownWorked(d, today).flatMap((w) => subtract(w, inCalendar(antraege, d)));
             if (demo.length) return demo.map((w) => ({ start: w.start, end: w.end }));
             return defaultBlocks(d);
           }}

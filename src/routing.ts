@@ -265,7 +265,7 @@ export function hashToRoute(hash: string): Route {
   if (parts[0] === "admin") return { view: "admin" };
   if (parts[0] === "mitarbeiter" && parts[1]) return { view: "mitarbeiter", mitarbeiterId: parts[1] };
   if (parts[0] === "abteilung" && parts[1]) return { view: "abteilung", abteilungId: parts[1] };
-  if (parts[0] === "home") return { view: "home", nav: navOf(parts.slice(1), { area: "Planner", page: "Workflows" }) };
+  if (parts[0] === "home") return { view: "home", nav: navOf(parts.slice(1), { area: "Planner", page: "Kalender" }) };
   // Management: management/<area>/<tab>[/<freigabe>]. Older links (bestandsmanager/…) mean the same.
   if (parts[0] === "management" && parts[1] !== "finanzen") {
     const area = parts[1] === "hrm" ? "hrm" : parts[1] === "infrastruktur" || parts[1] === "organisation" ? "infrastruktur" : "bestand";

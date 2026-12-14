@@ -217,6 +217,7 @@ export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: strin
   const [statusFilter, setStatusFilter] = useState<HrStatus | null>(null);
   /** Bumped by "Alle Filter zurücksetzen" so the table's column filters start empty again. */
   const [tableKey, setTableKey] = useState(0);
+  const exportRun = useRef<(() => void) | null>(null);
   /* Who is ticked in the Mitarbeiter side nav: shown as bubbles under the hot filters (a whole department as one). */
   const raw = useAuswahlRaw().selected;
   const scope = useContext(AbteilungScope);
@@ -356,7 +357,16 @@ export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: strin
   return (
     <section className={tab === "dashboard" ? "freigaben hrm-listen hrm-dash" : "freigaben hrm-listen"}>
       {/* The title names the open module (Zeitübersicht, Reiselisten …), as in the Module ▾ menu. */}
-      <HnKicker>{tab === "dashboard" ? "Dashboard" : (() => { const m = moduleOfTab(tab); return m ? moduleMenuLabel(m) : "HRM Listen"; })()}</HnKicker>
+      <HnKicker
+        after={
+          tab === "dashboard" ? (
+            <button type="button" className="hd-export-link" onClick={() => exportRun.current?.()}>
+              <Icon src={a.download} size={18} />
+              Export
+            </button>
+          ) : null
+        }
+      >{tab === "dashboard" ? "Dashboard" : (() => { const m = moduleOfTab(tab); return m ? moduleMenuLabel(m) : "HRM Listen"; })()}</HnKicker>
       {commented
         ? createPortal(
             <div className="wmodal" role="dialog" aria-label="Kommentar zum Antrag">
@@ -413,12 +423,11 @@ export function HrmListen({ tab, onTab: setTab, hideTabs = false }: { tab: strin
       {tab === "dashboard" ? (
         <HrmDashboard
           onTab={setTab}
-          exportSlot={(run) => (
-            <button type="button" className="hd-export" onClick={run}>
-              <Icon src={a.download} size={18} />
-              Export
-            </button>
-          )}
+          exportSlot={(run) => {
+            // The Export link sits in the title line (HnKicker `after`); the dashboard hands over what to export.
+            exportRun.current = run;
+            return null;
+          }}
         />
       ) : tab === "zeit" ? (
         <HrmZeit />

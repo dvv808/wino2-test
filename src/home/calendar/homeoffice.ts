@@ -7,6 +7,7 @@
  * a changed or new block is open again. Deleting removes the request.
  */
 import { addDays, iso, parseIso, seedWeek } from "./calendarData";
+import { SEED_FROM, ownHomeofficeDays } from "./yearSeed";
 
 export type HomeofficeStatus = "offen" | "genehmigt" | "zurueckgesetzt";
 
@@ -341,6 +342,33 @@ export function seedNextWeek(today: string): HomeofficeAntrag[] {
   ];
 }
 
+/**
+ * The year so far (yearSeed.ts): from 1 September 2026 every other week one Homeoffice day, genehmigt, 08:00–16:30 (Friday 08:00–12:30).
+ * Asked for a week before, no `entschieden` stamp, so they are history and no widget notifications. Days that already
+ * have a request are left alone.
+ */
+export function seedHomeofficeHistory(today: string, existing: HomeofficeAntrag[] = []): HomeofficeAntrag[] {
+  return ownHomeofficeDays(today)
+    .filter((day) => !existing.some((x) => x.day === day))
+    .map((day) => {
+      const asked = parseIso(addDays(day, -7));
+      asked.setHours(9, 10 + (Number(day.slice(8, 10)) % 40));
+      return {
+        id: `ho-hist-${day}`,
+        day,
+        start: 8 * 60,
+        end: parseIso(day).getDay() === 5 ? 12 * 60 + 30 : 16 * 60 + 30,
+        status: "genehmigt" as const,
+        beantragt: asked.toISOString(),
+        entschiedenVon: GENEHMIGER.name,
+        gelesen: true,
+      };
+    });
+}
+
+/** Added once (also to existing data; deleting them later sticks). */
+const HISTORY_SEEDED = "wino.kalender.homeoffice.historySeeded.v2";
+
 /** Added once to existing data (deleting them later sticks). */
 const NEXT_WEEK_SEEDED = "wino.kalender.homeoffice.nextWeekSeeded";
 
@@ -351,8 +379,10 @@ export function loadAntraege(): HomeofficeAntrag[] {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw === null) {
-      const seeded = [...seedAntraege(iso(new Date())), seedApproved(iso(new Date())), ...seedNextWeek(iso(new Date()))];
+      const demo = [...seedAntraege(iso(new Date())), seedApproved(iso(new Date())), ...seedNextWeek(iso(new Date()))];
+      const seeded = [...seedHomeofficeHistory(iso(new Date()), demo), ...demo];
       localStorage.setItem(KEY, JSON.stringify(seeded));
+      localStorage.setItem(HISTORY_SEEDED, "1");
       localStorage.setItem(APPROVED_SEEDED, "1");
       localStorage.setItem(NEXT_WEEK_SEEDED, "1");
       return seeded;
@@ -362,6 +392,15 @@ export function loadAntraege(): HomeofficeAntrag[] {
     const list: HomeofficeAntrag[] = Array.isArray(parsed)
       ? parsed.filter((x) => typeof x?.start === "number").map((x) => (x.status === "abgelehnt" ? { ...x, status: "zurueckgesetzt" } : x))
       : [];
+    if (!localStorage.getItem(HISTORY_SEEDED)) {
+      localStorage.setItem(HISTORY_SEEDED, "1");
+      // v1 seeded from January: drop those before the seeded range.
+      const kept = list.filter((x) => !(x.id.startsWith("ho-hist-") && x.day < SEED_FROM));
+      const add = seedHomeofficeHistory(iso(new Date()), kept);
+      list.length = 0;
+      list.push(...add, ...kept);
+      localStorage.setItem(KEY, JSON.stringify(list));
+    }
     if (!localStorage.getItem(NEXT_WEEK_SEEDED)) {
       localStorage.setItem(NEXT_WEEK_SEEDED, "1");
       const add = seedNextWeek(iso(new Date())).filter((x) => !list.some((y) => y.id === x.id || (y.day === x.day && y.status !== "zurueckgesetzt")));

@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as a from "../assets/index";
 import { ContextMenu, Icon, Snackbar, useClickOutside, type ContextItem } from "../ui";
-import { PersonModal } from "../manager/HrmSettings";
-import { ABTEILUNGEN, member } from "../manager/hrmTeam";
+import { PersonPopFor } from "../home/WissenOrganigramm";
+import { ABTEILUNGEN } from "../manager/hrmTeam";
 import { displayText, linksOf, parseText, rememberTag, suggest, tagToken, tagsOf, winoTarget, type TagEntry, type TagRef } from "./chatTags";
 import { TagPreview, useOpenTag } from "./TagPreview";
 import { AttachMenu, EmojiPicker, FileCard, FileChip, MAX_BYTES, SpacesPicker, UploadWizard, sizeText } from "./ChatFiles";
@@ -368,7 +368,8 @@ function ConvRow({ conv, viewer, active, onClick }: { conv: ChatConv; viewer: st
       <ChatAvatar name={title} group={conv.kind === "group" ? title : undefined} />
       <span className="ch-row-copy">
         <strong>{title}</strong>
-        <small className={conv.kind === "group" && !lastOf(conv) ? "members" : undefined}>{preview(conv, viewer)}</small>
+        {/* Figma 6170:136702: a group row lists its members (underlined, up to two lines), not the last message. */}
+        {conv.kind === "group" ? <small className="members wrap">{groupMembers(conv, viewer)}</small> : <small>{preview(conv, viewer)}</small>}
       </span>
       {unread ? <span className="ch-badge">{unread}</span> : null}
     </button>
@@ -702,7 +703,8 @@ function ChatBlock({ conv, draft, viewer, onCreated, onToast }: { conv?: ChatCon
 
       <Composer key={conv?.id ?? draft} viewer={viewer} onSend={send} dropped={dropped} onDroppedTaken={() => setDropped(null)} placeholder="Hier Nachricht verfassen..." />
 
-      {profile && other ? <PersonModal person={{ name: other, fns: [], member: true }} role={member(other)?.role ?? (other === viewer ? "" : "Mitarbeiterin")} onClose={() => setProfile(false)} /> : null}
+      {/* Header click: the Organigramm person card overlay (Wissen → Organigramm). */}
+      {profile && other ? <PersonPopFor name={other} onClose={() => setProfile(false)} /> : null}
       {renaming && conv ? (
         <RenameGroup
           name={title}

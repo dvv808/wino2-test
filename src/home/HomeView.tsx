@@ -11,7 +11,7 @@ import { WissenWeiterbildungen } from "./WissenWeiterbildungen";
 import { WissenOrganigramm } from "./WissenOrganigramm";
 import { GlobalSearch } from "../search/GlobalSearch";
 import { ChatView } from "../chat/ChatView";
-import { ME } from "../chat/chatStore";
+import { ME, unreadOf, useChat } from "../chat/chatStore";
 import { member, slugOf } from "../manager/hrmTeam";
 import { contactOf } from "../manager/MitarbeiterCard";
 import { KommunikationPage } from "../person/KommunikationPage";
@@ -33,10 +33,11 @@ const PAGES: Record<Area, { label: string; icon: string }[]> = {
     { label: "Notizblock", icon: a.navNotes },
     { label: "Meine Dateien", icon: a.navFolder },
   ],
+  // Figma Wino 23322:701614: E-Mail, Chat, Telefonie (Icon_Mail, Icon_Chat, Icon_MobilePhone).
   Kommunikation: [
-    { label: "Chat", icon: a.navMail },
     { label: "E-Mail", icon: a.navMail },
-    { label: "Telefonie", icon: a.navMail },
+    { label: "Chat", icon: a.navChat },
+    { label: "Telefonie", icon: a.navMobile },
   ],
   // Figma 8534:82498: Schnellsuche, then the lists of the Bestand.
   Bestand: [
@@ -71,6 +72,7 @@ export function HomeView() {
   const workflows = area === "Planner" && page === "Workflows";
   const kalender = area === "Planner" && page === "Kalender";
   const chat = area === "Kommunikation" && page === "Chat";
+  const chatUnread = useChat(ME).reduce((sum, c) => sum + unreadOf(c, ME), 0);
   const mail = area === "Kommunikation" && page === "E-Mail";
   const wissenWb = area === "Wissen" && page === "Weiterbildungen";
   const wissenOrg = area === "Wissen" && page === "Organigramm";
@@ -85,7 +87,7 @@ export function HomeView() {
   }, [wissenDash]);
 
   function openArea(next: Area) {
-    setHomeNav({ area: next, page: next === "Planner" ? "Workflows" : next === "Bestand" ? "Kunden" : PAGES[next][0].label });
+    setHomeNav({ area: next, page: next === "Planner" ? "Kalender" : next === "Bestand" ? "Kunden" : PAGES[next][0].label });
   }
 
   return (
@@ -129,6 +131,11 @@ export function HomeView() {
             >
               <Icon src={item.icon} size={24} />
               {item.label}
+              {item.label === "Chat" && chatUnread ? (
+                <span className="mb-action-count" aria-label={`${chatUnread} ungelesene Chat-Nachrichten`}>
+                  {chatUnread}
+                </span>
+              ) : null}
               {item.label === "Kalender" ? (
                 <span className="mb-action-count" aria-label="3 Kalender Aktivitäten">
                   3

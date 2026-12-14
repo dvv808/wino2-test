@@ -5,6 +5,7 @@ import { hhmm, parseIso } from "../home/calendar/calendarData";
 import type { HomeofficeAntrag } from "../home/calendar/homeoffice";
 import { addDays } from "../home/calendar/calendarData";
 import { TEAM, isEmployee, seeded } from "./hrmTeam";
+import { OWN_ABWESENHEITEN, abwZeit } from "../home/calendar/yearSeed";
 
 /**
  * HR-Anträge shared by HRM Listen → Anträge and the HRM Dashboard: the demo rows of the Figma table plus the live
@@ -22,6 +23,8 @@ export type HrAntrag = {
   art: Art;
   /** Sort key (ISO day). */
   day: string;
+  /** Last day of a multi-day Antrag (Urlaub, Krank). */
+  bis?: string;
   datum: string;
   zeit: string;
   anhang: string[];
@@ -113,6 +116,7 @@ function history(): HrAntrag[] {
           person,
           art,
           day,
+          bis: end,
           datum,
           zeit,
           anhang: art === "Krank" && days > 2 ? ["arztzeugnis.pdf"] : [],
@@ -123,10 +127,28 @@ function history(): HrAntrag[] {
       }
     });
   });
-  return rows;
+  // Julia Atkinson (the prototype user): her Urlaub, Krankenstände and Dienstverhinderungen are the ones of her
+  // Kalender (yearSeed.ts); her Homeoffice comes live from the Kalender (homeofficeRows). The random rows above still
+  // draw their numbers, so everyone else keeps the same history.
+  return [...rows.filter((r) => r.person.name !== LUCY.name), ...ownRows()];
 }
 
-export const HISTORY = history();
+const HR_ARTS: Art[] = ["Urlaub", "Krank", "DV Arzt", "DV Sonstiges"];
+function ownRows(): HrAntrag[] {
+  return OWN_ABWESENHEITEN.filter((x) => (HR_ARTS as string[]).includes(x.art)).map((x) => ({
+    id: `own-${x.id}`,
+    person: LUCY,
+    art: x.art as Art,
+    day: x.von,
+    bis: x.bis,
+    datum: x.von === x.bis ? dmy(x.von) : `${dmy(x.von)} - ${dmy(x.bis)}`,
+    zeit: abwZeit(x),
+    anhang: x.anhang ?? [],
+    status: x.status,
+    kommentar: COMMENT_ARTS.includes(x.art) ? x.kommentar : undefined,
+    statusKommentar: x.statusKommentar,
+  }));
+}
 
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const dmy = (day: string) => {
@@ -134,6 +156,8 @@ export const dmy = (day: string) => {
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 };
 export const span = (min: number) => `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ""}`;
+
+export const HISTORY = history();
 
 export function homeofficeRows(antraege: HomeofficeAntrag[]): HrAntrag[] {
   return antraege.map((x) => ({
