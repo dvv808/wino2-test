@@ -93,19 +93,21 @@ const ALLGEMEIN_FIELDS: { key: TextKey<W1System>; label: string; wide?: boolean;
 ];
 
 /** What HR needs from Wino 1 (Beschäftigungsdaten list) that the former software does not hold, or only in part. */
-const MISSING: { title: string; text: string }[] = [
-  { title: "Daten aus Dienstvertrag", text: "Nur Eintritt (Ereignisse) und Abteilung / Stelle (Berechtigungen). Es fehlen Position, Befristung, Probezeit, KV-Einstufung, Entgelt." },
-  { title: "Daten sonstige Vereinbarungen", text: "Kein Bereich für weitere Vereinbarungen zum Dienstverhältnis." },
-  { title: "Überträge in andere Perioden", text: "Nur die Summe „Urlaub Tage aus Vorjahr“ und das Zeitguthaben pro Jahr, keine einzelnen Übertrags-Buchungen." },
-  { title: "Überträge wegen Änderungen in der Lage der Arbeitszeit", text: "Wird nirgends erfasst." },
-  { title: "Home Office %", text: "In den Systemdaten gibt es nur den Schalter Homeoffice Ja / Nein, keinen Prozentsatz." },
-  { title: "Sonderurlaube (Heirat, Jubiläum …)", text: "Nur als Freitext in der Bemerkung von Urlaub und Zeitkontostand, kein eigenes Feld." },
-  { title: "Stichtag Urlaub 6 Wochen", text: "Wird nirgends erfasst." },
+/** `comment`: Dave's decision per block (shown as a comment in the card). */
+const MISSING: { title: string; text: string; comment?: string[] }[] = [
+  { title: "Daten aus Dienstvertrag", text: "Nur Eintritt (Ereignisse) und Abteilung / Stelle (Berechtigungen). Es fehlen Position, Befristung, Probezeit, KV-Einstufung, Entgelt.", comment: ["Kommt später in Kooperationsvereinbarungen"] },
+  { title: "Daten sonstige Vereinbarungen", text: "Kein Bereich für weitere Vereinbarungen zum Dienstverhältnis.", comment: ["Kommt später in Kooperationsvereinbarungen"] },
+  { title: "Überträge in andere Perioden", text: "Nur die Summe „Urlaub Tage aus Vorjahr“ und das Zeitguthaben pro Jahr, keine einzelnen Übertrags-Buchungen.", comment: ["Mit Julia reden"] },
+  { title: "Überträge wegen Änderungen in der Lage der Arbeitszeit", text: "Wird nirgends erfasst.", comment: ["Wird gelöscht"] },
+  { title: "Home Office %", text: "In den Systemdaten gibt es nur den Schalter Homeoffice Ja / Nein, keinen Prozentsatz.", comment: ["Kommt später in Kooperationsvereinbarungen"] },
+  { title: "Sonderurlaube (Heirat, Jubiläum …)", text: "Nur als Freitext in der Bemerkung von Urlaub und Zeitkontostand, kein eigenes Feld.", comment: ["Zeile hinzufügen: gültig ab / bis (gemacht)"] },
+  { title: "Stichtag Urlaub 6 Wochen", text: "Wird nirgends erfasst.", comment: ["Mit Julia reden"] },
   {
     title: "Dokumentation Abwesenheiten",
     text: "Papamonat, Karenz, Präsenzdienst, unbezahlter Urlaub … mit Auswirkung auf den Urlaubsanspruch. Ereignisse hätten Art / von / bis, enthalten aber nur Eintritt und Außendienst.",
+    comment: ["Mit Julia besprechen"],
   },
-  { title: "Abrechnung bei Beendigung", text: "Wird in Wino 1 nicht erfasst (nur in Wino 2: Kooperation → Dienstverhältnis auflösen)." },
+  { title: "Abrechnung bei Beendigung", text: "Wird in Wino 1 nicht erfasst (nur in Wino 2: Kooperation → Dienstverhältnis auflösen).", comment: ["Kommt später in Kooperationsvereinbarungen"] },
 ];
 
 const UEBERSTUNDEN_FIELDS: { key: keyof W1Ueberstunden; label: string; full?: boolean }[] = [
@@ -419,6 +421,12 @@ export function Wino1Blocks({ input }: { input: W1BlocksInput }) {
             <span className="w1b-missing-tag">MISSING @ Philip Winter</span>
             <h4>{m.title}</h4>
             <p>{m.text}</p>
+            {m.comment?.map((c) => (
+              <p key={c} className="w1b-missing-comment">
+                <Icon src={a.commentAntrag} size={16} />
+                {c}
+              </p>
+            ))}
           </article>
         ))}
       </section>
