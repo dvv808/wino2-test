@@ -34320,6 +34320,8 @@ span.vs-star { cursor: default; }
 .rn-card ul { margin: 12px 0 0; padding: 0 0 0 18px; display: grid; gap: 8px; font-size: 14px; line-height: 21px; }
 .rn-card li::marker { color: #2b7396; }
 .rn-card li strong { font-weight: 600; }
+.rn-link { white-space: nowrap; font-size: 13px; color: #2b7396; text-decoration: underline; text-underline-offset: 2px; }
+.rn-link:hover { color: #313537; }
 
 /* Abteilung tab: the label sits at the same spot whether the tab is active (span) or parked (button). */
 .main-nav .dept-tab-copy,
@@ -35297,3 +35299,30 @@ html.theme-quest body::after { content: none; animation: none; background: none;
 
 /* Gold dragon frame: a warm glint instead of the red glow. */
 @keyframes quest-eye { 50% { filter: invert(1) hue-rotate(180deg) brightness(1.15) drop-shadow(0 0 6px rgba(255, 200, 60, .9)); } }
+
+/* Quest: last boss (round 3). Intro card, then a bigger monster with three lives. */
+.quest-intro {
+  position: fixed; inset: 0; z-index: 9800; display: grid; place-content: center; justify-items: center; gap: 10px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(60, 0, 0, .55), rgba(0, 0, 0, .92) 70%);
+  font-family: "Cinzel", Georgia, serif; color: #f1d68a; text-align: center; pointer-events: none;
+  animation: quest-intro-bg 3.2s ease-in-out forwards;
+}
+.quest-intro small { font-size: 15px; letter-spacing: .4em; text-transform: uppercase; opacity: 0; animation: quest-intro-in .5s .2s forwards; }
+.quest-intro strong {
+  font-size: clamp(40px, 7vw, 96px); font-weight: 700; line-height: 1.05; color: #ff3b2a;
+  text-shadow: 0 2px 0 #000, 0 0 30px rgba(255, 40, 20, .9), 0 0 80px rgba(255, 90, 20, .5);
+  opacity: 0; animation: quest-intro-slam .55s .8s cubic-bezier(.2, 1.5, .4, 1) forwards, quest-intro-shake .35s 1.3s 2;
+}
+.quest-intro span { font-family: "Alegreya", Georgia, serif; font-size: 18px; opacity: 0; animation: quest-intro-in .5s 1.7s forwards; }
+@keyframes quest-intro-bg { 0% { opacity: 0; } 10%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes quest-intro-in { to { opacity: 1; } }
+@keyframes quest-intro-slam { from { opacity: 0; transform: scale(3.2); } to { opacity: 1; transform: scale(1); } }
+@keyframes quest-intro-shake { 25% { transform: translate(-6px, 3px); } 75% { transform: translate(6px, -3px); } }
+.quest-monster.boss { width: 300px; bottom: 16vh; animation-name: quest-walk-boss; }
+.quest-monster.boss .quest-monster-body { height: 225px; }
+.quest-monster.boss .quest-monster-name { font-size: 24px; }
+.quest-monster-hp { display: block; margin-bottom: 4px; text-align: center; font-size: 22px; letter-spacing: 6px; color: #ff3b2a; text-shadow: 0 0 8px rgba(255, 40, 20, .9), 1px 1px 0 #000; }
+.quest-monster.hit .quest-monster-body { filter: brightness(3) drop-shadow(0 0 20px #fff); transform: scale(.92) rotate(-6deg); transition: transform .12s; }
+.quest-monster.cut .quest-monster-hp { opacity: 0; }
+@keyframes quest-walk-boss { to { transform: translateX(calc(100vw - 20px)); } }
+@media (prefers-reduced-motion: reduce) { .quest-intro, .quest-intro * { animation-duration: .01s !important; animation-delay: 0s !important; } .quest-intro { animation: none; } }

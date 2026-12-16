@@ -1,5 +1,5 @@
 /**
- * Quest easter egg: five seconds after the Quest look is switched on, two monsters walk in, "Winmakler" and "ELO"
+ * Quest easter egg: five seconds after the Quest look is switched on, two monsters walk in, "Winmakler" and "ELO"; round 3 is the last boss "OMDs & Fuhrpark" (intro, three cuts)
  * (the legacy systems). Drag the mouse across one (a sword cut) and it falls apart in two halves. Plain DOM, no React;
  * styles at the end of styles.css (`.quest-monster`, `.quest-slash`).
  */
@@ -24,6 +24,25 @@ const ELO = `<svg viewBox="0 0 120 130" xmlns="http://www.w3.org/2000/svg">
 <path d="M38 84 Q60 98 82 84 L78 92 L72 86 L66 94 L60 87 L54 94 L48 86 L42 92Z" fill="#12071f"/>
 <path d="M14 62 L0 54 L4 72 L14 76Z M106 62 L120 54 L116 72 L106 76Z" fill="#6a3fb8" stroke="#12071f" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
+/** The last boss: an armoured fleet van carrying a crown of old document folders. */
+const BOSS = `<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg">
+<path d="M62 30 L70 6 L84 28Z M96 28 L104 0 L112 28Z M124 28 L138 6 L140 30Z" fill="#d9b23a" stroke="#1a0a05" stroke-width="3" stroke-linejoin="round"/>
+<rect x="58" y="26" width="86" height="14" rx="2" fill="#e8dcb0" stroke="#1a0a05" stroke-width="3"/>
+<path d="M66 33 H136" stroke="#1a0a05" stroke-width="2" stroke-dasharray="10 5"/>
+<path d="M14 62 L2 40 L30 54Z M186 62 L198 40 L170 54Z" fill="#c9ced4" stroke="#1a0a05" stroke-width="3" stroke-linejoin="round"/>
+<path d="M18 112 V70 Q18 40 52 40 H148 Q182 40 182 70 V112 Q182 120 174 120 H26 Q18 120 18 112Z" fill="#7a1410" stroke="#1a0a05" stroke-width="4" stroke-linejoin="round"/>
+<path d="M36 78 V62 Q36 50 52 50 H148 Q164 50 164 62 V78Z" fill="#150808" stroke="#1a0a05" stroke-width="3"/>
+<path d="M46 58 L84 70 L46 74Z M154 58 L116 70 L154 74Z" fill="#ffb300"/>
+<circle cx="62" cy="68" r="4" fill="#fff"/><circle cx="138" cy="68" r="4" fill="#fff"/>
+<rect x="48" y="86" width="104" height="24" rx="4" fill="#150808" stroke="#1a0a05" stroke-width="3"/>
+<path d="M52 88 H148 L142 106 L134 88 L126 106 L118 88 L110 106 L102 88 L94 106 L86 88 L78 106 L70 88 L62 106Z" fill="#fff" stroke="#1a0a05" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="30" cy="96" r="7" fill="#ffd21f" stroke="#1a0a05" stroke-width="3"/><circle cx="170" cy="96" r="7" fill="#ffd21f" stroke="#1a0a05" stroke-width="3"/>
+<g fill="#1c1c1e" stroke="#1a0a05" stroke-width="3"><circle cx="52" cy="126" r="18"/><circle cx="148" cy="126" r="18"/></g>
+<g fill="#9aa0a6"><circle cx="52" cy="126" r="7"/><circle cx="148" cy="126" r="7"/></g>
+<path d="M52 104 L48 96 L56 96Z M30 126 L22 122 L22 130Z M74 126 L82 122 L82 130Z M148 104 L144 96 L152 96Z M126 126 L118 122 L118 130Z M170 126 L178 122 L178 130Z" fill="#c9ced4" stroke="#1a0a05" stroke-width="2"/></svg>`;
+const BOSS_NAME = "OMDs & Fuhrpark";
+const BOSS_HP = 3;
+
 const MONSTERS = [
   { name: "Winmakler", svg: WINMAKLER, side: "left" },
   { name: "ELO", svg: ELO, side: "right" },
@@ -31,6 +50,7 @@ const MONSTERS = [
 
 let timer = 0;
 let stop: (() => void) | null = null;
+let intro: HTMLElement | null = null;
 
 function toast(title: string, text: string) {
   const el = document.createElement("div");
@@ -58,25 +78,47 @@ function repairAll() {
   document.querySelectorAll(".quest-broken").forEach((el) => el.classList.remove("quest-broken"));
 }
 
+/** Round 3 is the last boss: a short intro first (the screen darkens, the name slams in), then the fight. */
 function spawn(wave = 1) {
+  if (wave < WAVES) return fight(wave);
+  intro = document.createElement("div");
+  intro.className = "quest-intro";
+  intro.setAttribute("role", "status");
+  intro.innerHTML = `<small>Runde ${WAVES} · Endgegner</small><strong>${BOSS_NAME.replace("&", "&amp;")}</strong><span>Drei Hiebe braucht es, um ihn zu fällen.</span>`;
+  document.body.appendChild(intro);
+  timer = window.setTimeout(() => {
+    intro?.remove();
+    intro = null;
+    fight(wave);
+  }, 3200);
+}
+
+const hearts = (hp: number) => "◆".repeat(hp) + "◇".repeat(BOSS_HP - hp);
+
+function fight(wave: number) {
+  const boss = wave === WAVES;
   const alive = new Set<HTMLElement>();
   const wreck = window.setInterval(breakOne, 700);
   breakOne();
   breakOne();
-  for (const m of MONSTERS) {
+  const cast = boss ? [{ name: BOSS_NAME, svg: BOSS, side: "left" }] : MONSTERS;
+  for (const m of cast) {
     const el = document.createElement("div");
-    el.className = `quest-monster ${m.side}`;
-    el.innerHTML = `<span class="quest-monster-name">${m.name}</span><div class="quest-monster-walk"><div class="quest-monster-body"><div class="half top">${m.svg}</div><div class="half bottom">${m.svg}</div></div></div>`;
+    el.className = `quest-monster ${m.side}${boss ? " boss" : ""}`;
+    el.innerHTML = `<span class="quest-monster-name"></span>${boss ? `<span class="quest-monster-hp">${hearts(BOSS_HP)}</span>` : ""}<div class="quest-monster-walk"><div class="quest-monster-body"><div class="half top">${m.svg}</div><div class="half bottom">${m.svg}</div></div></div>`;
+    el.querySelector(".quest-monster-name")!.textContent = m.name;
     el.dataset.name = m.name;
+    el.dataset.hp = String(boss ? BOSS_HP : 1);
     // Every wave they get faster.
-    el.style.animationDuration = `${(m.side === "left" ? 4.2 : 5) - wave * 0.8}s`;
+    el.style.animationDuration = boss ? "3.4s" : `${(m.side === "left" ? 4.2 : 5) - wave * 0.8}s`;
     document.body.appendChild(el);
     alive.add(el);
   }
-  toast(
-    wave === 1 ? "Monster!" : `Welle ${wave} von ${WAVES}`,
-    wave === 1 ? "Winmakler und ELO zerlegen Wino. Zieh die Maus mit gedrückter Taste durch sie hindurch." : "Sie sind zurück – und schneller.",
-  );
+  if (!boss)
+    toast(
+      wave === 1 ? "Monster!" : `Runde ${wave} von ${WAVES}`,
+      wave === 1 ? "Winmakler und ELO zerlegen Wino. Zieh die Maus mit gedrückter Taste durch sie hindurch." : "Sie sind zurück – und schneller.",
+    );
   document.documentElement.classList.add("quest-fight");
 
   // The sword trail: a short fading line behind the dragged mouse.
@@ -91,16 +133,29 @@ function spawn(wave = 1) {
   const draw = () => line.setAttribute("points", points.map((p) => p.join(",")).join(" "));
 
   const cut = (el: HTMLElement) => {
+    const hp = Number(el.dataset.hp) - 1;
+    if (hp > 0) {
+      // The boss takes the hit, flashes, speeds up, and needs a fresh stroke for the next one.
+      el.dataset.hp = String(hp);
+      el.querySelector(".quest-monster-hp")!.textContent = hearts(hp);
+      el.classList.add("hit");
+      el.style.animationDuration = `${1.4 + hp * 0.6}s`;
+      window.setTimeout(() => el.classList.remove("hit"), 450);
+      down = false;
+      points = [];
+      draw();
+      return toast(`Treffer ${BOSS_HP - hp} von ${BOSS_HP}`, "Er wird wütend – und schneller.");
+    }
     alive.delete(el);
     el.classList.add("cut");
     window.setTimeout(() => el.remove(), 900);
     if (alive.size) return toast(`${el.dataset.name} besiegt!`, "Noch ein Monster übrig.");
     end();
     if (wave < WAVES) {
-      toast(`Welle ${wave} von ${WAVES} geschafft`, "Sie kommen gleich wieder …");
+      toast(`Runde ${wave} von ${WAVES} geschafft`, wave === WAVES - 1 ? "Etwas Großes kommt …" : "Sie kommen gleich wieder …");
       timer = window.setTimeout(() => spawn(wave + 1), 900);
     } else {
-      toast("Sieg!", "Winmakler und ELO sind Geschichte. Wino 2 wird repariert.");
+      toast("Sieg!", "Winmakler, ELO und OMDs & Fuhrpark sind Geschichte. Wino 2 wird repariert.");
       repairAll();
     }
   };
@@ -114,6 +169,7 @@ function spawn(wave = 1) {
     draw();
     for (const el of [...alive]) {
       const r = el.querySelector(".quest-monster-body")!.getBoundingClientRect();
+      if (el.classList.contains("hit")) continue;
       if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom && points.length > 2) cut(el);
     }
   };
@@ -146,6 +202,8 @@ function spawn(wave = 1) {
 export function questMonsters(on: boolean) {
   window.clearTimeout(timer);
   stop?.();
+  intro?.remove();
+  intro = null;
   if (!on) repairAll();
   if (on) timer = window.setTimeout(() => spawn(1), 5000);
 }

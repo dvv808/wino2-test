@@ -34,11 +34,22 @@ export function ReleaseNotes() {
               <div className="rn-card">
                 <h2>{r.titel}</h2>
                 <ul>
-                  {r.punkte.map((p) => (
-                    <li key={p}>
-                      <Punkt text={p} />
-                    </li>
-                  ))}
+                  {r.punkte.map((p) => {
+                    const [text, link] = typeof p === "string" ? [p, ""] : p;
+                    return (
+                      <li key={text}>
+                        <Punkt text={text} />
+                        {link ? (
+                          <>
+                            {" "}
+                            <a className="rn-link" href={link} target="_blank" rel="noreferrer">
+                              Seite öffnen
+                            </a>
+                          </>
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             </li>
