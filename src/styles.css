@@ -34302,3 +34302,20 @@ span.vs-star { cursor: default; }
 .pl-facts small { font-size: 11px; font-weight: 400; color: #444f56; }
 .pd-folder-tab.pl-folder-tab { justify-content: center; padding-top: 0; }
 .tm-drop { cursor: pointer; } .tm-drop > input { display: none; } .tm-drop.drag-over { background: #ebf1f5; }
+/* ── Home → Admin → Release Notes ───────────────────────────────────────────── */
+.rn-shell { overflow-y: auto; }
+.rn-page { max-width: 880px; margin: 0 auto; padding: 32px 24px 48px; }
+.rn-head h1 { margin: 0; font-size: 27px; font-weight: 400; letter-spacing: .54px; }
+.rn-head p { margin: 8px 0 0; font-size: 15px; color: #6c7a84; }
+.rn-list { list-style: none; margin: 28px 0 0; padding: 0 0 0 24px; position: relative; }
+.rn-list::before { content: ""; position: absolute; left: 5px; top: 10px; bottom: 10px; width: 1px; background: linear-gradient(180deg, transparent, #bacdd5 6%, #bacdd5 94%, transparent); }
+.rn-item { position: relative; }
+.rn-item + .rn-item { margin-top: 24px; }
+.rn-item::before { content: ""; position: absolute; left: -24px; top: 7px; width: 11px; height: 11px; border-radius: 50%; background: #bacdd5; box-shadow: 0 0 0 3px #f5f8fa; }
+.rn-item.latest::before { background: #348d2c; }
+.rn-date { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: #444f56; }
+.rn-new { margin-left: 4px; padding: 2px 8px; border: 1px solid #348d2c; border-radius: 4px; background: #e8ffe7; font-size: 11px; font-weight: 400; color: #313537; }
+.rn-card { margin-top: 10px; padding: 18px 22px; border: 1px solid #e2e7ec; border-radius: 16px; background: linear-gradient(180deg, #f2f8fb 0, #fff 60px); }
+.rn-card h2 { margin: 0; font-size: 17px; font-weight: 500; }
+.rn-card ul { margin: 12px 0 0; padding: 0 0 0 18px; display: grid; gap: 8px; font-size: 14px; line-height: 21px; }
+.rn-card li::marker { color: #2b7396; }

@@ -103,6 +103,8 @@ const NAV_LABELS = [
   "Kommunikation",
   "Bestand",
   "Wissen",
+  "Admin",
+  "Release Notes",
   "Dashboard",
   "Kalender",
   "Workflows",

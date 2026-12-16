@@ -1,5 +1,6 @@
 import { NotizenPage } from "../notes/NotizenPage";
 import { PlannerDashboard } from "./PlannerDashboard";
+import { ReleaseNotes } from "./ReleaseNotes";
 import { closeHomeTermin, findTermin, homeTerminTab, openHomeTermin, setHomeTerminActive, useTermine } from "../termine/termine";
 import { TerminView } from "../termine/TerminView";
 import * as a from "../assets/index";
@@ -28,9 +29,9 @@ import { ringCall } from "../call/callStore";
 const meMember = member(ME);
 const CALLER = "Thomas Haidler";
 
-type Area = "Planner" | "Kommunikation" | "Bestand" | "Wissen";
+type Area = "Planner" | "Kommunikation" | "Bestand" | "Wissen" | "Admin";
 const GROUPED = ["Workflows", "Notizblock", "Meine Dateien"];
-const AREAS: Area[] = ["Planner", "Kommunikation", "Bestand", "Wissen"];
+const AREAS: Area[] = ["Planner", "Kommunikation", "Bestand", "Wissen", "Admin"];
 
 /** Figma "Home": the areas behind the logo and the pages of each. Pages without a design stay "im Aufbau". */
 const PAGES: Record<Area, { label: string; icon: string }[]> = {
@@ -67,6 +68,8 @@ const PAGES: Record<Area, { label: string; icon: string }[]> = {
     { label: "Weiterbildungen", icon: a.mbEducation },
     { label: "Dateien", icon: a.wissenFiles },
   ],
+  // Release Notes for the client: what each published update brought (src/home/releaseData.ts).
+  Admin: [{ label: "Release Notes", icon: a.navVerlauf }],
 };
 
 /** Home area behind the logo: Planner (Workflows & To-Dos), Kommunikation, Bestand (partners), Wissen. */
@@ -232,6 +235,8 @@ export function HomeView() {
           <div className="content-shell wo-shell">
             <WissenOrganigramm />
           </div>
+        ) : area === "Admin" && page === "Release Notes" ? (
+          <ReleaseNotes />
         ) : area === "Planner" && page === "Notizblock" ? (
           <NotizenPage key="me-notes" book={`ma:${ME}`} owner={ME} photo={meMember?.photo} />
         ) : area === "Planner" && page === "Dashboard" ? (
