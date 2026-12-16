@@ -1,3 +1,4 @@
+import { questMonsters } from "./questMonsters";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { closeTerminTab, findTermin, openTerminTab, setTerminTabActive, terminTabOf, useTermine } from "./termine/termine";
 import { iso as isoDay } from "./home/calendar/calendarData";
@@ -282,6 +283,12 @@ const TAB_WIDTH = 220;
  * one) and listed in a small menu under the counter; picking one opens that tab. Works on whatever tabs the
  * current view renders, so it is measured from the DOM.
  */
+/** Last time each main-nav tab was in front (by its label), for TabOverflow. */
+const TAB_SEEN = new Map<string, number>();
+let tabClock = 0;
+const tabKeyOf = (tab: HTMLElement) =>
+  (tab.querySelector(".tab-label, .mgmt-tab-copy, .dept-tab-copy, .person-tab-open") ?? tab).textContent?.replace(/\s+/g, " ").trim() ?? "";
+
 export function TabOverflow() {
   const ref = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<{ index: number; label: string }[]>([]);
@@ -301,16 +308,18 @@ export function TabOverflow() {
       const fit = Math.max(1, Math.floor(room / TAB_WIDTH));
       const next: { index: number; label: string }[] = [];
       const keep = new Set(tabs.map((_, i) => i));
+      // Remember when each tab was last in front, so the ones used least recently are tucked away first.
+      const active = tabs.findIndex((tab) => !tab.classList.contains("inactive"));
+      if (active >= 0) TAB_SEEN.set(tabKeyOf(tabs[active]), ++tabClock);
       if (tabs.length > fit) {
-        // Room for the counter too; the active tab always stays visible.
+        // Room for the counter too. The active tab and the tabs used most recently stay visible (a newly opened
+        // Abteilung never pushes out the one you came from); the rest go behind "+N", keeping their order.
         const slots = Math.max(1, Math.floor((room - 56) / TAB_WIDTH));
-        const active = tabs.findIndex((tab) => !tab.classList.contains("inactive"));
+        const order = tabs
+          .map((tab, i) => ({ i, seen: i === active ? Infinity : TAB_SEEN.get(tabKeyOf(tab)) ?? -i }))
+          .sort((x, y) => y.seen - x.seen);
         keep.clear();
-        tabs.slice(0, slots).forEach((_, i) => keep.add(i));
-        if (active >= slots) {
-          keep.delete(slots - 1);
-          keep.add(active);
-        }
+        order.slice(0, slots).forEach(({ i }) => keep.add(i));
       }
       tabs.forEach((tab, i) => {
         // toggle with force only touches the class when it changes, so the observer does not loop.
@@ -502,6 +511,35 @@ function LogoMark() {
   );
 }
 
+/**
+ * Easter egg: five quick clicks on the Home logo switch the whole interface into the "Quest" look (a fantasy-RPG
+ * skin: stone and wood, gold trim, parchment, medieval type). Five more switch it back. Kept in localStorage.
+ */
+const QUEST_KEY = "wino.quest.v1";
+let logoClicks: number[] = [];
+export function applyQuestTheme(on = localStorage.getItem(QUEST_KEY) === "1") {
+  document.documentElement.classList.toggle("theme-quest", on);
+  questMonsters(on);
+}
+function countLogoClick() {
+  const now = Date.now();
+  logoClicks = [...logoClicks.filter((t) => now - t < 2500), now];
+  if (logoClicks.length < 5) return;
+  logoClicks = [];
+  const on = !document.documentElement.classList.contains("theme-quest");
+  localStorage.setItem(QUEST_KEY, on ? "1" : "0");
+  applyQuestTheme(on);
+  const toast = document.createElement("div");
+  toast.className = "quest-toast";
+  toast.setAttribute("role", "status");
+  toast.innerHTML = on
+    ? "<strong>Quest angenommen!</strong><span>Willkommen im Reich von Wino. Fünfmal auf das Logo – und du kehrst zurück.</span>"
+    : "<strong>Quest abgeschlossen</strong><span>Zurück im Büro. Gut gemacht, Abenteurer.</span>";
+  document.body.appendChild(toast);
+  window.setTimeout(() => toast.classList.add("out"), 3200);
+  window.setTimeout(() => toast.remove(), 3800);
+}
+
 export function LogoButton() {
   const { view, openHome } = useWorkflow();
 
@@ -512,7 +550,10 @@ export function LogoButton() {
         className={view === "home" ? "logo-btn active" : "logo-btn"}
         aria-label="Wino Home"
         aria-current={view === "home" ? "page" : undefined}
-        onClick={() => openHome()}
+        onClick={() => {
+          countLogoClick();
+          openHome();
+        }}
       >
         {/* Home open (Figma Wino 8927:118683): a 60px tab with the 10px ears, like the other open tabs. */}
         <span className="logo-tab" aria-hidden="true">

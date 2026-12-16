@@ -9,6 +9,11 @@ export const RELEASES: Release[] = [
     datum: "16.12.2026",
     titel: "Dashboards, Termine und Navigation",
     punkte: [
+      "Weiterbildungs-Termine: Sie haben jetzt dasselbe Termin-Fenster und dieselbe Terminoberfläche wie alle anderen Termine (Lerninhalte, Dokumentation, Datei-Upload). IDD Stunden eintragen und die Lernerfolgskontrolle sind von dort erreichbar.",
+      "Planner-Dashboard: Ein Klick auf einen Termin im Tageskalender öffnet zuerst das Termin-Fenster (Details, Terminoberfläche öffnen, Bearbeiten, Löschen). Weiterbildungen erscheinen dort jetzt auch. „Verträge im Bestand“ führt zu Mein Bereich → Bestand.",
+      "Abteilungs-Tabs: Dritte Navigation mit Dokumente · Notizen · Mail · Workflows; jede Abteilung hat ein eigenes Notizbuch. Der Tab-Text springt nicht mehr.",
+      "Tabs oben: Wenn nicht alle Platz haben, bleiben die zuletzt benutzten sichtbar – eine neu geöffnete Abteilung verdrängt nicht mehr die vorherige.",
+      "Kalender: Die Pfeile und „Heute“ reagieren jetzt sichtbar auf die Maus.",
       "Interne Termine: Sie öffnen sich jetzt als Tab bei ihrem Besitzer – Termine einer Abteilung (z. B. IT-Management, Unternehmensführung) im Abteilungs-Tab, alle anderen internen Termine und Versicherertermine im Tab Winter (Management).",
       "Abteilungs-Tabs: Die zweite Navigation hat jetzt dasselbe Aussehen wie bei Partnern.",
       "Termine: Jeder Kalender-Termin hat Details (Typ, Kunde, Teilnehmer, Ort / Teams, Reise) und öffnet sich als eigener Tab beim Kunden – mit Besprechungsthemen, Dokumentation, Datei-Upload und „Termin abschließen“.",

@@ -37,8 +37,9 @@ import { useWorkflow } from "../../workflow";
 import { Snackbar } from "../../ui";
 import { member } from "../../manager/hrmTeam";
 import { ME } from "../../chat/chatStore";
-import { findWeiterbildung, kalenderWeiterbildungen, onWeiterbildungChange, patchOf, restorePatch, terminLoeschen, type WbTermin, type Weiterbildung } from "../../manager/weiterbildung";
-import { ModulMarker, WbAnlegenModal, WbKalPanel, WbPopover, takeWbPanel } from "./WeiterbildungCal";
+import { findWeiterbildung, hasIdd, kalenderWeiterbildungen, onWeiterbildungChange, patchOf, restorePatch, terminLoeschen, type WbTermin, type Weiterbildung } from "../../manager/weiterbildung";
+import { ModulMarker, WbAnlegenModal, WbKalPanel, takeWbPanel } from "./WeiterbildungCal";
+import { terminOfWb } from "../../termine/wbTermine";
 import { useEinreichen } from "../../mein-bereich/MeineWeiterbildungen";
 import { openWbTermin } from "../../mein-bereich/wbTermin";
 import { useGoToTermin } from "../../termine/TerminView";
@@ -700,17 +701,32 @@ function WeekGrid({
                   if (!e || !w || !t || !wb) return null;
                   return (
                     <div className="kal-wb-slot" style={{ top: topOf(e.start, from), left: i >= 4 ? `calc(${(e.lane / e.lanes) * 100}% + 4px)` : `calc(${((e.lane + 1) / e.lanes) * 100}% - 4px)` }}>
-                      <WbPopover
-                        w={w}
-                        termin={t}
+                      {/* Same popover as every Termin; IDD Stunden eintragen as an extra link. */}
+                      <TerminPopover
+                        t={terminOfWb(w, t)}
+                        today={today}
                         side={i >= 4 ? "left" : "right"}
-                        up={e.start >= 13 * 60}
+                        up={e.start >= 12 * 60}
                         onClose={() => setSelected(null)}
-                        onEinreichen={() => {
+                        extra={
+                          hasIdd(w) && w.status === "angemeldet" ? (
+                            <button
+                              type="button"
+                              className="tm-link tm-pop-open"
+                              onClick={() => {
+                                setSelected(null);
+                                wb.onEinreichen(w);
+                              }}
+                            >
+                              IDD Stunden eintragen
+                            </button>
+                          ) : null
+                        }
+                        onOpenKunde={() => undefined}
+                        onOpenView={() => {
                           setSelected(null);
-                          wb.onEinreichen(w);
+                          wb.onTermin(w, t);
                         }}
-                        onTermin={() => wb.onTermin(w, t)}
                         onEdit={() => {
                           setSelected(null);
                           wb.onEdit(w, t);

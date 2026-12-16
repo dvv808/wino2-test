@@ -13,7 +13,7 @@ import { extraPartnerList, FILE_PARTNERS, getPartner, type PartnerId } from "../
  * What the user changes (Themen, Dokumentation, Bearbeiten, Löschen) lives in memory here (a reload resets).
  */
 
-export type TerminTyp = "beratung" | "meeting" | "schaden" | "versicherer" | "intern";
+export type TerminTyp = "beratung" | "meeting" | "schaden" | "versicherer" | "intern" | "weiterbildung";
 
 export const TYP: Record<TerminTyp, { label: string; short: string; dot: string; abschluss: string; oberflaeche: string }> = {
   beratung: { label: "Termin - mit Beratung", short: "Beratung", dot: "#FFBC39", abschluss: "Beratung abschließen", oberflaeche: "Beratungsoberfläche öffnen" },
@@ -21,6 +21,7 @@ export const TYP: Record<TerminTyp, { label: string; short: string; dot: string;
   schaden: { label: "Schadenbesichtigung", short: "Schadenbesichtigung", dot: "#D23552", abschluss: "Besichtigung abschließen", oberflaeche: "Besichtigung öffnen" },
   versicherer: { label: "Versicherertermin", short: "Versicherertermin", dot: "#348D2C", abschluss: "Termin abschließen", oberflaeche: "Terminoberfläche öffnen" },
   intern: { label: "Interner Termin", short: "Interner Termin", dot: "#6C7A84", abschluss: "Termin abschließen", oberflaeche: "Terminoberfläche öffnen" },
+  weiterbildung: { label: "Weiterbildung", short: "Weiterbildung", dot: "#F5B400", abschluss: "Termin abschließen", oberflaeche: "Terminoberfläche öffnen" },
 };
 
 /** Besprechungsthemen per Typ (Beratung / Kundenmeeting as in Figma; Schaden its own). */
@@ -30,6 +31,7 @@ export const THEMEN: Record<TerminTyp, string[]> = {
   schaden: ["Schadenhergang", "Fotodokumentation", "Sachverständiger", "Deckung prüfen", "Schadenmeldung an Versicherer"],
   versicherer: ["Konditionen", "Produktneuheiten", "Offene Schäden"],
   intern: ["Agenda", "Offene Punkte", "Entscheidungen", "Nächste Schritte"],
+  weiterbildung: ["Lerninhalte", "Unterlagen", "Erkenntnisse", "Umsetzung im Team"],
 };
 
 export type InviteStatus = "zugesagt" | "offen" | "abgesagt";

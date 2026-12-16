@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import * as a from "../assets/index";
 import calendarIcon from "../assets/termin/calendar.svg";
@@ -90,12 +90,15 @@ export function TerminPopover({
   onOpenKunde,
   onEdit,
   onDelete,
+  extra,
 }: {
   t: Termin;
   today: string;
   side: "left" | "right";
   up: boolean;
   readOnly?: boolean;
+  /** More links under the Terminoberfläche link (Weiterbildung: IDD Stunden eintragen). */
+  extra?: ReactNode;
   onClose: () => void;
   onOpenView: () => void;
   onOpenKunde: () => void;
@@ -174,6 +177,7 @@ export function TerminPopover({
       <button type="button" className="tm-link tm-pop-open" onClick={onOpenView}>
         {typ.oberflaeche}
       </button>
+      {extra}
       <div className="tm-pop-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "info"} className={tab === "info" ? "active" : ""} onClick={() => setTab("info")}>
           Termin-Info

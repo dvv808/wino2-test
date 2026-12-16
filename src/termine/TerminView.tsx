@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as a from "../assets/index";
 import { WorkflowDockTab, WorkflowTabNav } from "../chrome";
 import { iso, type CalendarEntry } from "../home/calendar/calendarData";
@@ -184,21 +184,43 @@ export function useTerminDock(tabKey: string, onShow?: () => void) {
   return { on, dock, park: () => setTerminTabActive(tabKey, false) };
 }
 
-/** A Termin tab: `tabKey` = its owner (partner id, "abt:<slug>", "winter"); `partnerId` only for partner files. */
-export function TerminView({ tabKey, partnerId = null }: { tabKey: string; partnerId?: PartnerId | null }) {
+/**
+ * A Termin tab: `tabKey` = its owner (partner id, "abt:<slug>", "winter"); `partnerId` only for partner files.
+ * `termin` / `series` / `onPick` / `onClose`: a Termin from elsewhere (a Weiterbildung Termin in Mein Bereich);
+ * `extraSide` adds side-nav items after Info (e.g. IDD Stunden eintragen, Lernerfolgskontrolle).
+ */
+export function TerminView({
+  tabKey,
+  partnerId = null,
+  termin,
+  series,
+  onPick,
+  onClose,
+  extraSide,
+  noEdit,
+}: {
+  tabKey: string;
+  partnerId?: PartnerId | null;
+  termin?: Termin;
+  series?: Termin[];
+  onPick?: (id: string) => void;
+  onClose?: () => void;
+  extraSide?: ReactNode;
+  noEdit?: boolean;
+}) {
   useTermine();
   const { openPersonModule, setHomeNav } = useWorkflow();
   const today = iso(new Date());
-  const tab = terminTabOf(tabKey);
-  const pick = (id: string) => openTerminTab(tabKey, id);
-  const close = () => closeTerminTab(tabKey);
-  const t = tab ? findTermin(tab.id, today) : null;
+  const tab = termin ? null : terminTabOf(tabKey);
+  const pick = (id: string) => (onPick ? onPick(id) : openTerminTab(tabKey, id));
+  const close = () => (onClose ? onClose() : closeTerminTab(tabKey));
+  const t = termin ?? (tab ? findTermin(tab.id, today) : null);
   const [page, setPage] = useState<Page>("info");
   const [search, setSearch] = useState("");
   const [newThema, setNewThema] = useState<string | null>(null);
   const [edit, setEdit] = useState(false);
   const [snack, setSnack] = useState<{ message: string; undo?: () => void } | null>(null);
-  useEffect(() => setPage("info"), [tab?.id]);
+  useEffect(() => setPage("info"), [t?.id]);
 
   if (!t) {
     return (
@@ -210,7 +232,7 @@ export function TerminView({ tabKey, partnerId = null }: { tabKey: string; partn
       </div>
     );
   }
-  const list = termineOfSeries(t, today);
+  const list = series ?? termineOfSeries(t, today);
   const who = t.kunde ?? t.title;
   const w = workOf(t, today);
   const typ = TYP[t.typ];
@@ -249,9 +271,11 @@ export function TerminView({ tabKey, partnerId = null }: { tabKey: string; partn
     <aside className="tm-details">
       <header className="tm-details-head">
         <h2>Termin Details</h2>
-        <button type="button" className="tm-link" onClick={() => setEdit(true)}>
-          Editieren
-        </button>
+        {noEdit ? null : (
+          <button type="button" className="tm-link" onClick={() => setEdit(true)}>
+            Editieren
+          </button>
+        )}
       </header>
       <div className="tm-card yellow tm-card-termin">
         <span>
@@ -378,9 +402,10 @@ export function TerminView({ tabKey, partnerId = null }: { tabKey: string; partn
           <p className="tm-side-caption">Übersicht</p>
           {sideItem("info", "Info", a.dashboard)}
           {doku ? sideItem("doku", "Dokumentation", a.moduleFile, doku === "abgeschlossen" ? "done" : "open") : null}
+          {extraSide}
           {chosen.length ? (
             <>
-              <p className="tm-side-caption">{t.typ === "schaden" ? "Besichtigungsthemen" : t.typ === "intern" ? "Besprechungspunkte" : "Beratungsthemen"}</p>
+              <p className="tm-side-caption">{t.typ === "schaden" ? "Besichtigungsthemen" : t.typ === "intern" ? "Besprechungspunkte" : t.typ === "weiterbildung" ? "Lerninhalte" : "Beratungsthemen"}</p>
               {chosen.map((th) => sideItem(`thema:${th}`, th, themaIcon(th), w.notizen[th]?.trim() ? "done" : "open"))}
             </>
           ) : null}
@@ -403,7 +428,7 @@ export function TerminView({ tabKey, partnerId = null }: { tabKey: string; partn
         <main className="pp-main tm-main">
           <header className="fg-head tm-head">
             <span className="tm-head-title">
-              <small>{page === "info" ? "Info" : page === "doku" ? "Dokumentation" : t.typ === "intern" ? "Besprechungspunkt" : "Beratungsthema"}</small>
+              <small>{page === "info" ? "Info" : page === "doku" ? "Dokumentation" : t.typ === "intern" ? "Besprechungspunkt" : t.typ === "weiterbildung" ? "Lerninhalt" : "Beratungsthema"}</small>
               <strong>
                 {thema ?? (t.kunde ? `${t.kunde} ${typ.short}` : t.title)}
               </strong>
@@ -418,7 +443,7 @@ export function TerminView({ tabKey, partnerId = null }: { tabKey: string; partn
               <section className="tm-col">
                 {THEMEN[t.typ].length || w.eigene.length ? (
                   <>
-                    <h2>{t.typ === "schaden" ? "Besichtigungsthemen" : t.typ === "intern" ? "Besprechungspunkte" : "Besprechungsthemen"}</h2>
+                    <h2>{t.typ === "schaden" ? "Besichtigungsthemen" : t.typ === "intern" ? "Besprechungspunkte" : t.typ === "weiterbildung" ? "Lerninhalte" : "Besprechungsthemen"}</h2>
                     <div className="tm-themen-head">
                       <span>Thema</span>
                       <span>Auswahl</span>

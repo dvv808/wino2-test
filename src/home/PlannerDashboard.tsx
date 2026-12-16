@@ -6,14 +6,19 @@ import { useInfra } from "../manager/infrastruktur";
 import { notesOf } from "../notes/notesStore";
 import { getPartner, partnerKind, partnerKindText } from "../person/partners";
 import { mePhoto } from "../photos";
-import { IDD_SOLL, iddOf, iddStand, hasIdd, onWeiterbildungChange, weiterbildungenOf } from "../manager/weiterbildung";
+import { IDD_SOLL, iddOf, iddStand, hasIdd, kalenderWeiterbildungen, onWeiterbildungChange, patchOf, restorePatch, terminLoeschen, weiterbildungenOf } from "../manager/weiterbildung";
+import { terminOfWb } from "../termine/wbTermine";
+import { openWbTermin } from "../mein-bereich/wbTermin";
+import { useEinreichen } from "../mein-bereich/MeineWeiterbildungen";
 import { ME_MEMBER } from "../mein-bereich/MeinProfil";
 import { bigMoney, euro, premiumOf } from "../person/PartnerDashboardCards";
-import { isDeleted, terminForEntry, useTermine } from "../termine/termine";
+import { deleteTermin, editedEntries, editedOf, editTermin, isDeleted, restoreTermin, terminForEntry, useTermine } from "../termine/termine";
+import { TerminEditModal, TerminPopover } from "../termine/TerminUI";
 import { useGoToTermin } from "../termine/TerminView";
 import { useWorkflow } from "../workflow";
+import { getKept } from "../lib/keptState";
 import { addDays, hhmm, placeInLanes, type CalendarEntry } from "./calendar/calendarData";
-import { Icon } from "../ui";
+import { Icon, Snackbar } from "../ui";
 import { seedKalenderWeek } from "./calendar/yearSeed";
 import { vertraegeRows } from "./vertraegeData";
 
@@ -47,7 +52,7 @@ function Track({ part, tone, from, to }: { part: number; tone: "green" | "yellow
 
 /** Controlling: the Bestand the user looks after as Kundenberaterin (Prämie, Bestandszuwachs this year). */
 function Controlling({ today }: { today: string }) {
-  const { ashleyConverted } = useWorkflow();
+  const { ashleyConverted, openMeinBereich, setMeinBereichNav } = useWorkflow();
   const { praemie, zuwachs, count } = useMemo(() => {
     const rows = vertraegeRows(ashleyConverted).filter((r) => r.berater === ME && r.status !== "Storniert");
     const sum = rows.reduce((n, r) => n + premiumOf(r.key, r.kunde.company), 0);
@@ -63,7 +68,17 @@ function Controlling({ today }: { today: string }) {
     <section className="pd-card pl-card">
       <header className="pd-card-head">
         <h2>Controlling</h2>
-        <span className="pl-sub">{count} Verträge im Bestand</span>
+        {/* Opens Mein Bereich → Bestand (where it was left, Dashboard by default). */}
+        <button
+          type="button"
+          className="hn-link pl-link"
+          onClick={() => {
+            setMeinBereichNav({ area: "Bestand", page: getKept("meinBereich.page.Bestand", "Dashboard") });
+            openMeinBereich();
+          }}
+        >
+          {count} Verträge im Bestand
+        </button>
       </header>
       <div className="pl-ctrl">
         <div className="pd-stat left pl-praemie">
@@ -154,6 +169,10 @@ const HOUR = 54;
 function Heute({ today, onKalender }: { today: string; onKalender: () => void }) {
   useTermine();
   const goToTermin = useGoToTermin();
+  const { openPartner, openMeinBereich, setMeinBereichNav } = useWorkflow();
+  const ein = useEinreichen();
+  const [, setWbVersion] = useState(0);
+  useEffect(() => onWeiterbildungChange(() => setWbVersion((v) => v + 1)), []);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000);
@@ -163,9 +182,20 @@ function Heute({ today, onKalender }: { today: string; onKalender: () => void })
   const [day, setDay] = useState(today);
   const seed = useMemo(() => seedKalenderWeek(day, today, null), [day, today]);
   const mine = (e: { calendar: string; day: string }) => e.calendar === "lucy" && e.day === day;
-  const entries = seed.entries.filter((e) => mine(e) && !isDeleted(e.id) && e.end > FROM && e.start < TO);
+  // Edits from the Termin overlay (or the Kalender) show here too: an edited Termin sits on its new day / time.
+  const seeded = new Set(seed.entries.map((e) => e.id));
+  const entries = [...seed.entries.map((e) => editedOf(e.id) ?? e), ...editedEntries().filter((e) => !seeded.has(e.id))].filter(
+    (e) => mine(e) && !isDeleted(e.id) && e.end > FROM && e.start < TO,
+  );
+  // The Termin overlay of the Kalender (Figma Termin popover): click → details, Terminansicht öffnen, Editieren, Löschen.
+  const [selected, setSelected] = useState<string | null>(null);
+  const [edit, setEdit] = useState<CalendarEntry | null>(null);
+  const [snack, setSnack] = useState<{ message: string; undo?: () => void } | null>(null);
   const allDay = seed.allDay.filter(mine);
-  const placed = placeInLanes(entries.filter((e) => e.kind !== "reise"));
+  // Weiterbildung Termine of the day (yellow, as in the Kalender); they open the same popover and Terminoberfläche.
+  const wbs = kalenderWeiterbildungen(ME_MEMBER).filter((w) => !w.entwurf);
+  const wbOn = wbs.flatMap((w) => w.termine.filter((wt) => wt.day === day).map((wt) => terminOfWb(w, wt).entry));
+  const placed = placeInLanes([...entries.filter((e) => e.kind !== "reise"), ...wbOn]);
   const scroller = useRef<HTMLDivElement>(null);
   // Opens at the current hour (or the first entry), as the Kalender does.
   useEffect(() => {
@@ -179,11 +209,10 @@ function Heute({ today, onKalender }: { today: string; onKalender: () => void })
   const minutes = now.getHours() * 60 + now.getMinutes();
   const top = (m: number) => ((Math.max(FROM, Math.min(TO, m)) - FROM) / 60) * HOUR;
 
+  const tripOf = (e: CalendarEntry) => entries.find((x) => x.kind === "reise" && x.start <= e.start && x.end >= e.end) ?? null;
   const open = (e: CalendarEntry) => {
-    if (e.kind !== "termin") return onKalender();
-    const trip = entries.find((x) => x.kind === "reise" && x.start <= e.start && x.end >= e.end) ?? null;
-    const t = terminForEntry(e, trip);
-    goToTermin(t, trip);
+    if (e.kind !== "termin" && e.kind !== "weiterbildung") return onKalender();
+    setSelected(selected === e.id ? null : e.id);
   };
 
   return (
@@ -251,14 +280,109 @@ function Heute({ today, onKalender }: { today: string; onKalender: () => void })
                 <span>{e.title}</span>
               </button>
           ))}
+          {placed
+            .filter((e) => e.id === selected && e.kind === "weiterbildung")
+            .map((e) => {
+              const w = wbs.find((x) => x.id === e.wbId);
+              const wt = w?.termine.find((x) => x.id === e.terminId);
+              if (!w || !wt) return null;
+              return (
+                <div className="kal-wb-slot" key={`pop-${e.id}`} style={{ top: top(e.start), left: 10 }}>
+                  <TerminPopover
+                    t={terminOfWb(w, wt)}
+                    today={today}
+                    side="left"
+                    up={e.start >= 12 * 60}
+                    onClose={() => setSelected(null)}
+                    extra={
+                      hasIdd(w) && w.status === "angemeldet" ? (
+                        <button
+                          type="button"
+                          className="tm-link tm-pop-open"
+                          onClick={() => {
+                            setSelected(null);
+                            ein.open(w);
+                          }}
+                        >
+                          IDD Stunden eintragen
+                        </button>
+                      ) : null
+                    }
+                    onOpenKunde={() => undefined}
+                    onOpenView={() => {
+                      setSelected(null);
+                      openWbTermin(w.id, wt.id);
+                      setMeinBereichNav({ area: "Mein Bereich", page: "Weiterbildung" });
+                      openMeinBereich();
+                    }}
+                    onEdit={() => {
+                      setSelected(null);
+                      onKalender();
+                    }}
+                    onDelete={() => {
+                      setSelected(null);
+                      const before = patchOf(w.id);
+                      terminLoeschen(w, wt.id);
+                      setSnack({ message: "Kalendereintrag wurde gelöscht.", undo: () => restorePatch(w.id, before) });
+                    }}
+                  />
+                </div>
+              );
+            })}
+          {placed
+            .filter((e) => e.id === selected && e.kind !== "weiterbildung")
+            .map((e) => {
+              const trip = tripOf(e);
+              const t = terminForEntry(e, trip);
+              return (
+                <div className="kal-wb-slot" key={`pop-${e.id}`} style={{ top: top(e.start), left: 10 }}>
+                  <TerminPopover
+                    t={t}
+                    today={today}
+                    side="left"
+                    up={e.start >= 12 * 60}
+                    onClose={() => setSelected(null)}
+                    onOpenKunde={() => t.partnerId && openPartner(t.partnerId)}
+                    onOpenView={() => {
+                      setSelected(null);
+                      goToTermin(t, trip);
+                    }}
+                    onEdit={() => {
+                      setSelected(null);
+                      setEdit(e);
+                    }}
+                    onDelete={() => {
+                      setSelected(null);
+                      deleteTermin(e.id);
+                      setSnack({ message: `Termin „${e.title}“ wurde gelöscht.`, undo: () => restoreTermin(e.id) });
+                    }}
+                  />
+                </div>
+              );
+            })}
           {day === today && minutes >= FROM && minutes <= TO ? (
             <div className="pl-now" style={{ top: top(minutes) }}>
               <small>{hhmm(minutes)}</small>
             </div>
           ) : null}
-          {!entries.length ? <p className="pl-free">{day === today ? "Heute keine Termine." : "Keine Termine."}</p> : null}
+          {!placed.length ? <p className="pl-free">{day === today ? "Heute keine Termine." : "Keine Termine."}</p> : null}
         </div>
       </div>
+      {edit ? (
+        <TerminEditModal
+          entry={edit}
+          onClose={() => setEdit(null)}
+          onSave={(next) => {
+            const before = editedOf(edit.id);
+            const original = edit;
+            editTermin(next, original);
+            setEdit(null);
+            setSnack({ message: "Termin wurde gespeichert.", undo: () => editTermin(before ?? original, original) });
+          }}
+        />
+      ) : null}
+      {ein.node}
+      {snack ? <Snackbar message={snack.message} tone={snack.message.includes("gelöscht") ? "error" : "ok"} onUndo={snack.undo} onClose={() => setSnack(null)} /> : null}
     </section>
   );
 }

@@ -1,4 +1,5 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
+import { NotizenPage } from "../notes/NotizenPage";
 import { useKeptState } from "../lib/keptState";
 import { TerminView, useTerminDock } from "../termine/TerminView";
 import { DokumentePage } from "../dms/DokumentePage";
@@ -24,9 +25,15 @@ const AREAS = ["HRM", "Bestand", "Finanzen", "Berechtigung", "Controlling"] as c
 const PAGES = [
   { label: "Dashboard", icon: a.dashboard },
   { label: "Profil", icon: a.moduleProfile },
-  { label: "Dokumente", icon: a.folder },
 ] as const;
-type Page = (typeof PAGES)[number]["label"] | "Module";
+/** Dokumente · Notizen · Mail · Workflows: one pill group after Module ▾ (Figma 17315:166178). */
+const GROUP = [
+  { label: "Dokumente", icon: a.navFolder },
+  { label: "Notizen", icon: a.navNotes },
+  { label: "Mail", icon: a.navMail },
+  { label: "Workflows", icon: a.moduleWorkflow },
+] as const;
+type Page = (typeof PAGES)[number]["label"] | (typeof GROUP)[number]["label"] | "Module";
 
 export function AbteilungView() {
   const { abteilungId } = useWorkflow();
@@ -85,41 +92,49 @@ export function AbteilungView() {
         <>
         <div className="module-nav">
           {PAGES.map((item) => (
-            <Fragment key={item.label}>
-              {item.label === "Dokumente" ? (
-                <div className="module-pick" ref={moduleRef}>
-                  <div className={`module-pill module-select${menu ? " open" : ""}${page === "Module" ? " active" : ""}`}>
-                    <button type="button" className="module-select-label" onClick={() => openModule(mod)}>
-                      Module
-                    </button>
-                    <div className="module-select-value">
-                      {/* Icon + name open the module page, the chevron opens the menu. */}
-                      <button type="button" className="module-select-open" onClick={() => { setMenu(false); openModule(mod); }}>
-                        <Icon src={moduleIcon(mod)} size={24} />
-                        <span className="module-select-text" title={mod}>{moduleShort(mod)}</span>
-                      </button>
-                      <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-                        <Icon src={a.chevronDown} size={16} />
-                      </button>
-                    </div>
-                  </div>
-                  {menu ? (
-                    <div className="module-menu" role="menu">
-                      <ModuleMenuGroups modules={ABTEILUNG_MODULES} active={page === "Module" ? mod : undefined} onPick={openModule} />
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-              <button type="button" className={item.label === page ? "module-pill active" : "module-pill"} onClick={() => setPage(item.label)}>
+            <button type="button" key={item.label} className={item.label === page ? "module-pill active" : "module-pill"} onClick={() => setPage(item.label)}>
+              <Icon src={item.icon} size={24} />
+              {item.label}
+            </button>
+          ))}
+          <div className="module-pick" ref={moduleRef}>
+            <div className={`module-pill module-select${menu ? " open" : ""}${page === "Module" ? " active" : ""}`}>
+              <button type="button" className="module-select-label" onClick={() => openModule(mod)}>
+                Module
+              </button>
+              <div className="module-select-value">
+                {/* Icon + name open the module page, the chevron opens the menu. */}
+                <button type="button" className="module-select-open" onClick={() => { setMenu(false); openModule(mod); }}>
+                  <Icon src={moduleIcon(mod)} size={24} />
+                  <span className="module-select-text" title={mod}>{moduleShort(mod)}</span>
+                </button>
+                <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+                  <Icon src={a.chevronDown} size={16} />
+                </button>
+              </div>
+            </div>
+            {menu ? (
+              <div className="module-menu" role="menu">
+                <ModuleMenuGroups modules={ABTEILUNG_MODULES} active={page === "Module" ? mod : undefined} onPick={openModule} />
+              </div>
+            ) : null}
+          </div>
+          <div className="module-group">
+            {GROUP.map((item) => (
+              <button type="button" key={item.label} className={item.label === page ? "module-pill ghost active" : "module-pill ghost"} onClick={() => setPage(item.label)}>
                 <Icon src={item.icon} size={24} />
                 {item.label}
               </button>
-            </Fragment>
-          ))}
+            ))}
+          </div>
         </div>
 
         {dept && page === "Dokumente" ? (
           <DokumentePage key={`${dept.name}-docs`} title={`Dokumente ${dept.name}`} />
+        ) : dept && page === "Notizen" ? (
+          <NotizenPage key={`${dept.name}-notes`} book={`abt:${abteilungId}`} owner={dept.name} />
+        ) : dept && (page === "Mail" || page === "Workflows") ? (
+          <EmptyPage key={`${dept.name}-${page}`} title={page} name={dept.name} />
         ) : dept ? (
           <AbteilungScope.Provider value={dept.people}>
             <HonorarSideContext.Provider

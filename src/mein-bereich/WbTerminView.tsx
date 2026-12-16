@@ -4,7 +4,9 @@ import { Icon } from "../ui";
 import { member } from "../manager/hrmTeam";
 import { angebotOf, findWeiterbildung, hasIdd, hoursText, lernerfolgErgebnis, maStatus, MA_STATUS_LABEL, onWeiterbildungChange, type Weiterbildung } from "../manager/weiterbildung";
 import { lernerfolgOf } from "../manager/wbStore";
-import { setWbTab, wbTab, onWbTab } from "./wbTermin";
+import { closeWbTermin, setWbTab, wbTab, onWbTab } from "./wbTermin";
+import { TerminView } from "../termine/TerminView";
+import { wbSeries } from "../termine/wbTermine";
 import { dateRange, useEinreichen } from "./MeineWeiterbildungen";
 
 /**
@@ -480,6 +482,43 @@ export function WbTerminView({ onWeiterbildungen }: { onWeiterbildungen: () => v
   const ein = useEinreichen();
   if (!tab || !w) return <div className="content-shell mb-body" />;
   const pill = w.lernerfolg ? tab.pill : "termin";
+  // The Termin itself = the standard Terminoberfläche (as every other Termin); Weiterbildung extras in its side nav.
+  const series = wbSeries(w);
+  const current = series.find((x) => x.entry.terminId === tab.terminId) ?? series[0];
+  if (pill === "termin" && current) {
+    const s = maStatus(w);
+    const item = (label: string, icon: string, onClick: () => void, status?: ReactNode) => (
+      <button type="button" className="pp-area tm-side-item" onClick={onClick} key={label}>
+        <span className="pp-area-label">
+          <Icon src={icon} size={18} />
+          {label}
+        </span>
+        {status}
+      </button>
+    );
+    return (
+      <>
+        <TerminView
+          key={current.id}
+          tabKey="mb-wb"
+          termin={current}
+          series={series}
+          onPick={(id) => setWbTab({ terminId: series.find((x) => x.id === id)?.entry.terminId, pill: "termin" })}
+          onClose={closeWbTermin}
+          noEdit
+          extraSide={
+            <>
+              <p className="tm-side-caption">Weiterbildung · {MA_STATUS_LABEL[s]}</p>
+              {hasIdd(w) && w.status === "angemeldet" ? item("IDD Stunden eintragen", a.plausiCheck, () => ein.open(w), <img src={a.onhold} alt="Offen" width={16} height={16} />) : null}
+              {w.lernerfolg ? item("Lernerfolgskontrolle", a.plausiCheck, () => setWbTab({ pill: "lernerfolg" }), w.status === "lernerfolg" ? <img src={a.onhold} alt="Offen" width={16} height={16} /> : null) : null}
+              {item("Meine Weiterbildungen", a.moduleFile, onWeiterbildungen)}
+            </>
+          }
+        />
+        {ein.node}
+      </>
+    );
+  }
   return (
     <>
       <div className="module-nav">
