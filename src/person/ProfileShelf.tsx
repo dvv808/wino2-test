@@ -36,9 +36,9 @@ export function ProfileShelfProvider({ children }: { children: ReactNode }) {
 }
 
 /** `.pp-body` of a profile area: hides the side nav when shelved, and shows it as a dropdown while open. */
-export function ShelfBody({ children }: { children: ReactNode }) {
+export function ShelfBody({ children, className = "" }: { children: ReactNode; className?: string }) {
   const { collapsed, open } = useContext(ShelfContext);
-  return <div className={`pp-body${collapsed ? " shelved" : ""}${collapsed && open ? " drop-open" : ""}`}>{children}</div>;
+  return <div className={`pp-body${collapsed ? " shelved" : ""}${collapsed && open ? " drop-open" : ""}${className ? ` ${className}` : ""}`}>{children}</div>;
 }
 
 /**

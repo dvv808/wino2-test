@@ -802,11 +802,11 @@ function Mailbox({
           </span>
         </label>
         <span className="km-tools">
-          <button type="button" onClick={() => openCompose("new")}>
+          <button type="button" title="Neue Email" onClick={() => openCompose("new")}>
             <img src={a.kmNewMail} alt="" width={26} height={19} />
             Neue Email
           </button>
-          <button type="button" onClick={() => setBox(key, seedThreads(partner, filePartnerId, mailTime, reisepass))}>
+          <button type="button" title="Aktualisieren" onClick={() => setBox(key, seedThreads(partner, filePartnerId, mailTime, reisepass))}>
             <span className="km-refresh">
               <img src={a.kmRefreshA} alt="" width={25} height={15} />
               <img src={a.kmRefreshB} alt="" width={15} height={15} />
@@ -814,27 +814,27 @@ function Mailbox({
             Aktualisieren
           </button>
           <i className="km-sep" />
-          <button type="button" onClick={toggleRead}>
+          <button type="button" title="Gelesen/Ungelesen" onClick={toggleRead}>
             <img src={a.kmRead} alt="" width={21} height={20} />
             Gelesen/Ungelesen
           </button>
-          <button type="button" onClick={archive}>
+          <button type="button" title="Archivieren" onClick={archive}>
             <img src={a.kmArchive} alt="" width={27} height={19} />
             Archivieren
           </button>
           <i className="km-sep" />
-          <button type="button" disabled={!current} onClick={() => openCompose("reply")}>
+          <button type="button" title="Antworten" disabled={!current} onClick={() => openCompose("reply")}>
             <img src={a.kmReply} alt="" width={13} height={20} />
             Antworten
           </button>
-          <button type="button" disabled={!current} onClick={() => openCompose("replyAll")}>
+          <button type="button" title="Allen Antworten" disabled={!current} onClick={() => openCompose("replyAll")}>
             <span className="km-reply-all">
               <img src={a.kmReplyAllA} alt="" width={12} height={19} />
               <img src={a.kmReplyAllB} alt="" width={12} height={19} />
             </span>
             Allen Antworten
           </button>
-          <button type="button" disabled={!current} onClick={() => openCompose("forward")}>
+          <button type="button" title="Weiterleiten" disabled={!current} onClick={() => openCompose("forward")}>
             <img className="km-forward" src={a.kmForward} alt="" width={13} height={20} />
             Weiterleiten
           </button>

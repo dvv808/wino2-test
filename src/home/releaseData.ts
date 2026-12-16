@@ -9,6 +9,8 @@ export const RELEASES: Release[] = [
     datum: "16.12.2026",
     titel: "Dashboards, Termine und Navigation",
     punkte: [
+      "E-Mail: Der geöffnete Ordner ist jetzt über die ganze Breite hervorgehoben, die Zähler stehen in einem hellen Kreis. Die Werkzeugleiste bleibt immer einzeilig – bei wenig Platz werden aus den Beschriftungen Symbole (Name beim Darüberfahren).",
+      "Partner-Stammdaten: Die Kopfzeilen von Navigation und Inhalt sind testweise dunkel mit weißer Schrift, für besseren Kontrast.",
       "Weiterbildungs-Termine: Sie haben jetzt dasselbe Termin-Fenster und dieselbe Terminoberfläche wie alle anderen Termine (Lerninhalte, Dokumentation, Datei-Upload). IDD Stunden eintragen und die Lernerfolgskontrolle sind von dort erreichbar.",
       "Planner-Dashboard: Ein Klick auf einen Termin im Tageskalender öffnet zuerst das Termin-Fenster (Details, Terminoberfläche öffnen, Bearbeiten, Löschen). Weiterbildungen erscheinen dort jetzt auch. „Verträge im Bestand“ führt zu Mein Bereich → Bestand.",
       "Abteilungs-Tabs: Dritte Navigation mit Dokumente · Notizen · Mail · Workflows; jede Abteilung hat ein eigenes Notizbuch. Der Tab-Text springt nicht mehr.",

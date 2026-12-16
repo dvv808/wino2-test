@@ -609,7 +609,7 @@ export function PersonPage() {
         ) : personArea === "maklermandat" ? (
           <MaklermandatPage />
         ) : (
-        <ShelfBody>
+        <ShelfBody className="heads-dark">
           <Sidebar />
 
           <main className="pp-main">
