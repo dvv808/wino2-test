@@ -39,6 +39,8 @@ export type Note = {
   termin?: string;
   files: string[];
   todos: NoteTodo[];
+  /** Partner-file app the note was written in (e.g. "Verträge"): it then shows under that app's Notizen scope. */
+  app?: string;
 };
 
 const books = new Map<string, Note[]>();

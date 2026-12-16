@@ -18,10 +18,10 @@ const HOT: { id: Hot | null; label: string }[] = [
   { id: "zuletzt", label: "Zuletzt geöffnet" },
   { id: "haeufig", label: "Häufigsten geöffnet" },
 ];
-const OFTEN: PartnerId[] = ["julia", "lunixo", "thomas", "ashley"];
+export const OFTEN: PartnerId[] = ["julia", "lunixo", "thomas", "ashley"];
 
 /** Partner icon: dark with the Winter badge for a Kunde, light grey otherwise. */
-function KundeAvatar({ company, kunde }: { company: boolean; kunde: boolean }) {
+export function KundeAvatar({ company, kunde }: { company: boolean; kunde: boolean }) {
   return (
     <span className={kunde ? "kd-avatar kunde" : "kd-avatar"}>
       <img src={kunde ? a.avatarBgDark : a.avatarBg} alt="" />

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { getKept } from "./lib/keptState";
 import { hashToRoute, routeToHash, type ManagerNav, type PersonArea, type PersonModule } from "./routing";
 import type { FinanzenPage, HonorarStepKey, Partner as HonorarPartner } from "./types/honorar";
 import { buildHonorarPartner } from "./person/createDraft";
@@ -1071,9 +1072,11 @@ function useWorkflowState() {
   }
 
   function openPartner(id: PartnerId) {
+    // An open file comes back where it was left; a newly opened one starts on its Dashboard.
+    const wasOpen = openFileIds.includes(id);
     ensureFileTab(id);
     setFilePartnerId(id);
-    setPersonModule("dashboard");
+    setPersonModule(wasOpen ? getKept<PersonModule>(`file.${id}.module`, "dashboard") : "dashboard");
     setPersonArea(id === "ashley" ? "maklermandat" : "stammdaten");
     setVersionHistoryOpen(false);
     setView("person");
@@ -1152,7 +1155,7 @@ function useWorkflowState() {
       return;
     }
     setFilePartnerId(id);
-    setPersonModule("profil");
+    setPersonModule(getKept<PersonModule>(`file.${id}.module`, "profil"));
     setPersonArea(id === "ashley" ? "maklermandat" : "stammdaten");
     setView("person");
   }
@@ -1197,7 +1200,7 @@ function useWorkflowState() {
     if (area) openStammdaten(area, undefined, fallback);
     else {
       setFilePartnerId(fallback);
-      setPersonModule("profil");
+      setPersonModule(getKept<PersonModule>(`file.${fallback}.module`, "profil"));
       setPersonArea(fallback === "ashley" ? "maklermandat" : "stammdaten");
       setView("person");
     }

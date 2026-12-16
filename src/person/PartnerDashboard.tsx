@@ -1,19 +1,20 @@
 import { useState } from "react";
 import * as a from "../assets/index";
-import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
 import { partyChip, partyName, useKonzernLinks, type PartyKind } from "./konzernLinks";
 import { getPartner, partnerKind } from "./partners";
-import { liveDashboardData, liveFileIdentity, type Card } from "./stammdaten";
+import { liveDashboardData, liveFileIdentity, STAMMDATEN_AREAS, type Card, type StammdatenAreaId } from "./stammdaten";
+import { ProzessPlausiCard, Ueberblick, WorkflowsCard } from "./PartnerDashboardCards";
+
+const PLAUSI_AREAS: StammdatenAreaId[] = ["personendaten", "wirtschaftsdaten", "kontakte", "adressen", "bankverbindungen", "verknuepfung"];
 
 /** Team Winter: the people at Makler Winter who look after this partner. */
 const TEAM = [
-  { name: "Sophie Bennett", role: "Kundenberatung", photo: a.empJasmin },
-  { name: "Ella Thompson", role: "KFZ Versicherungen", photo: a.partnerBella },
-  { name: "Jonathan Johnson", role: "Sachversicherungen", photo: a.empAlexander },
-  { name: "Chloe Anderson", role: "Haftpflicht", photo: a.empChristine },
-  { name: "James Sullington", role: "Schaden", photo: a.reqMike },
+  { name: "Sophie Bennett", role: "Kundenberatung", icon: a.suitcaseWork, photo: a.empJasmin },
+  { name: "Ella Thompson", role: "KFZ Versicherungen", icon: a.car, photo: a.partnerBella },
+  { name: "Jonathan Johnson", role: "Sachversicherungen", icon: a.house, photo: a.empAlexander },
+  { name: "Chloe Anderson", role: "Personenversicher.", icon: a.personSmall, photo: a.empChristine },
 ];
 
 /** Systemdaten on the back of the profile card (Figma annotation). */
@@ -143,6 +144,19 @@ export function PartnerDashboard({
     ? [contact?.name || personName, contact?.role ? `(${contact.role})` : ""].filter(Boolean).join(" ")
     : personName;
 
+  // Kontaktinfos: the first two contact cards as folders (Figma: Hauptkontakt - Office, Geschäftsführung).
+  const withData = data.contacts.filter((c) => c.phones.length || c.mails.length);
+  const folders = (withData.length ? withData : contact ? [{ id: "primary", kanal: false, name: contact.name, role: contact.role, title: "", phones, mails }] : [])
+    .slice(0, 2)
+    .map((c, i) => ({
+      id: c.id,
+      label: c.kanal ? `${i === 0 ? "Hauptkontakt - " : ""}${c.role || "Kanal"}` : i === 0 ? contactLabel : c.role || "Kontaktperson",
+      name: c.kanal ? personName : i === 0 && !c.name ? contactName : c.name || personName,
+      phones: c.phones.length ? c.phones : i === 0 ? phones : [],
+      mails: c.mails.length ? c.mails : i === 0 ? mails : [],
+    }));
+  const moreContacts = Math.max(0, data.contacts.length - folders.length);
+
   const familyRows = linkRows(familyCards, true);
   // Konzern: the holding this partner belongs to, and the other members of that Konzern (each once).
   const konzern = useKonzernLinks();
@@ -170,6 +184,15 @@ export function PartnerDashboard({
   // "+N weitere" counts what the open tab cuts off.
   const hiddenLinks =
     !company && linkTab === "familie" ? familyRows.length - 4 : memberRows.length - memberLimit;
+
+  // Plausibilitätscheck: one entry per data area of this file, as in the Stammdaten (open ones first on the card).
+  const plausi = PLAUSI_AREAS.flatMap((id) => {
+    const section = displaySections.find((entry) => entry.id === id);
+    if (!section) return [];
+    const meta = STAMMDATEN_AREAS.find((entry) => entry.id === id)!;
+    const done = id === "verknuepfung" ? linkTotal > 0 : section.cards.some((card) => !card.empty);
+    return [{ id, label: meta.label.replace("\n", " "), icon: meta.icon, done }];
+  });
 
   return (
     <div className="pd-page">
@@ -209,9 +232,12 @@ export function PartnerDashboard({
               <span className={`pd-chip type-${partnerType === "Kunde" ? "kunde" : partnerType === "Interessent" ? "interessent" : "einfach"}`}>
                 {partnerType}
               </span>
-              <span className="pd-avatar">
-                <img src={a.avatarBg} alt="" />
+              {/* Figma 14997:193631: dark disc in two thin rings, white glyph, Winter badge for a Kunde. */}
+              <span className="pd-avatar pd-avatar-dark">
+                <img className="pd-avatar-rings" src={a.pdAvatarRings} alt="" />
+                <img src={a.pdAvatarDisc} alt="" />
                 <img className="glyph" src={company ? a.companyBlank : a.clientBlank} alt="" />
+                {kindNow === "kunde" ? <img className="pd-avatar-badge" src={a.pdAvatarWinter} alt="Kunde" /> : null}
               </span>
               <p className="pd-meta">
                 {company ? (file.fn ? `FN ${file.fn}` : null) : born}
@@ -247,46 +273,46 @@ export function PartnerDashboard({
               {tab === "kontakt" ? (
                 hasContact ? (
                   <>
-                    <div className="pd-folder">
-                      <span className="pd-folder-tab">
-                        <small>{contactLabel}</small>
-                        {contactName}
-                      </span>
-                      <div className="pd-folder-body">
-                        {phones.slice(0, 1).map((value) => (
-                          <div className="pd-contact-row" key={`p-${value}`}>
-                            <span className="pd-contact-icon">
-                              <Icon src={a.phone} size={18} />
-                            </span>
-                            Telefon
-                            <strong>{value}</strong>
-                            <Icon src={a.comment} size={18} />
-                          </div>
-                        ))}
-                        {mails.slice(0, 1).map((value) => (
-                          <div className="pd-contact-row" key={`m-${value}`}>
-                            <span className="pd-contact-icon">
-                              <Icon src={a.mail} size={18} />
-                            </span>
-                            Mail
-                            <strong>{value}</strong>
-                            <Icon src={a.comment} size={18} />
-                          </div>
-                        ))}
-                        {contact?.note ? (
-                          <div className="pd-note">
-                            <small>Allgemeine Notiz zur Kontaktperson</small>
-                            <p>{contact.note}</p>
-                          </div>
-                        ) : null}
-                        <button type="button" className="hn-link pd-more" onClick={() => openPersonModule("profil")}>
-                          Weitere Kontakte im Profil
+                    {folders.map((folder, i) => (
+                      <div className="pd-folder" key={folder.id}>
+                        <span className="pd-folder-tab">
+                          <small>{folder.label}</small>
+                          {folder.name}
+                        </span>
+                        <button type="button" className="pd-folder-note" aria-label="Notiz zum Kontakt" onClick={() => openStammdaten("kontakte")}>
+                          <Icon src={a.comment} size={18} />
                         </button>
+                        <div className="pd-folder-body">
+                          {folder.phones.slice(0, 1).map((value) => (
+                            <div className="pd-contact-row" key={`p-${value}`}>
+                              <span className="pd-contact-icon">
+                                <Icon src={a.phone} size={18} />
+                              </span>
+                              {company ? "Firma" : "Telefon"}
+                              <strong>{value}</strong>
+                            </div>
+                          ))}
+                          {folder.mails.slice(0, 1).map((value) => (
+                            <div className="pd-contact-row" key={`m-${value}`}>
+                              <span className="pd-contact-icon">
+                                <Icon src={a.mail} size={18} />
+                              </span>
+                              {company ? "Firma" : "Mail"}
+                              <strong>{value}</strong>
+                            </div>
+                          ))}
+                          {i === 0 && contact?.note ? (
+                            <div className="pd-note">
+                              <small>Allgemeine Notiz zur Kontaktperson</small>
+                              <p>{contact.note}</p>
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                    {data.moreContacts ? (
+                    ))}
+                    {moreContacts > 0 ? (
                       <button type="button" className="hn-link pd-more" onClick={() => openStammdaten("kontakte")}>
-                        +{data.moreContacts} weitere Kontaktpersonen
+                        +{moreContacts} weitere Kontakte
                       </button>
                     ) : null}
                   </>
@@ -358,49 +384,33 @@ export function PartnerDashboard({
       </section>
 
       <div className="pd-column">
-        <section className="pd-card">
-          <h2>Überblick</h2>
-          <div className="pd-overview">
-            <div className="pd-stat">
-              <Icon src={a.docList} size={26} />
-              <strong>0</strong>
-              <span>Verträge</span>
-              <small>seit 01.01.2026</small>
-            </div>
-            <div className="pd-stat">
-              <Icon src={a.iconBrokerContract} size={26} />
-              <strong>0</strong>
-              <span>Prämie</span>
-              <small>seit 01.01.2026</small>
-            </div>
-          </div>
-          <div className="pd-abo">
-            <span className="pd-contact-icon">
-              <Icon src={a.notes} size={20} />
-            </span>
-            <span>
-              <strong>Kein Abonnement vorhanden</strong>
-              <button type="button" className="hn-link">
-                hinzufügen
-              </button>
-            </span>
-          </div>
-        </section>
+        <Ueberblick
+          partnerId={filePartnerId}
+          company={company}
+          kunde={kindNow === "kunde"}
+          ashleyConverted={ashleyConverted}
+          included={[...(holdingRow ? [holdingRow.name] : []), ...memberRows.map((r) => r.name), ...(company ? [] : familyRows.map((r) => r.name))]}
+          onVertraege={() => openPersonModule("vertragsliste")}
+        />
 
-        <section className="pd-card">
+        <section className="pd-card pd-team-card">
           <header className="pd-card-head">
             <h2>Team Winter</h2>
             <Icon src={a.contextMenu} size={20} />
           </header>
           <ul className="pd-team">
-            {(company ? TEAM.slice(0, 1) : TEAM).map((member) => (
+            {TEAM.map((member) => (
               <li key={member.name}>
                 <span className="pd-team-photo">
                   <img src={member.photo} alt="" width={40} height={40} />
+                  <i className="pd-team-dot" aria-hidden />
                 </span>
                 <span className="pd-team-copy">
                   <strong>{member.name}</strong>
-                  <small>{member.role}</small>
+                  <small>
+                    <Icon src={member.icon} size={18} />
+                    {member.role}
+                  </small>
                 </span>
                 <span className="pd-team-actions">
                   <button type="button" aria-label={`Mail an ${member.name}`}>
@@ -420,14 +430,15 @@ export function PartnerDashboard({
       </div>
 
       <div className="pd-column">
-        <section className="pd-card pd-wip dark">
-          <ConstructionArt />
-          <span>Bereich in Bearbeitung</span>
-        </section>
-        <section className="pd-card pd-wip">
-          <ConstructionArt />
-          <span>Bereich in Bearbeitung</span>
-        </section>
+        <ProzessPlausiCard
+          partnerId={filePartnerId}
+          company={company}
+          plausi={plausi}
+          onArea={(id) => openStammdaten(id)}
+          onWorkflows={() => openPersonModule("workflows")}
+          onProfil={() => openPersonModule("profil")}
+        />
+        <WorkflowsCard partnerId={filePartnerId} company={company} onWorkflows={() => openPersonModule("workflows")} />
       </div>
     </div>
   );

@@ -1,0 +1,25 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g><svg x="6.510" y="6.499" width="10.979" height="11.464" viewBox="0 0 11.895 12.4165" preserveAspectRatio="none" overflow="visible">
+<g id="Person">
+<mask id="stroke0_0_237" fill="white">
+<path d="M9.27735 3.31116C9.27735 5.13986 7.78684 6.62232 5.94819 6.62232C4.10955 6.62232 2.61904 5.13986 2.61904 3.31116C2.61904 1.48246 4.10955 1.58946e-07 5.94819 1.58946e-07C7.78684 1.58946e-07 9.27735 1.48246 9.27735 3.31116Z"/>
+</mask>
+<ellipse id="Ellipse 193" cx="5.94819" cy="3.31116" rx="3.32915" ry="3.31116" stroke-width="2" stroke="#313537" mask="url(#stroke0_0_237)"/>
+<path id="Ellipse 206" d="M0.5 11.9165C0.5 9.52268 2.93893 7.58208 5.94751 7.58208C8.95609 7.58208 11.395 9.52268 11.395 11.9165" stroke-linecap="round" stroke="#313537"/>
+</g>
+</svg></g><g><svg x="0.962" y="7.558" width="8.056" height="9.442" viewBox="0 0 8.72805 10.2315" preserveAspectRatio="none" overflow="visible">
+<g id="Person">
+<mask id="stroke0_0_298" fill="white">
+<path d="M7.66796 2.70403C7.66796 4.19742 6.45074 5.40805 4.94923 5.40805C3.44773 5.40805 2.23051 4.19742 2.23051 2.70403C2.23051 1.21063 3.44773 0 4.94923 0C6.45074 0 7.66796 1.21063 7.66796 2.70403Z"/>
+</mask>
+<ellipse id="Ellipse 193" cx="4.94923" cy="2.70403" rx="2.71872" ry="2.70403" stroke-width="2" stroke="#313537" mask="url(#stroke0_0_298)"/>
+<path id="Ellipse 206" d="M0.5 9.73153C0.5 7.77662 2.49173 6.19184 4.94866 6.19184C6.24665 6.19184 7.4148 6.63415 8.22804 7.33967" stroke-linecap="round" stroke="#313537"/>
+</g>
+</svg></g><g transform="translate(38.021 0) scale(-1 1)"><svg x="14.983" y="7.558" width="8.056" height="9.442" viewBox="0 0 8.72805 10.2315" preserveAspectRatio="none" overflow="visible">
+<g id="Person">
+<mask id="stroke0_0_295" fill="white">
+<path d="M7.66796 2.70403C7.66796 4.19742 6.45074 5.40805 4.94923 5.40805C3.44773 5.40805 2.23051 4.19742 2.23051 2.70403C2.23051 1.21063 3.44773 0 4.94923 0C6.45074 0 7.66796 1.21063 7.66796 2.70403Z"/>
+</mask>
+<ellipse id="Ellipse 193" cx="4.94923" cy="2.70403" rx="2.71872" ry="2.70403" stroke-width="2" stroke="#313537" mask="url(#stroke0_0_295)"/>
+<path id="Ellipse 206" d="M0.5 9.73153C0.5 7.77662 2.49173 6.19184 4.94866 6.19184C6.24665 6.19184 7.4148 6.63415 8.22804 7.33967" stroke-linecap="round" stroke="#313537"/>
+</g>
+</svg></g></svg>

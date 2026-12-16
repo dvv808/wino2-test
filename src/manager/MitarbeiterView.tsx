@@ -1,4 +1,5 @@
 import * as a from "../assets/index";
+import { DokumentePage } from "../dms/DokumentePage";
 import { ModuleMenuGroups } from "./ModuleMenuGroups";
 import { AufloesungWorkflow } from "./AufloesungWorkflow";
 import { BeschaeftigungWorkflow, beschStartOf } from "./BeschaeftigungWorkflow";
@@ -8,6 +9,7 @@ import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab, Wor
 import { GlobalSearch } from "../search/GlobalSearch";
 import { useWorkflow } from "../workflow";
 import { useEffect, useMemo, useState } from "react";
+import { setKept, useKeptState } from "../lib/keptState";
 import { Icon, useClickOutside } from "../ui";
 import { HrmDashboard } from "./HrmDashboard";
 import { HrmListen } from "./HrmListen";
@@ -98,7 +100,10 @@ export function MitarbeiterView() {
   const employee = person ? !person.typ || person.typ === "Mitarbeiter" : false;
   // Right after Partner anlegen the tab may open on Profil or straight in the Stammdaten Workflow.
   const [start] = useState(() => (mitarbeiterId ? takeNextView(mitarbeiterId) : undefined));
-  const [page, setPage] = useState<Page>(start?.page ?? (employee ? "Dashboard" : "Profil"));
+  // Every nav of the tab (app, page, module, Profil level) comes back where it was left, per person.
+  const kept = `ma.${mitarbeiterId ?? "none"}`;
+  useState(() => start?.page && setKept(`${kept}.page`, start.page));
+  const [page, setPage] = useKeptState<Page>(`${kept}.page`, start?.page ?? (employee ? "Dashboard" : "Profil"));
   // An open workflow stays in the bar (Maklervereinbarung behaviour): leaving it parks it, its tab brings it back.
   // Kept per person for the session, so it is still docked after visiting another file tab.
   const remembered = mitarbeiterId ? OPEN_WORKFLOWS.get(mitarbeiterId) : undefined;
@@ -131,7 +136,7 @@ export function MitarbeiterView() {
   const terminShowing = Boolean(termin && !terminParked);
   const showing = Boolean(editing && !parked) || terminShowing;
   // After a workflow, Profil opens on the level it came from (Stammdaten, Inventar or Kooperation).
-  const [level, setLevel] = useState<ProfilLevel>("stammdaten");
+  const [level, setLevel] = useKeptState<ProfilLevel>(`${kept}.level`, "stammdaten");
   const edit = (target: EditTarget | null) => {
     // The old "Beschäftigungsdaten" Stammdaten area now lives in its own workflow.
     const next = target === "beschaeftigung" ? "dienstverhaeltnis" : target;
@@ -139,7 +144,7 @@ export function MitarbeiterView() {
     setEditing(next);
   };
   const [, setVersion] = useState(0);
-  const [maModule, setMaModule] = useState<MaModule>("Arbeitszeit & Kalender");
+  const [maModule, setMaModule] = useKeptState<MaModule>(`${kept}.module`, "Arbeitszeit & Kalender");
   const [moduleMenu, setModuleMenu] = useState(false);
   const moduleRef = useClickOutside<HTMLDivElement>(moduleMenu, () => setModuleMenu(false));
   const openModule = (m: MaModule) => {
@@ -147,15 +152,15 @@ export function MitarbeiterView() {
     setModuleMenu(false);
     setPage("Module");
   };
-  const [area, setArea] = useState<Area>("HRM");
+  const [area, setArea] = useKeptState<Area>(`${kept}.area`, "HRM");
   // A Bewerber has only HRM, no Module and no Controlling: fall back if the tab was elsewhere.
   useEffect(() => {
     if (!bewerber) return;
     if (area !== "HRM") setArea("HRM");
     if (page === "Module" || page === "Controlling") setPage("Profil");
   }, [bewerber, area, page]);
-  const [mirrorPage, setMirrorPage] = useState<Record<"Bestand" | "Planner", string>>({ Bestand: "Kunden", Planner: "Kalender" });
-  const [kommPage, setKommPage] = useState<"Chat" | "E-Mail" | "Telefonie">("Chat");
+  const [mirrorPage, setMirrorPage] = useKeptState<Record<"Bestand" | "Planner", string>>(`${kept}.mirror`, { Bestand: "Kunden", Planner: "Kalender" });
+  const [kommPage, setKommPage] = useKeptState<"Chat" | "E-Mail" | "Telefonie">(`${kept}.komm`, "Chat");
   const chatUnread = useChat(person?.name ?? "").reduce((sum, c) => sum + unreadOf(c, person?.name ?? ""), 0);
   const openArea = (next: Area) => {
     if (editing) setParked(true);
@@ -446,6 +451,8 @@ export function MitarbeiterView() {
               <MitarbeiterProfil key={`${person.name}-${level}`} person={person} level={level} onEdit={edit} />
             ) : page === "Dokumente" && !employee ? (
               <BewerberDokumente key={person.name} name={person.name} />
+            ) : page === "Dokumente" ? (
+              <DokumentePage key={`${person.name}-docs`} title={`Dokumente ${person.name}`} start={person.name} />
             ) : page === "Mail" && !employee ? (
               // Bewerber: their correspondence with HR, on their private mail address.
               <KommunikationPage key={`${person.name}-mail`} applicant own={{ name: person.name, mail: stammOf(person).mails.find((c) => c.value.trim())?.value ?? "", photo: person.photo }} />

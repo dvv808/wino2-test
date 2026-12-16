@@ -1,12 +1,18 @@
 import { NotizenPage } from "../notes/NotizenPage";
+import { PlannerDashboard } from "./PlannerDashboard";
+import { closeHomeTermin, findTermin, homeTerminTab, openHomeTermin, setHomeTerminActive, useTermine } from "../termine/termine";
+import { TerminView } from "../termine/TerminView";
 import * as a from "../assets/index";
 import { KalenderPage } from "./calendar/KalenderPage";
-import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
+import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab } from "../chrome";
+import { iso } from "./calendar/calendarData";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
 import { HomeWorkflows } from "./HomeWorkflows";
 import { KundenList } from "./KundenList";
+import { VersichererList } from "./VersichererList";
+import { VertraegeList } from "./VertraegeList";
 import { WissenWeiterbildungen } from "./WissenWeiterbildungen";
 import { WissenOrganigramm } from "./WissenOrganigramm";
 import { GlobalSearch } from "../search/GlobalSearch";
@@ -16,12 +22,14 @@ import { member, slugOf } from "../manager/hrmTeam";
 import { contactOf } from "../manager/MitarbeiterCard";
 import { KommunikationPage } from "../person/KommunikationPage";
 import { useEffect } from "react";
+import { getKept, setKept } from "../lib/keptState";
 import { ringCall } from "../call/callStore";
 
 const meMember = member(ME);
 const CALLER = "Thomas Haidler";
 
 type Area = "Planner" | "Kommunikation" | "Bestand" | "Wissen";
+const GROUPED = ["Workflows", "Notizblock", "Meine Dateien"];
 const AREAS: Area[] = ["Planner", "Kommunikation", "Bestand", "Wissen"];
 
 /** Figma "Home": the areas behind the logo and the pages of each. Pages without a design stay "im Aufbau". */
@@ -69,6 +77,8 @@ export function HomeView() {
   const page = PAGES[area].some((p) => p.label === homeNav.page) ? homeNav.page : area === "Bestand" ? "Kunden" : homeNav.page;
 
   const kunden = area === "Bestand" && page === "Kunden";
+  const vertraege = area === "Bestand" && page === "Verträge";
+  const versicherer = area === "Bestand" && page === "Versicherer";
   const workflows = area === "Planner" && page === "Workflows";
   const kalender = area === "Planner" && page === "Kalender";
   const chat = area === "Kommunikation" && page === "Chat";
@@ -86,9 +96,42 @@ export function HomeView() {
     return () => window.clearTimeout(id);
   }, [wissenDash]);
 
+  // Termin without a partner file (Kalender → Terminoberfläche öffnen): its own dock tab next to the areas.
+  useTermine();
+  const terminTab = homeTerminTab();
+  const termin = terminTab ? findTermin(terminTab.id, iso(new Date())) : null;
+  const terminOn = !!terminTab?.active && !!termin;
+
+  // Every area comes back on the page you left it on (Planner first time: Kalender).
+  useEffect(() => setKept(`home.page.${area}`, page), [area, page]);
   function openArea(next: Area) {
-    setHomeNav({ area: next, page: next === "Planner" ? "Kalender" : next === "Bestand" ? "Kunden" : PAGES[next][0].label });
+    setHomeTerminActive(false);
+    const first = next === "Planner" ? "Kalender" : next === "Bestand" ? "Kunden" : PAGES[next][0].label;
+    const left = getKept<string>(`home.page.${next}`, first);
+    setHomeNav({ area: next, page: PAGES[next].some((p) => p.label === left) ? left : first });
   }
+
+  const pill = (item: { label: string; icon: string }) => (
+            <button
+              key={item.label}
+              type="button"
+              className={item.label === page ? "module-pill active" : "module-pill"}
+              onClick={() => setHomeNav({ area, page: item.label })}
+            >
+              <Icon src={item.icon} size={24} />
+              {item.label}
+              {item.label === "Chat" && chatUnread ? (
+                <span className="mb-action-count" aria-label={`${chatUnread} ungelesene Chat-Nachrichten`}>
+                  {chatUnread}
+                </span>
+              ) : null}
+              {item.label === "Kalender" ? (
+                <span className="mb-action-count" aria-label="3 Kalender Aktivitäten">
+                  3
+                </span>
+              ) : null}
+            </button>
+  );
 
   return (
     <div className="app">
@@ -108,7 +151,7 @@ export function HomeView() {
 
         <nav className="area-nav">
           {AREAS.map((item) => {
-            const active = item === area;
+            const active = item === area && !terminOn;
             return (
               <span className={active ? "area-tab active" : "area-tab"} key={item}>
                 {active ? <img className="tab-ear left" src={a.appTabLeft} alt="" width={10} height={10} /> : null}
@@ -119,33 +162,36 @@ export function HomeView() {
               </span>
             );
           })}
+          {termin ? (
+            <div className="workflow-dock">
+              <WorkflowDockTab
+                kicker={`Termin: ${termin.kunde ?? termin.title}`}
+                name={termin.nummer}
+                icon={a.calendar}
+                active={terminOn}
+                onActivate={terminOn ? undefined : () => openHomeTermin(termin.id)}
+                onClose={closeHomeTermin}
+              />
+            </div>
+          ) : null}
         </nav>
 
+        {terminOn ? (
+          <TerminView key="home-termin" partnerId={null} />
+        ) : (
+        <>
         <div className="module-nav">
-          {PAGES[area].map((item) => (
+          {PAGES[area].filter((item) => !GROUPED.includes(item.label)).map((item) => (
             <span className="module-pill-wrap" key={item.label}>
-            <button
-              type="button"
-              className={item.label === page ? "module-pill active" : "module-pill"}
-              onClick={() => setHomeNav({ area, page: item.label })}
-            >
-              <Icon src={item.icon} size={24} />
-              {item.label}
-              {item.label === "Chat" && chatUnread ? (
-                <span className="mb-action-count" aria-label={`${chatUnread} ungelesene Chat-Nachrichten`}>
-                  {chatUnread}
-                </span>
-              ) : null}
-              {item.label === "Kalender" ? (
-                <span className="mb-action-count" aria-label="3 Kalender Aktivitäten">
-                  3
-                </span>
-              ) : null}
-            </button>
+            {pill(item)}
             {/* Figma: a divider between Schnellsuche and the Bestand lists. */}
             {item.label === "Schnellsuche" ? <span className="module-divider" aria-hidden /> : null}
             </span>
           ))}
+          {/* Planner: Workflows · Notizblock · Meine Dateien sit together in one group, as Dokumente · Notizen · Mail · Workflows elsewhere. */}
+          {PAGES[area].some((item) => GROUPED.includes(item.label)) ? (
+            <div className="module-group">{PAGES[area].filter((item) => GROUPED.includes(item.label)).map((item) => pill(item))}</div>
+          ) : null}
           {area === "Wissen" ? (
             <button type="button" className="module-pill ghost module-history">
               <Icon src={a.wissenAi} size={24} />
@@ -162,6 +208,14 @@ export function HomeView() {
         {kunden ? (
           <div className="content-shell kd-shell">
             <KundenList />
+          </div>
+        ) : vertraege ? (
+          <div className="content-shell kd-shell">
+            <VertraegeList />
+          </div>
+        ) : versicherer ? (
+          <div className="content-shell kd-shell">
+            <VersichererList />
           </div>
         ) : kalender ? (
           <KalenderPage />
@@ -180,6 +234,8 @@ export function HomeView() {
           </div>
         ) : area === "Planner" && page === "Notizblock" ? (
           <NotizenPage key="me-notes" book={`ma:${ME}`} owner={ME} photo={meMember?.photo} />
+        ) : area === "Planner" && page === "Dashboard" ? (
+          <PlannerDashboard />
         ) : workflows ? (
           <div className="content-shell hw-page">
             <HomeWorkflows />
@@ -192,6 +248,8 @@ export function HomeView() {
               <p>Diese Seite wird noch erstellt und wird veröffentlicht sobald sie fertig entwickelt wurde.</p>
             </section>
           </div>
+        )}
+        </>
         )}
       </div>
     </div>

@@ -266,7 +266,7 @@ function LeavePrompt() {
 }
 
 function Screen() {
-  const { activeStep, view, isHistorical, openVersionHistory } = useWorkflow();
+  const { activeStep, view, isHistorical, openVersionHistory, mitarbeiterId, abteilungId } = useWorkflow();
   /* At phone width every URL lands in the mobile version (Kalender + Kontakte); the desktop app is not shown. */
   const mobile = useIsMobile();
   if (mobile) return <MobileApp />;
@@ -283,7 +283,7 @@ function Screen() {
   if (view === "abteilung") {
     return (
       <>
-        <AbteilungView />
+        <AbteilungView key={abteilungId ?? ""} />
         <VersionLayer />
         <LeavePrompt />
       </>
@@ -292,7 +292,7 @@ function Screen() {
   if (view === "mitarbeiter") {
     return (
       <>
-        <MitarbeiterView />
+        <MitarbeiterView key={mitarbeiterId ?? ""} />
         <VersionLayer />
         <LeavePrompt />
       </>

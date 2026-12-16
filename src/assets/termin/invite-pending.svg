@@ -1,0 +1,18 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g><svg x="3.000" y="3.000" width="18.000" height="18.000" viewBox="0 0 36 36" preserveAspectRatio="none" overflow="visible">
+<g id="Group">
+<circle id="Ellipse 241" cx="18" cy="18" r="18" fill="url(#paint0_linear_0_232)"/>
+<g id="Question Mark Icon">
+<path id="Vector 579" d="M17.3448 22.9091V21.2727C17.3448 19.4652 18.8101 18 20.6175 18C22.425 18 23.8903 16.5347 23.8903 14.7273V13.9091C23.8903 11.6497 22.0587 9.81818 19.7994 9.81818H17.3448C15.5373 9.81818 14.0721 11.2834 14.0721 13.0909" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<g id="Ellipse 242">
+<circle cx="17.3448" cy="27.8182" r="1.63636" fill="white"/>
+<circle cx="17.3448" cy="27.8182" r="1.63636" fill="white"/>
+</g>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_232" x1="0.937739" y1="30.2111" x2="35.5386" y2="1.61264" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1679A1"/>
+<stop offset="1" stop-color="#B3E6FF"/>
+</linearGradient>
+</defs>
+</svg></g></svg>

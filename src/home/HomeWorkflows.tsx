@@ -26,6 +26,10 @@ import { bewerbungOf, flowsOf, onTermine, termineVersion } from "../manager/bewe
 import { member, slugOf } from "../manager/hrmTeam";
 import { offboardings, toggleOffboardingTodo, useAufloesungVersion, type Aufloesung } from "../manager/aufloesung";
 import type { PartnerId } from "../person/partners";
+import { caseFlowsOf } from "../person/partnerFlows";
+import { ScopeBar, scopeMatches, type AppScope } from "../person/ScopeBar";
+import { hhmm } from "./calendar/calendarData";
+import { dokuStatus, openTerminTab, termineOfPartner, TYP as TERMIN_TYP, useTermine as useTermineStore } from "../termine/termine";
 
 /** The signed-in Honorarverwalter: "Meine Workflows" are the ones she started, "Mit mir" the ones waiting on her. */
 const ME = ROLE_USER.backoffice;
@@ -293,7 +297,27 @@ function offboardingFlow(name: string, r: Aufloesung, today: string, openPerson:
  * `person`: the Mitarbeiter tab → Planner shows that colleague's workflows (scope "person"), not mine.
  * `bewerber`: that person is a Bewerber: only the workflows about them (Bewerbungsprozess), whoever runs them.
  */
-export function HomeWorkflows({ person, photo, bewerber = false, onTermin, hrm = false }: { person?: string; photo?: string; bewerber?: boolean; onTermin?: (id: string) => void; /** HRM → Workflows: the HR workflows (Offboarding). */ hrm?: boolean } = {}) {
+export function HomeWorkflows({
+  person,
+  photo,
+  bewerber = false,
+  onTermin,
+  hrm = false,
+  partner,
+  appScope,
+}: {
+  person?: string;
+  photo?: string;
+  bewerber?: boolean;
+  onTermin?: (id: string) => void;
+  /** HRM → Workflows: the HR workflows (Offboarding). */
+  hrm?: boolean;
+  /** Partner file → Workflows: every workflow about this partner, plus their Termine (same page as HRM / Home). */
+  partner?: { id: PartnerId; name: string; company: boolean };
+  /** Partner file opened from an app (Verträge …): only that app's workflows while the bubble is on. */
+  appScope?: AppScope;
+} = {}) {
+  const terminStoreVersion = useTermineStore();
   const offVersion = useAufloesungVersion();
   // Bewerber Termine change in their own tab (abgeschlossen, new To-Dos): follow them.
   const [termVersion, setTermVersion] = useState(termineVersion);
@@ -317,7 +341,7 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin, hrm =
   const [scopeOpen, setScopeOpen] = useState(false);
   const scopeRef = useClickOutside(scopeOpen, () => setScopeOpen(false));
   const [scopeQuery, setScopeQuery] = useState("");
-  const [chip, setChip] = useState<Chip | null>("Meine Workflows");
+  const [chip, setChip] = useState<Chip | null>(partner ? null : "Meine Workflows");
   const [status, setStatus] = useState<StatusFilter>("Alle");
   const [filters, setFilters] = useState<Partial<Record<Column, string>>>({});
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -369,7 +393,8 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin, hrm =
     ];
     for (const group of groupRequestRows(rows)) {
       const lead = group[0];
-      if (group.every((row) => row.pending)) continue;
+      // Not yet requested (every step pending): only the partner's own file lists it.
+      if (group.every((row) => row.pending) && !partner) continue;
       const stammdaten = lead.kind === "stammdaten";
       const waiting = group.find((row) => !row.pending && row.status === "offen") ?? group.find((row) => !row.pending) ?? lead;
       const reviewer = lead.reviewer ?? { name: ROLE_USER.head, role: "Bestandsmanager", photo: undefined };
@@ -393,13 +418,72 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin, hrm =
         open: () => openFreigabe(waiting.id),
       });
     }
+    // Partner file: only what is about this partner, plus their Termine (Kalender) as one Kundenbetreuung workflow.
+    if (partner) {
+      const own = list.filter((flow) => flow.partner.name === partner.name);
+      // The partner's running cases (same as the Dashboard card), each with its open To-Do.
+      const me = { name: ME, photo: PHOTOS[ME] };
+      for (const c of caseFlowsOf(partner.id, partner.company, todayIso)) {
+        own.push({
+          id: c.id,
+          title: c.title,
+          due: c.due,
+          overdue: c.due < todayIso,
+          category: { label: c.kind, icon: c.icon },
+          step: c.step,
+          partner: { name: partner.name, company: partner.company },
+          tag: c.phase,
+          owner: me,
+          ownerRole: "Kundenberater",
+          status: "offen",
+          mine: true,
+          withMe: true,
+          linked: [{ id: `${c.id}-todo`, kind: "To-Do", due: c.due, title: c.todo, state: "offen", owner: me, open: () => undefined }],
+          open: () => undefined,
+        });
+      }
+      const termine = termineOfPartner(partner.id, todayIso);
+      if (termine.length) {
+        const next = termine.find((t) => t.entry.day >= todayIso);
+        own.unshift({
+          id: `termine-${partner.id}`,
+          title: `Kundenbetreuung ${partner.name}`,
+          due: next?.entry.day,
+          overdue: false,
+          category: { label: "Termin", icon: a.calendar },
+          step: next ? `Nächster Termin ${next.entry.day.split("-").reverse().join(".")}` : "Alle Termine vorbei",
+          partner: { name: partner.name, company: partner.company },
+          tag: `${termine.length} Termine`,
+          owner: { name: ME, photo: PHOTOS[ME] },
+          ownerRole: "Kundenberater",
+          status: next ? "offen" : "abgeschlossen",
+          mine: true,
+          withMe: true,
+          linked: termine.map((t) => {
+            const doku = dokuStatus(t, todayIso);
+            return {
+              id: `termin-${t.id}`,
+              kind: "Termin" as const,
+              due: t.entry.day,
+              title: `${TERMIN_TYP[t.typ].short} · ${t.entry.day < todayIso ? "war" : "am"} ${t.entry.day.split("-").reverse().join(".")}`,
+              detail: `${hhmm(t.entry.start)} – ${hhmm(t.entry.end)}${t.online ? " · Teams" : t.ort ? ` · ${t.ort}` : ""}`,
+              state: doku === "abgeschlossen" || (t.entry.day < todayIso && !doku) ? ("abgeschlossen" as const) : ("offen" as const),
+              owner: { name: ME, photo: PHOTOS[ME] },
+              open: () => openTerminTab(partner.id, t.id),
+            };
+          }),
+          open: () => openTerminTab(partner.id, (next ?? termine[termine.length - 1]).id),
+        });
+      }
+      return own.filter((flow) => scopeMatches(appScope, `${flow.title} ${flow.category.label} ${flow.step} ${flow.tag}`));
+    }
     // A colleague's tab: their own (seeded) workflows next to the ones they hold above.
     if (person) list.push(...seededFlows(person, photo, openPartner, new Date().toISOString().slice(0, 10)));
     // The person's own Offboarding (run by HRM) sits on top.
     const off = person ? offboardings().find((o) => o.name === person) : undefined;
     if (person && off) list.unshift(offboardingFlow(person, off.r, todayIso, () => undefined));
     return list;
-  }, [state, approvalOf, docSigner, requestedAt, requestNote, decisionNote, comments, openRechnungWorkflow, openFreigabe, person, photo, openPartner, bewerber, onTermin, termVersion, hrm, offVersion, openMitarbeiter]);
+  }, [state, approvalOf, docSigner, requestedAt, requestNote, decisionNote, comments, openRechnungWorkflow, openFreigabe, person, photo, openPartner, bewerber, onTermin, termVersion, hrm, offVersion, openMitarbeiter, partner, terminStoreVersion, appScope?.on, appScope?.label]);
 
   const textOf = (flow: Flow): Record<Column, string> => ({
     Titel: `${flow.title} ${flow.linked.map((entry) => entry.title).join(" ")}`,
@@ -413,7 +497,7 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin, hrm =
 
   const inScope = (flow: Flow) =>
     // Offboarding is about the person (run by HRM): shown in their tab and in HRM → Workflows.
-    bewerber || hrm || flow.id.startsWith("offboarding-") || scope.kind === "me" ? true : scope.kind === "channel" ? flow.channel === scope.name : flow.owner.name === scope.name;
+    bewerber || hrm || partner || flow.id.startsWith("offboarding-") || scope.kind === "me" ? true : scope.kind === "channel" ? flow.channel === scope.name : flow.owner.name === scope.name;
   // The chips are relative to me; looking at a channel or a colleague shows all of theirs.
   const visible = flows.filter((flow) => {
     if (!inScope(flow)) return false;
@@ -643,6 +727,15 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin, hrm =
     <div className="hw-layout">
       <aside className="hw-side">
         <div className="hw-scope" ref={scopeRef}>
+        {partner ? (
+          <div className="hw-side-head static">
+            <ScopeAvatar name={partner.name} icon={partner.company ? a.bestandFiles : a.clientBlank} size={40} />
+            <span>
+              <strong>Workflows</strong>
+              <small>{partner.name}</small>
+            </span>
+          </div>
+        ) : (
         <button
           type="button"
           className={scopeOpen ? "hw-side-head open" : "hw-side-head"}
@@ -661,7 +754,8 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin, hrm =
           </span>
           <Icon src={a.chevronDark} size={16} />
         </button>
-        {scopeOpen ? (
+        )}
+        {scopeOpen && !partner ? (
           <div className="hw-drop">
             <label className="hw-drop-search">
               <Icon src={a.searchDark} size={18} />
@@ -777,6 +871,8 @@ export function HomeWorkflows({ person, photo, bewerber = false, onTermin, hrm =
               </label>
             </div>
           </div>
+
+          <ScopeBar scope={appScope} className="hw-appscope" />
 
           <div className="hw-scroll">
             <div className="req-table hw-table" role="table" aria-label="Workflows">

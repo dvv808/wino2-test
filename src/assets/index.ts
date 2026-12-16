@@ -555,3 +555,17 @@ export { default as noteNew } from "./notes/note-new.svg";
 // Content nav Kommunikation pills (Figma Wino 23322:701614): Icon_Chat, Icon_MobilePhone.
 export { default as navChat } from "./icons/nav-chat.svg";
 export { default as navMobile } from "./icons/nav-mobile.svg";
+// Partner Dashboard (Wino - Concepts 14997:193493)
+export { default as pdLinesLeft } from "./dashboard/lines-left.svg";
+export { default as pdLinesRight } from "./dashboard/lines-right.svg";
+export { default as pdTrendBgS } from "./dashboard/trend-bg-s.png";
+export { default as pdTrendBgL } from "./dashboard/trend-bg-l.png";
+export { default as pdTrendUp } from "./dashboard/trend-up.svg";
+export { default as pdFiles } from "./dashboard/icon-files.svg";
+export { default as pdAssets } from "./dashboard/icon-assets.svg";
+export { default as pdSubBusiness } from "./dashboard/sub-business.svg";
+export { default as pdConfirm } from "./dashboard/confirm.svg";
+export { default as pdGuidedTour } from "./dashboard/guided-tour.svg";
+export { default as pdAvatarRings } from "./dashboard/avatar-rings.svg";
+export { default as pdAvatarDisc } from "./dashboard/avatar-disc.svg";
+export { default as pdAvatarWinter } from "./dashboard/avatar-winter.svg";

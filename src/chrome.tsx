@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { closeTerminTab, findTermin, openTerminTab, setTerminTabActive, terminTabOf, useTermine } from "./termine/termine";
+import { iso as isoDay } from "./home/calendar/calendarData";
 import { mePhoto } from "./photos";
 import { ManagementAreaIcon } from "./manager/BestandChrome";
 import * as a from "./assets/index";
@@ -10,6 +12,7 @@ import { discardPruefung, draftFor, usePruefungen } from "./person/pruefung";
 import type { FileContact } from "./person/partners";
 import { Icon } from "./ui";
 import { NotizenPage } from "./notes/NotizenPage";
+import { DokumentePage } from "./dms/DokumentePage";
 import { MANAGEMENT_VIEWS, useWorkflow, type WorkflowPane } from "./workflow";
 import { abteilungBySlug, memberBySlug, nameParts, slugOf } from "./manager/hrmTeam";
 
@@ -798,13 +801,26 @@ export function WorkflowDock() {
     filePartnerId,
     openPruefung,
     closePruefung,
+    openPersonModule,
+    personModule,
   } = useWorkflow();
   const pruefList = usePruefungen();
   const pruefDraft = draftFor(pruefList, filePartnerId);
+  // Termin view (Kalender → Beratungsoberfläche öffnen): its own dock tab inside the Kunde's file.
+  useTermine();
+  const terminTab = terminTabOf(filePartnerId);
+  const termin = terminTab ? findTermin(terminTab.id, isoDay(new Date())) : null;
+  const terminActive = !!terminTab?.active && view === "person";
+  const leaveTermin = (go: () => void) => () => {
+    setTerminTabActive(filePartnerId, false);
+    go();
+  };
 
   const tabs: {
     id: string;
     kicker: string;
+    icon?: string;
+    name?: string;
     active: boolean;
     onActivate: () => void;
     onClose: () => void;
@@ -814,7 +830,7 @@ export function WorkflowDock() {
       id: "makler",
       kicker: "Maklervereinbarung",
       active: view === "workflow" || view === "freigabe" || view === "manager",
-      onActivate: openMakler,
+      onActivate: leaveTermin(openMakler),
       onClose: closeMakler,
     });
   }
@@ -823,7 +839,7 @@ export function WorkflowDock() {
       id: "stammdaten",
       kicker: "Stammdaten Workflow",
       active: view === "stammdaten",
-      onActivate: resumeStammdaten,
+      onActivate: leaveTermin(resumeStammdaten),
       onClose: () => closeStammdaten(true),
     });
   }
@@ -834,7 +850,7 @@ export function WorkflowDock() {
       id: "pruefung",
       kicker: "Stammdaten prüfen",
       active: view === "pruefung",
-      onActivate: () => openPruefung(),
+      onActivate: leaveTermin(() => openPruefung()),
       onClose: () => {
         // An untouched draft goes away with the tab; one with notes stays (and keeps the tab).
         const empty =
@@ -849,6 +865,21 @@ export function WorkflowDock() {
     });
   }
 
+  if (termin) {
+    tabs.push({
+      id: "termin",
+      kicker: `Termin: ${termin.kunde ?? termin.title}`,
+      name: termin.nummer,
+      icon: a.calendar,
+      active: terminActive,
+      onActivate: () => {
+        if (terminTab) openTerminTab(filePartnerId, terminTab.id);
+        openPersonModule(personModule);
+      },
+      onClose: () => closeTerminTab(filePartnerId),
+    });
+  }
+
   if (!tabs.length) return null;
 
   return (
@@ -857,7 +888,8 @@ export function WorkflowDock() {
         <WorkflowDockTab
           key={tab.id}
           kicker={tab.kicker}
-          name={personName}
+          icon={tab.icon}
+          name={tab.name ?? personName}
           active={tab.active}
           onActivate={tab.active ? undefined : tab.onActivate}
           onClose={tab.onClose}
@@ -1051,12 +1083,12 @@ export function WorkflowTabNav({
   const page = controlled ? active ?? "Workflow" : own;
   const pick = (next: WorkflowTabPage) => {
     if (controlled) onSelect?.(next);
-    else if (next === "Workflow" || next === "Notizen") setOwn(next);
+    else if (next === "Workflow" || next === "Notizen" || next === "Dokumente") setOwn(next);
   };
   const book = notes ?? { book: `partner:${personName}`, owner: personName };
   return (
     <>
-      <div className={!controlled && page === "Notizen" ? "module-nav wf-tab-nav wf-notes-on" : "module-nav wf-tab-nav"}>
+      <div className={!controlled && page === "Notizen" ? "module-nav wf-tab-nav wf-notes-on" : !controlled && page === "Dokumente" ? "module-nav wf-tab-nav wf-docs-on" : "module-nav wf-tab-nav"}>
         <button type="button" className={page === "Workflow" ? "module-pill active" : "module-pill"} onClick={() => pick("Workflow")}>
           <Icon src={a.moduleWorkflow} size={24} />
           Workflow
@@ -1075,6 +1107,7 @@ export function WorkflowTabNav({
         </button>
       </div>
       {!controlled && page === "Notizen" ? <NotizenPage book={book.book} owner={book.owner} photo={book.photo} /> : null}
+      {!controlled && page === "Dokumente" ? <DokumentePage className="wf-docs" title={`Dokumente ${book.owner}`} start={book.owner} /> : null}
     </>
   );
 }

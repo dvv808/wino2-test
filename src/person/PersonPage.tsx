@@ -1,6 +1,11 @@
 import { withEmployeeProfile } from "./EmployeeProfileBox";
+import { HomeWorkflows } from "../home/HomeWorkflows";
+import { setTerminTabActive, terminTabOf, useTermine } from "../termine/termine";
+import { TerminView } from "../termine/TerminView";
 import { ProfileShelfProvider, ShelfBody, ShelfTitle } from "./ProfileShelf";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getKept, setKept } from "../lib/keptState";
+import type { AppScope } from "./ScopeBar";
 import * as a from "../assets/index";
 import { ContextMenu, Icon } from "../ui";
 import { WicoDeviationBox } from "../Summary";
@@ -17,7 +22,6 @@ import { InkassoMain } from "./InkassoMain";
 import { MaklermandatPage } from "./MaklermandatPage";
 import { PartnerDashboard } from "./PartnerDashboard";
 import { KommunikationPage, partnerMail } from "./KommunikationPage";
-import { WorkflowsPage } from "./WorkflowsPage";
 import { getPartner } from "./partners";
 import { familyKindLabel, familyMember, type FamilyMemberId } from "./family";
 import { confirmedLinksFor, familyRoleFor, otherMemberOf, useFamilyLinks, type FamilyLink } from "./familyLinks";
@@ -42,6 +46,12 @@ import {
   type Card,
 } from "./stammdaten";
 import { GlobalSearch } from "../search/GlobalSearch";
+import { NotizenPage } from "../notes/NotizenPage";
+import { DokumentePage } from "../dms/DokumentePage";
+import { VertraegeList } from "../home/VertraegeList";
+import { ConstructionArt } from "../mein-bereich/MeinBereichView";
+import { ModulePick } from "../manager/ModuleMenuGroups";
+import type { PersonModule } from "../routing";
 
 function emptyVerknuepfungCard(id: string, title: string): Card {
   return {
@@ -101,17 +111,34 @@ function konzernOverviewCards(partyId: string, kind: PartyKind, groups: KonzernG
   });
 }
 
-/** Same apps as the workflow bar. Only Person is open in the prototype. */
-const AREAS = ["Person", "Verträge", "Schäden", "Angebote"];
+/** Same apps as the workflow bar. Person and Verträge are open in the prototype. */
+const AREAS = ["Person", "Verträge", "Schäden", "Angebote"] as const;
+type PartnerApp = (typeof AREAS)[number];
 
-/** The module row under it. Dashboard, Profil and Workflows & To-Dos are wired. */
-const MODULES = [
-  { label: "Dashboard", icon: a.dashboard, module: "dashboard" as const },
-  { label: "Profil", icon: a.moduleProfile, module: "profil" as const },
-  { label: "Kommunikation", icon: a.moduleCommunication, module: "kommunikation" as const },
+/** Pages that belong to the Verträge app; the shared group (Dokumente · Notizen · Mail · Workflows) stays in the app
+    it was opened from. */
+const VERTRAG_MODULES: PersonModule[] = ["vertraege", "vertragsliste", "angebot"];
+const GROUP_MODULES: PersonModule[] = ["dokumente", "notizen", "kommunikation", "workflows"];
+/** Per file: the app the shared group pages were opened from. */
+const lastApp = new Map<string, PartnerApp>();
+function appOf(module: PersonModule, id: string): PartnerApp {
+  if (VERTRAG_MODULES.includes(module)) lastApp.set(id, "Verträge");
+  else if (!GROUP_MODULES.includes(module)) lastApp.set(id, "Person");
+  return lastApp.get(id) ?? "Person";
+}
+
+/** Content Nav group, as in HRM and the Mitarbeiter tab: Dokumente · Notizen · Mail · Workflows. Mail = Kommunikation. */
+const GROUP = [
+  { label: "Dokumente", icon: a.navFolder, module: "dokumente" as const },
+  { label: "Notizen", icon: a.navNotes, module: "notizen" as const },
+  { label: "Mail", icon: a.navMail, module: "kommunikation" as const },
   { label: "Workflows", icon: a.moduleWorkflow, module: "workflows" as const },
-  { label: "Dateien", icon: a.moduleFile },
-  { label: "Controlling", icon: a.moduleControlling },
+];
+
+/** Verträge → Module ▾: Vertragsliste and Angebot erstellen (icons as Bestand → Verträge / Angebote, Figma). */
+const VERTRAG_LISTS = [
+  { id: "vertragsliste" as const, label: "Vertragsliste", icon: a.bestandFiles },
+  { id: "angebot" as const, label: "Angebot erstellen", icon: a.bestandOffer },
 ];
 
 const SIDE_AREAS = [
@@ -122,16 +149,35 @@ const SIDE_AREAS = [
 ];
 
 function PersonAreaNav() {
+  const { personModule, openPersonModule, filePartnerId } = useWorkflow();
+  useTermine();
+  // While the Termin dock tab is in front, no app tab is active.
+  const terminOn = !!terminTabOf(filePartnerId)?.active;
+  const app = terminOn ? null : appOf(personModule, filePartnerId);
+  const target: Partial<Record<PartnerApp, PersonModule>> = { Person: "profil", "Verträge": "vertragsliste" };
   return (
     <nav className="area-nav person">
       {AREAS.map((area) => {
-        const active = area === "Person";
+        const active = area === app;
         return (
           <span className={active ? "area-tab active" : "area-tab"} key={area}>
             {active ? (
               <img className="tab-ear left" src={a.appTabLeft} alt="" width={10} height={10} />
             ) : null}
-            <button type="button" className="area-tab-body">
+            <button type="button" className="area-tab-body" onClick={
+                target[area] && !active
+                  ? () => {
+                      setTerminTabActive(filePartnerId, false);
+                      // Back on the page this app was left on (first time: its start page).
+                      // A shared group page (Workflows, Mail …) left in this app must open in this app, not in Person.
+                      lastApp.set(filePartnerId, area);
+                      openPersonModule(getKept<PersonModule>(`file.${filePartnerId}.app.${area}`, target[area]!));
+                    }
+                  : terminOn && area === appOf(personModule, filePartnerId)
+                    ? () => setTerminTabActive(filePartnerId, false)
+                    : undefined
+              }
+            >
               {area}
             </button>
             {active ? (
@@ -146,31 +192,57 @@ function PersonAreaNav() {
 }
 
 function PersonModuleNav() {
-  const { personModule, openPersonModule, openVersionHistory, sections } = useWorkflow();
-  // Kommunikation is available once the partner has a mail address in the Stammdaten.
+  const { personModule, openPersonModule, openVersionHistory, sections, filePartnerId } = useWorkflow();
+  // Mail (Kommunikation) is available once the partner has a mail address in the Stammdaten.
   const hasMail = Boolean(partnerMail(sections));
-  const active = personModule === "workflows" || personModule === "dashboard" || personModule === "kommunikation" ? personModule : "profil";
+  const app = appOf(personModule, filePartnerId);
+  const pill = (module: PersonModule, label: string, icon: string, ghost = false) => (
+    <button
+      type="button"
+      className={`module-pill${ghost ? " ghost" : ""}${personModule === module ? " active" : ""}`}
+      key={label}
+      disabled={module === "kommunikation" && !hasMail}
+      title={module === "kommunikation" && !hasMail ? "Verfügbar, sobald eine E-Mail-Adresse angelegt ist" : undefined}
+      onClick={() => openPersonModule(module)}
+    >
+      <Icon src={icon} size={24} />
+      {label}
+    </button>
+  );
 
   return (
     <div className="module-nav">
-      {MODULES.map((module) => (
-        <button
-          type="button"
-          className={module.module === active ? "module-pill active" : "module-pill"}
-          key={module.label}
-          disabled={module.module === "kommunikation" && !hasMail}
-          title={module.module === "kommunikation" && !hasMail ? "Verfügbar, sobald eine E-Mail-Adresse angelegt ist" : undefined}
-          onClick={module.module ? () => openPersonModule(module.module) : undefined}
-        >
-          <Icon src={module.icon} size={24} />
-          {module.label}
-        </button>
-      ))}
+      {app === "Verträge" ? (
+        <>
+          {pill("vertraege", "Dashboard", a.dashboard)}
+          <ModulePick title="Verträge" items={VERTRAG_LISTS} active={personModule === "vertragsliste" || personModule === "angebot" ? personModule : undefined} onPick={(id) => openPersonModule(id)} />
+        </>
+      ) : (
+        <>
+          {pill("dashboard", "Dashboard", a.dashboard)}
+          {pill("profil", "Profil", a.moduleProfile)}
+        </>
+      )}
+      <div className="module-group">{GROUP.map((g) => pill(g.module, g.label, g.icon, true))}</div>
+      {app === "Person" ? pill("controlling", "Controlling", a.moduleControlling) : null}
       {/* Verlauf always sits at the very right of this nav, on every person page. */}
       <button type="button" className="btn-secondary fg-verlauf-btn module-verlauf" onClick={openVersionHistory}>
         <Icon src={a.navVerlauf} size={24} />
         <VerlaufCaption />
       </button>
+    </div>
+  );
+}
+
+/** A partner page without content yet ("Seite noch im Aufbau", as in Home). */
+function Aufbau() {
+  return (
+    <div className="content-shell mb-body">
+      <section className="mb-empty">
+        <ConstructionArt />
+        <h1>Seite noch im Aufbau</h1>
+        <p>Diese Seite wird noch erstellt und wird veröffentlicht sobald sie fertig entwickelt wurde.</p>
+      </section>
     </div>
   );
 }
@@ -416,6 +488,19 @@ export function PersonPage() {
     maklerFinished,
     personName,
   } = useWorkflow();
+  useTermine();
+  const terminTab = terminTabOf(filePartnerId);
+  // Dokumente · Notizen · Mail · Workflows opened from an app other than Person show only that app's content
+  // (filter bubble "Verträge ×"); the bubble comes back on whenever another app or file is opened.
+  const scopeApp = appOf(personModule, filePartnerId);
+  const [scopeOn, setScopeOn] = useState(true);
+  useEffect(() => setScopeOn(true), [scopeApp, filePartnerId]);
+  // Where this file was left (per app and overall): app tabs and file tabs come back there.
+  useEffect(() => {
+    setKept(`file.${filePartnerId}.app.${scopeApp}`, personModule);
+    setKept(`file.${filePartnerId}.module`, personModule);
+  }, [filePartnerId, personModule, scopeApp]);
+  const appScope: AppScope | undefined = scopeApp !== "Person" ? { label: scopeApp, on: scopeOn, set: setScopeOn } : undefined;
   // Maklervereinbarung complete (Signaturen approved, or a Kunde): its Kommunikationsdaten show on the cards.
   const maklerDone = maklerFinished || getPartner(filePartnerId).kind === "kunde";
   const kommunikation = maklerDone ? kommunikationChoice(displaySections, commsChoice) : commsChoice;
@@ -493,14 +578,29 @@ export function PersonPage() {
         </header>
 
         <PersonAreaNav />
-        <PersonModuleNav />
+        {terminTab?.active ? null : <PersonModuleNav />}
 
-        {personModule === "dashboard" ? (
+        {terminTab?.active ? (
+          <TerminView key={`termin-${filePartnerId}`} partnerId={filePartnerId} />
+        ) : personModule === "dashboard" ? (
           <PartnerDashboard key={filePartnerId} familyCards={familyCards} holdingName={holdingName} />
         ) : personModule === "kommunikation" ? (
-          <KommunikationPage key={filePartnerId} />
+          <KommunikationPage key={filePartnerId} scope={appScope} />
         ) : personModule === "workflows" ? (
-          <WorkflowsPage />
+          // Same Workflows page as Home / HRM (side nav Alle · Workflows · To-Dos · Termine · Projekte), about this partner.
+          <div className="content-shell hw-page">
+            <HomeWorkflows key={`wf-${filePartnerId}`} partner={{ id: filePartnerId, name: personName, company: isCompanyFile }} appScope={appScope} />
+          </div>
+        ) : personModule === "notizen" ? (
+          <NotizenPage key={`notes-${filePartnerId}`} book={`partner:${personName}`} owner={personName} scope={appScope} />
+        ) : personModule === "vertragsliste" ? (
+          <div className="content-shell kd-shell">
+            <VertraegeList key={filePartnerId} partner={filePartnerId} />
+          </div>
+        ) : personModule === "dokumente" ? (
+          <DokumentePage key={`docs-${filePartnerId}`} title={`Dokumente ${personName}`} start={personName} scope={appScope} />
+        ) : personModule === "controlling" || personModule === "vertraege" || personModule === "angebot" ? (
+          <Aufbau />
         ) : personArea === "inkasso" ? (
           <ShelfBody>
             <Sidebar />

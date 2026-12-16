@@ -1,4 +1,6 @@
 import * as a from "../assets/index";
+import { getKept, setKept } from "../lib/keptState";
+import type { ManagerNav } from "../routing";
 import { ModuleMenuGroups, ModuleMenuHead } from "./ModuleMenuGroups";
 import { LogoButton, ProfileMenu, MeinBereichTab } from "../chrome";
 import { getPartner } from "../person/partners";
@@ -16,6 +18,15 @@ import { HRM_AREA_MODULES, MODULE_TAB, moduleOfTab, type HrmModule, moduleShort,
  */
 export const MANAGEMENT_AREAS = ["Dashboard", "HRM", "Finanzen", "Bestand", "Organisation", "Controlling"];
 const AREAS = MANAGEMENT_AREAS;
+
+const FIRST_TAB: Record<ManagerNav["area"], string> = { hrm: "dashboard", bestand: "freigaben", infrastruktur: "mail" };
+/** A Management area comes back on the page it was left on (first time: its start page). */
+export function lastManagerNav(area: ManagerNav["area"]): ManagerNav {
+  return { area, tab: getKept<string>(`mgmt.tab.${area}`, FIRST_TAB[area]) };
+}
+export function keepManagerNav(nav: ManagerNav) {
+  setKept(`mgmt.tab.${nav.area}`, nav.tab);
+}
 
 /** Same dark 24px icon set as the other content navs (Figma Content Nav 17685:117826). */
 const MODULES = [
@@ -193,7 +204,7 @@ export function BestandMainNav({
 }
 
 export function BestandAreaNav({ active: current = "Bestand", onArea }: { active?: string; onArea?: (area: string) => void } = {}) {
-  const { openFinanzen } = useWorkflow();
+  const { openFinanzen, finanzenPage, finanzenMonth, finanzenStep } = useWorkflow();
 
   return (
     <nav className="area-nav">
@@ -208,7 +219,7 @@ export function BestandAreaNav({ active: current = "Bestand", onArea }: { active
               type="button"
               className="area-tab-body"
               onClick={() => {
-                if (area === "Finanzen") openFinanzen();
+                if (area === "Finanzen") openFinanzen(finanzenPage, finanzenMonth, finanzenStep);
                 else if (area === "HRM" || area === "Bestand" || area === "Organisation") onArea?.(area);
               }}
             >
@@ -295,7 +306,7 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
       <div className="module-group">
         {MODULES.map((module) => {
           // HRM → Mail: the HR shared mailbox (hr@); HRM → Notizen: the HRM notebook.
-          const id = module.label === "Mail" ? "mail" : module.label === "Notizen" ? "notizen" : module.label === "Workflows" ? "workflows" : null;
+          const id = module.label === "Mail" ? "mail" : module.label === "Notizen" ? "notizen" : module.label === "Workflows" ? "workflows" : "dokumente";
           return (
             <button type="button" className={id && !settings && tab === id ? "module-pill ghost active" : "module-pill ghost"} key={module.label} onClick={id ? () => onTab(id) : undefined}>
               <Icon src={module.icon} size={24} />
@@ -320,7 +331,7 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
   );
 }
 
-export function BestandModuleNav({ settings = false, notes = false, onSettings, onListen, onNotes }: { settings?: boolean; notes?: boolean; onSettings?: () => void; onListen?: () => void; onNotes?: () => void } = {}) {
+export function BestandModuleNav({ settings = false, notes = false, docs = false, onSettings, onListen, onNotes, onDocs }: { settings?: boolean; notes?: boolean; docs?: boolean; onSettings?: () => void; onListen?: () => void; onNotes?: () => void; onDocs?: () => void } = {}) {
   const [menu, setMenu] = useState(false);
   const [create, setCreate] = useState(false);
   // The picked module shows in the pill; "Mitarbeiter anlegen" is an action, not a module.
@@ -328,7 +339,7 @@ export function BestandModuleNav({ settings = false, notes = false, onSettings, 
   const ref = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
   return (
     <div className="module-nav">
-      <button type="button" className={settings || notes ? "module-pill" : "module-pill active"} onClick={onListen}>
+      <button type="button" className={settings || notes || docs ? "module-pill" : "module-pill active"} onClick={onListen}>
         <Icon src={a.tickList} size={24} />
         Dashboard &amp; Listen
       </button>
@@ -373,7 +384,7 @@ export function BestandModuleNav({ settings = false, notes = false, onSettings, 
 
       <div className="module-group">
         {MODULES.map((module) => (
-          <button type="button" className={module.label === "Notizen" && notes ? "module-pill ghost active" : "module-pill ghost"} key={module.label} onClick={module.label === "Notizen" ? onNotes : undefined}>
+          <button type="button" className={(module.label === "Notizen" && notes) || (module.label === "Dokumente" && docs) ? "module-pill ghost active" : "module-pill ghost"} key={module.label} onClick={module.label === "Notizen" ? onNotes : module.label === "Dokumente" ? onDocs : undefined}>
             <Icon src={module.icon} size={24} />
             {module.label}
           </button>

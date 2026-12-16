@@ -5,7 +5,11 @@ import type { StepId, View, WorkflowPane } from "./workflow";
 import type { FinanzenPage, HonorarStepKey } from "./types/honorar";
 
 /** Profil is the default person module; Workflows & To-Dos is the advisor inbox. */
-export type PersonModule = "profil" | "workflows" | "dashboard" | "kommunikation";
+export type PersonModule = "profil" | "workflows" | "dashboard" | "kommunikation" | ExtraPersonModule;
+/** Partner file pages that map 1:1 to a URL segment: the shared group (Dokumente, Notizen), Controlling and the
+    Verträge area (Dashboard, Vertragsliste, Angebot erstellen). */
+export const EXTRA_PERSON_MODULES = ["dokumente", "notizen", "controlling", "vertraege", "vertragsliste", "angebot"] as const;
+export type ExtraPersonModule = (typeof EXTRA_PERSON_MODULES)[number];
 export type PersonArea = "stammdaten" | "maklermandat" | "inkasso";
 
 /**
@@ -230,6 +234,7 @@ export function routeToHash({
     if (personModule === "workflows") return `#/${root}/${PERSON_WORKFLOWS}`;
     if (personModule === "dashboard") return `#/${root}/dashboard`;
     if (personModule === "kommunikation") return `#/${root}/kommunikation`;
+    if (personModule && (EXTRA_PERSON_MODULES as readonly string[]).includes(personModule)) return `#/${root}/${personModule}`;
     if (personArea === "inkasso") return `#/${root}/${INKASSO_AREA}`;
     if (personArea === "maklermandat") return `#/${root}/${MAKLERMANDAT_AREA}`;
     return `#/${root}/${PERSON_AREA}`;
@@ -312,6 +317,9 @@ export function hashToRoute(hash: string): Route {
   }
   if (parts[0] === "person" && parts[2] === "kommunikation") {
     return { view: "person", partnerId: partnerOf(parts), personModule: "kommunikation" };
+  }
+  if (parts[0] === "person" && (EXTRA_PERSON_MODULES as readonly string[]).includes(parts[2] ?? "")) {
+    return { view: "person", partnerId: partnerOf(parts), personModule: parts[2] as ExtraPersonModule };
   }
   if (parts[0] === "person" && parts[2] === "dashboard") {
     return { view: "person", partnerId: partnerOf(parts), personModule: "dashboard" };

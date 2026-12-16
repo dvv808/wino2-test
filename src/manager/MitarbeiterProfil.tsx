@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { notifyTeamChange } from "../photos";
 import { StepFade, WaveStepper } from "../stepperOverflow";
 import * as a from "../assets/index";
 import { BESCH_AREAS, beschaeftigungOf, saveBeschaeftigung, dienstCard, dienstDone, entgeltCard, entgeltDone, organigrammCard, type BeschAreaId } from "./beschaeftigung";
@@ -1014,6 +1015,7 @@ export function convertToMitarbeiter(person: TeamMember, abteilung: string) {
   person.abteilung = abteilung;
   person.role = person.anstellung?.position || "Mitarbeiter/in";
   if (person.stamm) person.stamm = { ...person.stamm, personentyp: "Mitarbeiter" };
+  notifyTeamChange();
 }
 
 const MA_FEATURES = ["Beschäftigungsdaten", "Inventar, Schlüssel & Badges, Benefits", "Wino Zugang", "Dienstvertrag", "und mehr"];
@@ -1281,6 +1283,7 @@ function applyDraft(person: TeamMember, draft: WorkDraft) {
     ABTEILUNGEN.find((d) => d.bewerber)?.people.push(person.name);
   }
   person.typ = draft.typ;
+  notifyTeamChange();
   // The tab and lists keep the person's id (their name as created); the Stammdaten carry any spelling change.
   void name;
 }

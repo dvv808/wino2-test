@@ -1,0 +1,19 @@
+<svg width="24" height="24" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><svg x="7" y="5" width="33" height="39.5" viewBox="0 0 33 39.5001" fill="none" overflow="visible">
+<g id="Group 634751">
+<g id="Group 634750">
+<mask id="stroke0_0_19" fill="white">
+<path d="M0 2.61538H22.8462V13.6154H0L4.65385 8.11538L0 2.61538Z"/>
+</mask>
+<path id="Rectangle 7876" d="M0 2.61538H22.8462V13.6154H0L4.65385 8.11538L0 2.61538Z" stroke-width="2" stroke="white" mask="url(#stroke0_0_19)"/>
+<mask id="stroke1_0_19" fill="white">
+<path d="M33 18.6923H10.1538V29.6923H33L28.3462 24.1923L33 18.6923Z"/>
+</mask>
+<path id="Rectangle 7877" d="M33 18.6923H10.1538V29.6923H33L28.3462 24.1923L33 18.6923Z" stroke-width="2" stroke="white" mask="url(#stroke1_0_19)"/>
+<path id="Vector 1350" d="M17 0.5V3.03846" stroke-linecap="round" stroke="white"/>
+<path id="Vector 1351" d="M17 13.6152V18.6922" stroke-linecap="round" stroke="white"/>
+<path id="Vector 1352" d="M17 29.6924V39.0001" stroke-linecap="round" stroke="white"/>
+</g>
+<path id="Vector 1353" d="M11 39H23" stroke-linecap="round" stroke="white"/>
+</g>
+</svg>
+</svg>

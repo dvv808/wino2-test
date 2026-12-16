@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { useKeptState } from "../lib/keptState";
 import * as a from "../assets/index";
 import { atLeast, documentLevel, filterView, whoHasAccess } from "../lib/dms/permissions";
@@ -321,10 +321,17 @@ export function DmsBrowser({
   ansicht,
   title,
   lockConfidential = false,
+  start,
+  toolbar,
 }: {
   ansicht: Ansicht;
   title: string;
   lockConfidential?: boolean;
+  /** Folder name to open first (e.g. the partner's own folder on a partner file); falls back to the first folder.
+      "Name/Sub" opens that subfolder of the folder "Name" (falls back to "Name"). */
+  start?: string;
+  /** Extra row under the tree search (e.g. the partner-file app scope bubble). */
+  toolbar?: ReactNode;
 }) {
   const { state } = useDms();
   const person = state.people.find((p) => p.id === state.activePerson) ?? state.people[0];
@@ -338,11 +345,41 @@ export function DmsBrowser({
   const [accessPath, setAccessPath] = useState<string[] | null>(null);
 
   // A folder that is no longer visible (other person, other Ansicht) falls back to the first one.
-  const folder = (selected ? findFolder(view, selected.split("/")) : null) ?? view[0] ?? null;
+  const startFolder = useMemo(() => {
+    let hit: FolderNode | null = null;
+    if (start) {
+      const parts = start.split("/");
+      const ends = (f: FolderNode, seg: string[]) => f.path.length >= seg.length && seg.every((x, i) => f.path[f.path.length - seg.length + i] === x);
+      walk(view, (f) => { if (!hit && ends(f, parts)) hit = f; });
+      if (!hit && parts.length > 1) walk(view, (f) => { if (!hit && f.name === parts[0]) hit = f; });
+    }
+    return hit as FolderNode | null;
+  }, [view, start]);
+  // A start folder wins on opening the page; afterwards the user's own pick stays.
+  const started = useRef(false);
+  const current = selected && (started.current || !startFolder) ? findFolder(view, selected.split("/")) : null;
+  const folder = current ?? startFolder ?? view[0] ?? null;
+  useEffect(() => {
+    if (folder) started.current = true;
+  }, [folder]);
+  // The selected folder's way is always open (also when the kept pick already matches on load).
+  useEffect(() => {
+    if (!folder) return;
+    setOpen((prev) => {
+      const next = new Set(prev);
+      folder.path.forEach((_, i) => next.add(folder.path.slice(0, i + 1).join("/")));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [folder?.key]);
   useEffect(() => {
     if (folder && selected !== folder.key) {
       setSelected(folder.key);
-      setOpen((prev) => new Set(prev).add(folder.key));
+      // Opening a folder also opens the way to it.
+      setOpen((prev) => {
+        const next = new Set(prev);
+        folder.path.forEach((_, i) => next.add(folder.path.slice(0, i + 1).join("/")));
+        return next;
+      });
     }
     if (docId && !folder?.docs.some((d) => d.id === docId)) setDocId(null);
   }, [folder, selected, docId]);
@@ -447,6 +484,7 @@ export function DmsBrowser({
             <Icon src={a.search} size={20} />
             <input placeholder="Suchen..." value={search} onChange={(event) => setSearch(event.target.value)} />
           </label>
+          {toolbar}
           <ul className="dms-tree-list" role="tree">
             {view.map((f) => (
               <TreeRow

@@ -10,6 +10,7 @@ import { MeineListen } from "./MeineAntraege";
 import { GlobalSearch } from "../search/GlobalSearch";
 import { ME_MEMBER, MeinProfil } from "./MeinProfil";
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { getKept, setKept, useKeptState } from "../lib/keptState";
 import { EmptyPage } from "../manager/MitarbeiterView";
 import { PERSON_MODULES as MA_MODULES, moduleShort, moduleIcon } from "../manager/hrmModules";
 import { KalenderPage } from "../home/calendar/KalenderPage";
@@ -92,7 +93,7 @@ export function MeinBereichView() {
   const dokumente = area === "Mein Bereich" && page === "Dokumente";
   // Module → Beantragungen: what I asked for (Homeoffice, Urlaub, Krank …) and where it stands.
   const mbModule = area === "Mein Bereich" && isModule(page) ? page : null;
-  const [lastModule, setLastModule] = useState<MbModule>(mbModule ?? "Beantragungen");
+  const [lastModule, setLastModule] = useKeptState<MbModule>("meinBereich.module", mbModule ?? "Beantragungen");
   const [moduleMenu, setModuleMenu] = useState(false);
   const moduleRef = useClickOutside<HTMLDivElement>(moduleMenu, () => setModuleMenu(false));
   const openModule = (m: MbModule) => {
@@ -115,9 +116,11 @@ export function MeinBereichView() {
   const terminDay = terminWb ? (terminWb.termine.find((t) => t.id === terminTab?.terminId) ?? terminWb.termine[0])?.day ?? terminWb.day : "";
   const terminActive = Boolean(terminTab?.active && terminWb);
 
+  // Every area comes back on the page you left it on.
+  useEffect(() => setKept(`meinBereich.page.${area}`, page), [area, page]);
   function openArea(next: Area) {
     setWbTab({ active: false });
-    setMeinBereichNav({ area: next, page: "Dashboard" });
+    setMeinBereichNav({ area: next, page: getKept<string>(`meinBereich.page.${next}`, "Dashboard") });
   }
 
   return (

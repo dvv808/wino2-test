@@ -1,4 +1,5 @@
 import { photoOf } from "../manager/hrmTeam";
+import { ScopeBar, scopeMatches, type AppScope } from "./ScopeBar";
 import { mePhoto } from "../photos";
 import boxArchiv from "../assets/mailbox/archiv.svg";
 import boxArchivGesendet from "../assets/mailbox/archiv-gesendet.svg";
@@ -469,7 +470,20 @@ const FOLDER_RULE = (me: Sender): Partial<Record<FolderId, (t: Thread) => boolea
  * `own`: a Mitarbeiter's own Kommunikation mirrored in their Mitarbeiter tab (their Firmen-Mail, same mailbox UI);
  * without it the page shows the open partner file's Kommunikation.
  */
-export function KommunikationPage({ own, home, box, applicant }: { own?: Sender; home?: boolean; box?: string; applicant?: boolean } = {}) {
+export function KommunikationPage({
+  own,
+  home,
+  box,
+  applicant,
+  scope,
+}: {
+  own?: Sender;
+  home?: boolean;
+  box?: string;
+  applicant?: boolean;
+  /** Partner file opened from an app (Verträge …): only that app's mails while the bubble is on. */
+  scope?: AppScope;
+} = {}) {
   useMailVersion();
   const workflow = useWorkflow();
   const personName = own?.name ?? workflow.personName;
@@ -562,7 +576,7 @@ export function KommunikationPage({ own, home, box, applicant }: { own?: Sender;
           own ? (
             own.mail ? <Mailbox partner={own} partnerId={`${applicant ? "bw" : "ma"}-${own.name}`} reisepass={false} /> : <NoMail />
           ) : (
-            <EmailView />
+            <EmailView scope={scope} />
           )
         ) : (
           <section className="mb-empty km-tba">
@@ -576,7 +590,7 @@ export function KommunikationPage({ own, home, box, applicant }: { own?: Sender;
   );
 }
 
-function EmailView() {
+function EmailView({ scope }: { scope?: AppScope }) {
   const { personName, sections, filePartnerId, versions } = useWorkflow();
   const mail = partnerMail(sections);
   const created = Boolean(getPartner(filePartnerId).createdAt);
@@ -584,7 +598,7 @@ function EmailView() {
   const mailTime = created ? versions.find((v) => v.place.app === "kommunikation")?.time ?? "10:15" : undefined;
   const reisepass = filePartnerId === "ash" || created;
   if (!mail) return <NoMail />;
-  return <Mailbox partner={{ name: personName, mail }} partnerId={filePartnerId} mailTime={mailTime} reisepass={reisepass} />;
+  return <Mailbox partner={{ name: personName, mail }} partnerId={filePartnerId} mailTime={mailTime} reisepass={reisepass} scope={scope} />;
 }
 
 function NoMail() {
@@ -613,7 +627,9 @@ function Mailbox({
   mailTime,
   reisepass,
   only,
+  scope,
 }: {
+  scope?: AppScope;
   partner: Sender;
   partnerId: string;
   mailTime?: string;
@@ -627,7 +643,9 @@ function Mailbox({
   const all = mailboxThreads(partner, filePartnerId, mailTime, reisepass);
   const setThreads = (fn: (list: Thread[]) => Thread[]) => setBox(key, fn(getBox<Thread>(key, () => [])));
   const visible = only ?? INBOX;
-  const threads = all.filter(visible);
+  const threads = all
+    .filter(visible)
+    .filter((t) => scopeMatches(scope, `${t.subject} ${t.tags.join(" ")} ${t.messages.map((m) => m.body.join(" ")).join(" ")}`));
   const [selected, setSelected] = useState<string>(() => (threads.some((t) => t.id === (reisepass ? "t1" : "t2")) ? (reisepass ? "t1" : "t2") : threads[0]?.id ?? ""));
   const [preview, setPreview] = useState<Attachment | null>(null);
   const [open, setOpen] = useState<string[]>(["t3"]);
@@ -828,6 +846,7 @@ function Mailbox({
 
       <div className="km-body">
         <div className="km-list">
+          <ScopeBar scope={scope} className="km-scope" />
           <div className="km-list-head">
             <span>
               {threads.length} {threads.length === 1 ? "E-Mail" : "E-Mails"}, {unread} ungelesen

@@ -1,4 +1,6 @@
 import { Fragment, useState } from "react";
+import { useKeptState } from "../lib/keptState";
+import { DokumentePage } from "../dms/DokumentePage";
 import { ModuleMenuGroups } from "./ModuleMenuGroups";
 import * as a from "../assets/index";
 import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
@@ -29,8 +31,9 @@ export function AbteilungView() {
   const { abteilungId } = useWorkflow();
   const dept = abteilungId ? abteilungBySlug(abteilungId) : undefined;
   // Third nav as in HRM and the Mitarbeiter tab: Dashboard, Profil, Module ▾ (opens on Beantragungen), Dokumente.
-  const [page, setPage] = useState<Page>("Module");
-  const [mod, setMod] = useState<HrmModule>("Beantragungen");
+  // Comes back where it was left, per Abteilung.
+  const [page, setPage] = useKeptState<Page>(`abt.${abteilungId}.page`, "Module");
+  const [mod, setMod] = useKeptState<HrmModule>(`abt.${abteilungId}.module`, "Beantragungen");
   const [menu, setMenu] = useState(false);
   const moduleRef = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
   const openModule = (m: HrmModule) => {
@@ -106,7 +109,9 @@ export function AbteilungView() {
           ))}
         </div>
 
-        {dept ? (
+        {dept && page === "Dokumente" ? (
+          <DokumentePage key={`${dept.name}-docs`} title={`Dokumente ${dept.name}`} />
+        ) : dept ? (
           <AbteilungScope.Provider value={dept.people}>
             <HonorarSideContext.Provider
               value={{ collapsed: sideCollapsed, toggle: () => setSideCollapsed((value) => !value), sidebar: <MitarbeiterSidebar /> }}

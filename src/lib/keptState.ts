@@ -41,3 +41,8 @@ export function setKept<T>(key: string, value: T) {
     // Memory only.
   }
 }
+
+/** Read a kept value outside React (e.g. where an area switch should land: the page left there last). */
+export function getKept<T>(key: string, fallback: T): T {
+  return read(key, fallback);
+}

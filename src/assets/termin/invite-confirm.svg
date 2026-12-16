@@ -1,0 +1,12 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g><svg x="3.000" y="3.000" width="18.000" height="18.000" viewBox="0 0 36 36" preserveAspectRatio="none" overflow="visible">
+<g id="Group">
+<circle id="Ellipse 238" cx="18" cy="18" r="18" fill="url(#paint0_linear_0_334)"/>
+<path id="Vector 576" d="M9.81818 19.6364L14.7273 24.5455L26.1818 13.0909" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_334" x1="18" y1="0" x2="18" y2="36" gradientUnits="userSpaceOnUse">
+<stop stop-color="#348D2C"/>
+<stop offset="1" stop-color="#69BA61"/>
+</linearGradient>
+</defs>
+</svg></g></svg>

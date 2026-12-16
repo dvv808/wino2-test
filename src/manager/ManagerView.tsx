@@ -1,4 +1,5 @@
 import { NotizenPage } from "../notes/NotizenPage";
+import { DokumentePage } from "../dms/DokumentePage";
 import { HomeWorkflows } from "../home/HomeWorkflows";
 import { useEffect, useState } from "react";
 import { decide as decideHomeoffice, loadAntraege, onAntraegeChange, saveAntraege } from "../home/calendar/homeoffice";
@@ -6,7 +7,7 @@ import { useHonorar } from "../honorar/store";
 import { ROLE_USER } from "../mocks/honorar/seed";
 import { useWorkflow } from "../workflow";
 import { WbManager } from "./WbManager";
-import { BestandAreaNav, BestandMainNav, BestandModuleNav, HRM_WORKFLOWS, HrmModuleNav } from "./BestandChrome";
+import { BestandAreaNav, BestandMainNav, BestandModuleNav, HRM_WORKFLOWS, HrmModuleNav, keepManagerNav, lastManagerNav } from "./BestandChrome";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { HRM_LIST_TABS, moduleOfTab } from "./hrmModules";
 import { EmptyPage } from "./MitarbeiterView";
@@ -66,8 +67,9 @@ export function ManagerView() {
   const { state: honorar, decideInvoiceCorrection } = useHonorar();
   // Area (Bestand / HRM) and list tab live in the URL: management/<area>/<tab>.
   const { managerNav, setManagerNav } = useWorkflow();
+  useEffect(() => keepManagerNav(managerNav), [managerNav]);
   const area = managerNav.area === "hrm" ? "HRM" : managerNav.area === "infrastruktur" ? "Organisation" : "Bestand";
-  const infraTab = (managerNav.tab === "dashboard" || managerNav.tab === "notizen" || INFRA_TABS.some((t) => t.id === managerNav.tab) ? managerNav.tab : "mail") as InfraTab | "dashboard" | "notizen";
+  const infraTab = (managerNav.tab === "dashboard" || managerNav.tab === "notizen" || managerNav.tab === "dokumente" || INFRA_TABS.some((t) => t.id === managerNav.tab) ? managerNav.tab : "mail") as InfraTab | "dashboard" | "notizen" | "dokumente";
   const listenTab = (managerNav.area === "bestand" ? managerNav.tab : "freigaben") as BestandListenTab;
   /** HRM → Settings (management/hrm/organigramm | regelung). */
   const settingsArea = area === "HRM" && (SETTINGS_TABS as string[]).includes(managerNav.tab) ? (managerNav.tab as SettingsArea) : null;
@@ -162,7 +164,7 @@ export function ManagerView() {
         <BestandAreaNav
           active={area}
           onArea={(next) =>
-            setManagerNav(next === "HRM" ? { area: "hrm", tab: "dashboard" } : next === "Organisation" ? { area: "infrastruktur", tab: "mail" } : { area: "bestand", tab: "freigaben" })
+            setManagerNav(lastManagerNav(next === "HRM" ? "hrm" : next === "Organisation" ? "infrastruktur" : "bestand"))
           }
         />
         {area === "Organisation" ? (
@@ -183,17 +185,23 @@ export function ManagerView() {
           <BestandModuleNav
             settings={settingsArea !== null}
             notes={managerNav.tab === "notizen"}
+            docs={managerNav.tab === "dokumente"}
+            onDocs={() => setManagerNav({ area: "bestand", tab: "dokumente" })}
             onListen={() => setManagerNav({ area: "bestand", tab: "freigaben" })}
             onNotes={() => setManagerNav({ area: "bestand", tab: "notizen" })}
           />
         )}
 
-        {area === "HRM" && managerNav.tab === "mail" && !settingsArea ? (
+        {managerNav.tab === "dokumente" && !settingsArea ? (
+          <DokumentePage key={`${area}-docs`} title={`Dokumente ${area === "HRM" ? "HRM" : "Bestand"}`} />
+        ) : area === "HRM" && managerNav.tab === "mail" && !settingsArea ? (
           // HRM → Mail: the HR shared mailbox with its folders, like Home → Kommunikation → E-Mail.
           <KommunikationPage key="hr-mail" home own={HR_BOX} box="hr-box" />
         ) : area === "HRM" && managerNav.tab === "workflows" && !settingsArea ? (
           // HRM → Workflows: the HR workflows (Offboarding from Profil ⋮ → Mitarbeiter entfernen).
-          <HomeWorkflows key="hrm-workflows" hrm />
+          <div className="content-shell hw-page">
+            <HomeWorkflows key="hrm-workflows" hrm />
+          </div>
         ) : area === "HRM" && managerNav.tab === "notizen" && !settingsArea ? (
           <NotizenPage key="hrm-notes" book="hrm" owner="Human Resources" />
         ) : area !== "HRM" && managerNav.tab === "notizen" && !settingsArea ? (

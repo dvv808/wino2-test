@@ -1,4 +1,5 @@
 import { NotizenPage } from "../notes/NotizenPage";
+import { DokumentePage } from "../dms/DokumentePage";
 import { useState } from "react";
 import * as a from "../assets/index";
 import { DmsTable, type DmsColumn } from "../dms/ui";
@@ -53,7 +54,7 @@ const INFRA_SHORT: Partial<Record<InfraTab, string>> = { tokens: "Tokens", hardw
  * Management → Organisation third nav, built like the HRM one: Dashboard, Module ▾ (Mail, Telefonie,
  * Tokens & Schlüssel, Hardware & Software, Marketing), Dokumente · Notizen · Mail · Workflows.
  */
-export function InfraNav({ tab, onTab }: { tab: InfraTab | "dashboard" | "notizen"; onTab: (tab: InfraTab | "dashboard" | "notizen") => void }) {
+export function InfraNav({ tab, onTab }: { tab: InfraTab | "dashboard" | "notizen" | "dokumente"; onTab: (tab: InfraTab | "dashboard" | "notizen" | "dokumente") => void }) {
   const current = INFRA_TABS.find((t) => t.id === tab);
   return (
     <div className="module-nav">
@@ -66,7 +67,7 @@ export function InfraNav({ tab, onTab }: { tab: InfraTab | "dashboard" | "notize
 
       <div className="module-group">
         {NAV_GROUP.map((m) => (
-          <button type="button" className={m.label === "Notizen" && tab === "notizen" ? "module-pill ghost active" : "module-pill ghost"} key={m.label} onClick={m.label === "Notizen" ? () => onTab("notizen") : undefined}>
+          <button type="button" className={(m.label === "Notizen" && tab === "notizen") || (m.label === "Dokumente" && tab === "dokumente") ? "module-pill ghost active" : "module-pill ghost"} key={m.label} onClick={m.label === "Notizen" ? () => onTab("notizen") : m.label === "Dokumente" ? () => onTab("dokumente") : undefined}>
             <Icon src={m.icon} size={24} />
             {m.label}
           </button>
@@ -119,9 +120,10 @@ function Status({ ok, text }: { ok: boolean; text: string }) {
   return <span className={`status-pill ${ok ? "done" : "open"}`}>{text}</span>;
 }
 
-export function InfrastrukturView({ tab }: { tab: InfraTab | "dashboard" | "notizen" }) {
+export function InfrastrukturView({ tab }: { tab: InfraTab | "dashboard" | "notizen" | "dokumente" }) {
   useInfra();
   if (tab === "notizen") return <NotizenPage key="org-notes" book="organisation" owner="Organisation" />;
+  if (tab === "dokumente") return <DokumentePage key="org-docs" title="Dokumente Organisation" />;
   if (tab === "dashboard")
     return (
       <div className="content-shell mb-body">

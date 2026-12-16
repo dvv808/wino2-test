@@ -41,6 +41,8 @@ import { findWeiterbildung, kalenderWeiterbildungen, onWeiterbildungChange, patc
 import { ModulMarker, WbAnlegenModal, WbKalPanel, WbPopover, takeWbPanel } from "./WeiterbildungCal";
 import { useEinreichen } from "../../mein-bereich/MeineWeiterbildungen";
 import { openWbTermin } from "../../mein-bereich/wbTermin";
+import { deleteTermin, editedEntries, editedOf, editTermin, isDeleted, openTermin, restoreTermin, terminForEntry, useTermine } from "../../termine/termine";
+import { TerminEditModal, TerminPopover } from "../../termine/TerminUI";
 
 /** Home → Planner → Kalender: "Mein Kalender", Ansicht Woche (Figma 16702:185207). Tag/Monat/Jahr follow. */
 
@@ -505,8 +507,16 @@ function WeekGrid({
   useEffect(() => onWeiterbildungChange(() => setWbVersion((v) => v + 1)), []);
   const wbList = wbEntries(owner ? owner.name : ME, me);
   // Seeded Termine give way to Weiterbildung Termine (and their Reise) of the same time.
-  const seeded = seed.entries.filter((e) => !wbList.some((w) => w.day === e.day && w.calendar === e.calendar && w.start < e.end && e.start < w.end));
-  const entries = [...seeded, ...wbList].filter((e) => visible.has(e.calendar));
+  useTermine();
+  const { openPartner, openHome } = useWorkflow();
+  const [terminEdit, setTerminEdit] = useState<CalendarEntry | null>(null);
+  const [terminSnack, setTerminSnack] = useState<{ message: string; undo?: () => void } | null>(null);
+  // Termine the user deleted or edited (termine.ts): edited ones show at their new time / day.
+  const seeded = seed.entries
+    .filter((e) => !wbList.some((w) => w.day === e.day && w.calendar === e.calendar && w.start < e.end && e.start < w.end))
+    .filter((e) => !isDeleted(e.id) && !editedOf(e.id));
+  const moved = editedEntries().filter((e) => days.includes(e.day) && !isDeleted(e.id));
+  const entries = [...seeded, ...moved, ...wbList].filter((e) => visible.has(e.calendar));
   const allDay = seed.allDay.filter((e) => visible.has(e.calendar));
   const showOwn = visible.has(me);
   // Seeded Arbeitszeit of past days: replaced by saved Arbeitszeit, Homeoffice cut out (the request is the time).
@@ -648,6 +658,42 @@ function WeekGrid({
                   />
                 ))}
                 {(() => {
+                  // Termin overlay (Figma Wino 19623:319209).
+                  const e = placed.find((x) => x.id === selected && x.kind === "termin");
+                  if (!e) return null;
+                  const trip = trips.find((x) => x.start <= e.start && x.end >= e.end) ?? null;
+                  const t = terminForEntry(e, trip, owner ? owner.name : undefined);
+                  const own = !owner && e.calendar === me;
+                  return (
+                    <div className="kal-wb-slot" style={{ top: topOf(e.start, from), left: i >= 4 ? `calc(${(e.lane / e.lanes) * 100}% + 4px)` : `calc(${((e.lane + 1) / e.lanes) * 100}% - 4px)` }}>
+                      <TerminPopover
+                        t={t}
+                        today={today}
+                        side={i >= 4 ? "left" : "right"}
+                        up={e.start >= 12 * 60}
+                        readOnly={!own}
+                        onClose={() => setSelected(null)}
+                        onOpenKunde={() => t.partnerId && openPartner(t.partnerId)}
+                        onOpenView={() => {
+                          setSelected(null);
+                          openTermin(t, trip, owner ? owner.name : undefined);
+                          if (t.partnerId) openPartner(t.partnerId);
+                          else openHome("Planner", "Kalender");
+                        }}
+                        onEdit={() => {
+                          setSelected(null);
+                          setTerminEdit(e);
+                        }}
+                        onDelete={() => {
+                          setSelected(null);
+                          deleteTermin(e.id);
+                          setTerminSnack({ message: `Termin „${e.title}“ wurde gelöscht.`, undo: () => restoreTermin(e.id) });
+                        }}
+                      />
+                    </div>
+                  );
+                })()}
+                {(() => {
                   const e = wb ? placed.find((x) => x.id === selected && x.kind === "weiterbildung") : undefined;
                   const w = e?.wbId ? findWeiterbildung(e.wbId) : undefined;
                   const t = w?.termine.find((x) => x.id === e?.terminId);
@@ -708,6 +754,20 @@ function WeekGrid({
           );
         })}
       </div>
+      {terminEdit ? (
+        <TerminEditModal
+          entry={terminEdit}
+          onClose={() => setTerminEdit(null)}
+          onSave={(next) => {
+            const before = editedOf(terminEdit.id);
+            const original = terminEdit;
+            editTermin(next, original);
+            setTerminEdit(null);
+            setTerminSnack({ message: "Termin wurde gespeichert.", undo: () => editTermin(before ?? original, original) });
+          }}
+        />
+      ) : null}
+      {terminSnack ? <Snackbar message={terminSnack.message} tone={terminSnack.message.includes("gelöscht") ? "error" : "ok"} onUndo={terminSnack.undo} onClose={() => setTerminSnack(null)} /> : null}
     </div>
   );
 }

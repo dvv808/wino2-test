@@ -920,6 +920,19 @@ export function liveDashboardData(sections: Section[]) {
         }
       : null,
     moreContacts: Math.max(contactCards.length - 1, 0),
+    /** Every contact card (Dashboard Kontaktinfos shows the first two). */
+    contacts: contactCards.map((card) => {
+      const c = contactForm(card);
+      return {
+        id: card.id,
+        kanal: c.kind === "kanal",
+        name: c.partner,
+        role: c.bezeichnung,
+        title: card.title,
+        phones: c.phones.map((phone) => phone.value).filter((value) => value.trim()),
+        mails: c.mails.map((mail) => mail.value).filter((value) => value.trim()),
+      };
+    }),
   };
 }
 

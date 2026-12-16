@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="146" height="146" viewBox="0 0 146 146" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 632874">
+<circle id="Ellipse 453" opacity="0.8" cx="73" cy="73" r="72.5" stroke="url(#paint0_linear_0_77)"/>
+<circle id="Ellipse 454" opacity="0.8" cx="73" cy="73" r="58.7588" stroke="url(#paint1_linear_0_77)"/>
+<path id="Ellipse 430" d="M73.8588 115.941L73.8588 115.441C49.9449 115.441 30.5588 96.0547 30.5588 72.1408L30.0588 72.1408L29.5588 72.1408C29.5588 96.607 49.3926 116.441 73.8588 116.441L73.8588 115.941ZM30.0588 72.1408L30.5588 72.1408C30.5588 48.2269 49.9449 28.8408 73.8588 28.8408L73.8588 28.3408L73.8588 27.8408C49.3926 27.8408 29.5588 47.6746 29.5588 72.1408L30.0588 72.1408ZM73.8588 28.3408L73.8588 28.8408C97.7727 28.8408 117.159 48.2269 117.159 72.1408L117.659 72.1408L118.159 72.1408C118.159 47.6746 98.325 27.8408 73.8588 27.8408L73.8588 28.3408ZM76.7456 115.941L73.8588 113.054L70.9721 115.941L73.8588 118.828L76.7456 115.941ZM117.659 75.0276L120.546 72.1408L117.659 69.2541L114.772 72.1408L117.659 75.0276Z" fill="#EAF0F3"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_77" x1="-11.5873" y1="175.542" x2="173.803" y2="53.4952" gradientUnits="userSpaceOnUse">
+<stop stop-color="#BACCD5"/>
+<stop offset="1" stop-color="white"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_77" x1="4.33502" y1="156.24" x2="154.828" y2="57.1667" gradientUnits="userSpaceOnUse">
+<stop stop-color="#BACCD5"/>
+<stop offset="1" stop-color="white"/>
+</linearGradient>
+</defs>
+</svg>

@@ -5,6 +5,7 @@
  * and the open note (⋮ Editieren, Datei hochladen, Termin verknüpfen, To-Do setzen, Löschen; Reminder setzen).
  * A notebook without notes shows the standard empty state.
  */
+import { scopeMatches, type AppScope } from "../person/ScopeBar";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import * as a from "../assets/index";
 import { Icon, Snackbar, useClickOutside } from "../ui";
@@ -49,7 +50,20 @@ function useNotes() {
   useEffect(() => onNotes(bump), []);
 }
 
-export function NotizenPage({ book, owner, photo, defaultFolder }: { book: string; owner: string; photo?: string; defaultFolder?: string }) {
+export function NotizenPage({
+  book,
+  owner,
+  photo,
+  defaultFolder,
+  scope,
+}: {
+  book: string;
+  owner: string;
+  photo?: string;
+  defaultFolder?: string;
+  /** Partner file opened from an app (Verträge …): only that app's notes while the bubble is on. */
+  scope?: AppScope;
+}) {
   useNotes();
   const notes = notesOf(book);
   const folders = foldersOf(book);
@@ -75,18 +89,19 @@ export function NotizenPage({ book, owner, photo, defaultFolder }: { book: strin
         (!q || `${n.title} ${n.body}`.toLowerCase().includes(q)) &&
         (!flags.includes("todo") || n.todos.length > 0) &&
         (!flags.includes("files") || n.files.length > 0) &&
-        (!flags.includes("link") || !!n.link || !!n.termin),
+        (!flags.includes("link") || !!n.link || !!n.termin) &&
+        (!scope?.on || n.app === scope.label || scopeMatches(scope, `${n.title} ${n.body} ${n.folder}`)),
     );
     const key = (n: Note) => (sort === "edit" ? n.at : n.created);
     return list.slice().sort((x, y) => (sort === "alt" ? key(x).localeCompare(key(y)) : key(y).localeCompare(key(x))));
-  }, [notes, folder, query, flags, sort]);
+  }, [notes, folder, query, flags, sort, scope?.on, scope?.label]);
 
   const open = shown.find((n) => n.id === openId) ?? shown[0] ?? null;
   const count = (f: string) => notes.filter((n) => n.folder === f).length;
 
   const create = () => {
     leaveEdit();
-    const n = addNote(book, { folder: folder !== "Alle" ? folder : defaultFolder ?? "Nicht zugewiesen" });
+    const n = addNote(book, { folder: folder !== "Alle" ? folder : defaultFolder ?? "Nicht zugewiesen", ...(scope?.on ? { app: scope.label } : {}) });
     setQuery("");
     setFlags([]);
     setOpenId(n.id);
@@ -250,8 +265,19 @@ export function NotizenPage({ book, owner, photo, defaultFolder }: { book: strin
                     </button>
                   ))}
                 </div>
-                {query || flags.length ? (
+                {query || flags.length || scope ? (
                   <div className="nb-bubbles">
+                    {scope ? (
+                      scope.on ? (
+                        <button type="button" className="nb-bubble scope" title="Filter entfernen: alle Notizen" onClick={() => scope.set(false)}>
+                          {scope.label} <Icon src={a.iconCloseDark} size={8} />
+                        </button>
+                      ) : (
+                        <button type="button" className="nb-bubble scope-off" onClick={() => scope.set(true)}>
+                          <Icon src={a.plusCircle} size={12} /> Nur {scope.label}
+                        </button>
+                      )
+                    ) : null}
                     {query ? (
                       <button type="button" className="nb-bubble" onClick={() => { setQuery(""); setSearching(false); }}>
                         „{query}“ <Icon src={a.iconCloseDark} size={8} />

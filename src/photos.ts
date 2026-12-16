@@ -16,6 +16,11 @@ export function setPhoto(name: string, src: string) {
   version += 1;
   listeners.forEach((fn) => fn());
 }
+/** A team member changed in place (e.g. Bewerber → Mitarbeiter): re-render the App root so tabs and lists follow. */
+export function notifyTeamChange() {
+  version += 1;
+  listeners.forEach((fn) => fn());
+}
 /** The changed photo of a person ("" when removed), undefined when never changed. */
 export const photoOverride = (name: string) => overrides.get(name);
 /** The logged-in user's photo: as changed in Marketing, else the given default image. */

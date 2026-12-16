@@ -1,0 +1,14 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g><svg x="4.500" y="1.910" width="16.997" height="20.179" viewBox="0 0 18.4165 21.862" preserveAspectRatio="none" overflow="visible">
+<g id="Group">
+<g id="Document Icon">
+<mask id="stroke0_0_312" fill="white">
+<path d="M0 2C0 0.895428 0.89543 0 2 0H6.89448H9.30914C9.95691 0 10.5646 0.313729 10.9397 0.841837L11.7612 1.9984L13.3656 4.05387C13.6399 4.40539 13.789 4.83853 13.789 5.28446V9.19265V16.3853C13.789 17.4899 12.8935 18.3853 11.789 18.3853H2C0.89543 18.3853 0 17.4899 0 16.3853V2Z"/>
+</mask>
+<path id="Rectangle 980" d="M11.7612 1.9984L10.9397 0.841837C10.5646 0.313729 9.95691 0 9.30914 0H6.89448H2C0.89543 0 0 0.895428 0 2V16.3853C0 17.4899 0.89543 18.3853 2 18.3853H11.789C12.8935 18.3853 13.789 17.4899 13.789 16.3853V9.19265V5.28446C13.789 4.83853 13.6399 4.40539 13.3656 4.05387L11.7612 1.9984Z" stroke-width="2" stroke="#313537" mask="url(#stroke0_0_312)"/>
+<path id="Rectangle 981" d="M13.6637 6.07277H8.80552V0.303639" stroke="#313537"/>
+</g>
+<circle id="Ellipse 207" cx="12.6556" cy="16.101" r="5.76096" fill="#D23552"/>
+<path id="Vector 478" d="M14.6931 14.065L10.6195 18.1387" stroke-linecap="round" stroke="white"/>
+<path id="Vector 479" d="M14.6931 18.1373L10.6195 14.0637" stroke-linecap="round" stroke="white"/>
+</g>
+</svg></g></svg>

@@ -1,5 +1,6 @@
 import { NotizenPage } from "../notes/NotizenPage";
-import { MANAGEMENT_AREAS } from "../manager/BestandChrome";
+import { DokumentePage } from "../dms/DokumentePage";
+import { MANAGEMENT_AREAS, lastManagerNav } from "../manager/BestandChrome";
 import { ModulePick } from "../manager/ModuleMenuGroups";
 import * as a from "../assets/index";
 import { BestandMainNav } from "../manager/BestandChrome";
@@ -24,7 +25,7 @@ import { HonorarSideContext } from "./ui";
 import { useEffect, useState } from "react";
 
 /** `notes` / `onNotes`: the Notizen pill opens the Finanzen notebook; any other pill closes it. */
-export function FinanzenModuleNav({ notes = false, onNotes }: { notes?: boolean; onNotes?: (open: boolean) => void } = {}) {
+export function FinanzenModuleNav({ notes = false, docs = false, onNotes, onDocs }: { notes?: boolean; docs?: boolean; onNotes?: (open: boolean) => void; onDocs?: () => void } = {}) {
   const { openManager } = useWorkflow();
   return (
     <div className="module-nav">
@@ -46,11 +47,11 @@ export function FinanzenModuleNav({ notes = false, onNotes }: { notes?: boolean;
           { id: "forderungen", label: "Forderungen", icon: a.honorar },
           { id: "verbindlichkeiten", label: "Verbindlichkeiten", icon: a.navBank },
         ]}
-        active={notes ? undefined : "forderungen"}
+        active={notes || docs ? undefined : "forderungen"}
         onPick={() => onNotes?.(false)}
       />
       <div className="module-group">
-        <button type="button" className="module-pill ghost">
+        <button type="button" className={docs ? "module-pill ghost active" : "module-pill ghost"} onClick={onDocs}>
           <Icon src={a.navFolder} size={24} />
           Dokumente
         </button>
@@ -95,7 +96,8 @@ export function HonorarView() {
     closeRechnungWorkflow,
   } = useWorkflow();
   const [history, setHistory] = useState(false);
-  const [notes, setNotes] = useState(false);
+  /** Notizen / Dokumente of the Finanzen nav replace the page; any other pill closes them. */
+  const [pane, setPane] = useState<null | "notes" | "docs">(null);
   const [sideCollapsed, setSideCollapsed] = useState(false);
   const workflowFee = rechnungFeeId ? state.fees.find((fee) => fee.id === rechnungFeeId) : undefined;
   const workflowPartner = workflowFee ? state.partners.find((partner) => partner.id === workflowFee.partnerId)?.name : undefined;
@@ -136,8 +138,8 @@ export function HonorarView() {
               : {})}
         />
         <FinanzenAreaNav />
-        <FinanzenModuleNav notes={notes} onNotes={setNotes} />
-        {notes ? <NotizenPage key="fin-notes" book="finanzen" owner="Finanzen" /> : (
+        <FinanzenModuleNav notes={pane === "notes"} docs={pane === "docs"} onNotes={(open) => setPane(open ? "notes" : null)} onDocs={() => setPane("docs")} />
+        {pane === "notes" ? <NotizenPage key="fin-notes" book="finanzen" owner="Finanzen" /> : pane === "docs" ? <DokumentePage key="fin-docs" title="Dokumente Finanzen" /> : (
         <HonorarSideContext.Provider
           value={{ collapsed: sideCollapsed, toggle: () => setSideCollapsed((value) => !value), sidebar: <HonorarSidebar /> }}
         >
@@ -210,16 +212,16 @@ function FinanzenAreaNav() {
               onClick={() => {
                 // HRM and Bestand both live in the Management view; HRM opens on its dashboard.
                 if (area === "HRM") {
-                  setManagerNav({ area: "hrm", tab: "dashboard" });
+                  setManagerNav(lastManagerNav("hrm"));
                   openManager();
                 }
                 if (area === "Bestand") {
-                  setManagerNav({ area: "bestand", tab: "freigaben" });
+                  setManagerNav(lastManagerNav("bestand"));
                   openManager();
                 }
                 if (area === "Finanzen") openFinanzen();
                 if (area === "Organisation") {
-                  setManagerNav({ area: "infrastruktur", tab: "mail" });
+                  setManagerNav(lastManagerNav("infrastruktur"));
                   openManager();
                 }
               }}
