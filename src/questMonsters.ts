@@ -63,6 +63,80 @@ function toast(title: string, text: string) {
 }
 
 const WAVES = 3;
+/** The prize for beating the boss: a video in a new browser tab. */
+const REWARD = "https://www.youtube.com/watch?v=YuJ4xhQaTwc";
+
+/**
+ * Victory screen after the boss: an epic line, a 7 s countdown, then the prize opens in a new browser tab.
+ * Seven seconds after the last mouse press a browser may block a tab the page opens by itself, so the screen also has
+ * a button; if the tab is blocked the screen stays until the button is clicked.
+ */
+/** A short victory fanfare, made in the browser (no sound file): a rising brass call that ends on a held chord. */
+function fanfare() {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const out = ctx.createGain();
+    out.gain.value = 0.16;
+    out.connect(ctx.destination);
+    const note = (freq: number, at: number, len: number) => {
+      for (const [type, detune, vol] of [["sawtooth", -6, 0.5], ["square", 5, 0.22], ["triangle", 0, 0.6]] as const) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.detune.value = detune;
+        const t = ctx.currentTime + at;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.03);
+        gain.gain.setValueAtTime(vol, t + len * 0.7);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + len);
+        osc.connect(gain).connect(out);
+        osc.start(t);
+        osc.stop(t + len + 0.05);
+      }
+    };
+    // G4 C5 E5 | G5 . E5 | G5 (held) with the C major chord under it.
+    const G4 = 392, C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, C4 = 261.63;
+    note(G4, 0, 0.16); note(C5, 0.16, 0.16); note(E5, 0.32, 0.16);
+    note(G5, 0.48, 0.42); note(E5, 0.9, 0.16);
+    note(G5, 1.06, 1.9); note(C6, 1.06, 1.9); note(E5, 1.06, 1.9); note(C5, 1.06, 1.9); note(C4, 1.06, 1.9);
+    window.setTimeout(() => void ctx.close(), 3600);
+  } catch {
+    // No sound available: the screen alone is fine.
+  }
+}
+
+function victory() {
+  fanfare();
+  const el = document.createElement("div");
+  intro = el;
+  el.className = "quest-intro quest-victory";
+  el.setAttribute("role", "status");
+  el.innerHTML = `<small>Sieg</small><strong>Die Monster sind bezwungen</strong><span>Winmakler, ELO und OMDs &amp; Fuhrpark liegen im Staub.<br>Das Reich ist befreit, das Leben ist wieder gut – es lebe Wino 2!</span><em class="quest-count"></em><a class="quest-prize" href="${REWARD}" target="_blank" rel="noreferrer">Belohnung jetzt öffnen</a>`;
+  document.body.appendChild(el);
+  const count = el.querySelector(".quest-count")!;
+  const close = () => {
+    window.clearTimeout(timer);
+    el.remove();
+    if (intro === el) intro = null;
+  };
+  el.querySelector(".quest-prize")!.addEventListener("click", () => window.setTimeout(close, 50));
+  let left = 7;
+  const tick = () => {
+    if (left > 0) {
+      count.textContent = `Deine Belohnung öffnet sich in ${left} …`;
+      left -= 1;
+      timer = window.setTimeout(tick, 1000);
+    } else if (window.open(REWARD, "_blank", "noopener")) close();
+    else {
+      count.textContent = "Dein Browser hält die Belohnung zurück – ein Klick auf den Knopf öffnet sie.";
+      el.classList.add("blocked");
+    }
+  };
+  tick();
+}
+
 const BREAKABLE = ".module-pill, .area-tab, .pd-card, .pd-tile, .kal-entry, .pl-entry, .stat-card, .person-tab.inactive, .pp-card, .hn-st-row";
 
 /** The monsters wreck the interface while they are alive: one more piece hangs loose every 0.7 s. */
@@ -114,6 +188,44 @@ function fight(wave: number) {
     document.body.appendChild(el);
     alive.add(el);
   }
+  // The boss fights dirty: it darts around the whole screen instead of walking, and it blinds you – every few seconds
+  // (and after every hit) the screen goes black except a small circle of light around the mouse.
+  let onBossHit = () => {};
+  const bossTimers: number[] = [];
+  let blind: HTMLElement | null = null;
+  if (boss) {
+    const el = [...alive][0];
+    el.style.animation = "none";
+    const move = () => {
+      const hp = Number(el.dataset.hp);
+      el.style.transitionDuration = `${0.16 + hp * 0.1}s`;
+      el.style.left = `${Math.round(Math.random() * Math.max(0, window.innerWidth - 320))}px`;
+      el.style.bottom = `${Math.round(Math.random() * Math.max(0, window.innerHeight - 330))}px`;
+    };
+    blind = document.createElement("div");
+    blind.className = "quest-blind";
+    document.body.appendChild(blind);
+    const light = (e: MouseEvent) => {
+      blind?.style.setProperty("--mx", `${e.clientX}px`);
+      blind?.style.setProperty("--my", `${e.clientY}px`);
+    };
+    document.addEventListener("mousemove", light, true);
+    let blindOff = 0;
+    const blindFor = (ms: number) => {
+      blind?.classList.add("on");
+      window.clearTimeout(blindOff);
+      blindOff = window.setTimeout(() => blind?.classList.remove("on"), ms);
+      bossTimers.push(blindOff);
+    };
+    bossTimers.push(window.setTimeout(move, 60), window.setInterval(move, 620), window.setInterval(() => blindFor(1700), 3400));
+    bossTimers.push(window.setTimeout(() => (blindFor(1700), toast("Geblendet!", "Du siehst nur noch, was dein Schwert beleuchtet.")), 1500));
+    onBossHit = () => {
+      move();
+      blindFor(2400);
+    };
+    const off = () => document.removeEventListener("mousemove", light, true);
+    (blind as HTMLElement & { off?: () => void }).off = off;
+  }
   if (!boss)
     toast(
       wave === 1 ? "Monster!" : `Runde ${wave} von ${WAVES}`,
@@ -140,11 +252,12 @@ function fight(wave: number) {
       el.querySelector(".quest-monster-hp")!.textContent = hearts(hp);
       el.classList.add("hit");
       el.style.animationDuration = `${1.4 + hp * 0.6}s`;
-      window.setTimeout(() => el.classList.remove("hit"), 450);
+      window.setTimeout(() => el.classList.remove("hit"), 900);
+      onBossHit();
       down = false;
       points = [];
       draw();
-      return toast(`Treffer ${BOSS_HP - hp} von ${BOSS_HP}`, "Er wird wütend – und schneller.");
+      return toast(`Treffer ${BOSS_HP - hp} von ${BOSS_HP}`, "Er wird wütend, schneller – und blendet dich.");
     }
     alive.delete(el);
     el.classList.add("cut");
@@ -155,8 +268,8 @@ function fight(wave: number) {
       toast(`Runde ${wave} von ${WAVES} geschafft`, wave === WAVES - 1 ? "Etwas Großes kommt …" : "Sie kommen gleich wieder …");
       timer = window.setTimeout(() => spawn(wave + 1), 900);
     } else {
-      toast("Sieg!", "Winmakler, ELO und OMDs & Fuhrpark sind Geschichte. Wino 2 wird repariert.");
       repairAll();
+      timer = window.setTimeout(victory, 900);
     }
   };
   const onDown = (e: MouseEvent) => {
@@ -183,6 +296,9 @@ function fight(wave: number) {
   document.addEventListener("mouseup", onUp, true);
   const end = () => {
     window.clearInterval(wreck);
+    bossTimers.forEach((t) => (window.clearTimeout(t), window.clearInterval(t)));
+    (blind as (HTMLElement & { off?: () => void }) | null)?.off?.();
+    blind?.remove();
     document.removeEventListener("mousedown", onDown, true);
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("mouseup", onUp, true);

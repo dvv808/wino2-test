@@ -35326,3 +35326,29 @@ html.theme-quest body::after { content: none; animation: none; background: none;
 .quest-monster.cut .quest-monster-hp { opacity: 0; }
 @keyframes quest-walk-boss { to { transform: translateX(calc(100vw - 20px)); } }
 @media (prefers-reduced-motion: reduce) { .quest-intro, .quest-intro * { animation-duration: .01s !important; animation-delay: 0s !important; } .quest-intro { animation: none; } }
+
+/* Quest boss, hard mode: it darts around (left / bottom set in JS) and blinds you – all black but a circle of light at the mouse. */
+.quest-monster.boss { transition: left .4s cubic-bezier(.5, 0, .2, 1), bottom .4s cubic-bezier(.5, 0, .2, 1); }
+.quest-blind {
+  position: fixed; inset: 0; z-index: 9650; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(circle 95px at var(--mx, 50vw) var(--my, 50vh), transparent 0, rgba(0, 0, 0, .35) 55%, rgba(0, 0, 0, .985) 100%);
+}
+.quest-blind.on { opacity: 1; }
+
+/* Quest victory screen: the boss intro card in gold, stays for the 7 s countdown, with the prize button. */
+.quest-intro.quest-victory {
+  pointer-events: auto; gap: 14px; padding: 24px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(120, 80, 0, .55), rgba(0, 0, 0, .94) 70%);
+  animation: quest-intro-in .6s forwards;
+}
+.quest-victory strong { color: #ffd21f; text-shadow: 0 2px 0 #000, 0 0 30px rgba(255, 200, 40, .9), 0 0 90px rgba(255, 160, 20, .6); animation: quest-intro-slam .55s .5s cubic-bezier(.2, 1.5, .4, 1) forwards; }
+.quest-victory span { font-size: 22px; line-height: 1.45; max-width: 760px; animation-delay: 1.2s; }
+.quest-count { font-family: "Alegreya", Georgia, serif; font-style: normal; font-size: 17px; color: #d9b36a; opacity: 0; animation: quest-intro-in .5s 1.8s forwards; }
+.quest-prize {
+  margin-top: 6px; padding: 10px 26px; border-radius: 4px; font-family: "Cinzel", Georgia, serif; font-size: 15px; font-weight: 700; text-decoration: none;
+  color: #2a1505; background: linear-gradient(180deg, #ffe38a, #c9962a); box-shadow: 0 0 0 1px #000, 0 0 0 3px #8a6a1c, 0 0 0 4px #000, 0 6px 16px rgba(0, 0, 0, .6);
+  opacity: 0; animation: quest-intro-in .5s 2.2s forwards;
+}
+.quest-prize:hover { filter: brightness(1.1); }
+.quest-victory.blocked .quest-prize { animation: quest-intro-in .01s forwards, quest-prize-pulse 1s ease-in-out infinite; }
+@keyframes quest-prize-pulse { 50% { box-shadow: 0 0 0 1px #000, 0 0 0 3px #8a6a1c, 0 0 0 4px #000, 0 0 28px 6px rgba(255, 210, 60, .9); } }
