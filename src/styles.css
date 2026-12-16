@@ -34319,3 +34319,4 @@ span.vs-star { cursor: default; }
 .rn-card h2 { margin: 0; font-size: 17px; font-weight: 500; }
 .rn-card ul { margin: 12px 0 0; padding: 0 0 0 18px; display: grid; gap: 8px; font-size: 14px; line-height: 21px; }
 .rn-card li::marker { color: #2b7396; }
+.rn-card li strong { font-weight: 600; }

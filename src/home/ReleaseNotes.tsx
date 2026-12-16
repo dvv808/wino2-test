@@ -2,6 +2,18 @@ import * as a from "../assets/index";
 import { Icon } from "../ui";
 import { RELEASES } from "./releaseData";
 
+/** "Termine: …" → the label before the first colon in bold, the rest normal. */
+function Punkt({ text }: { text: string }) {
+  const at = text.indexOf(": ");
+  if (at < 1 || at > 40) return <>{text}</>;
+  return (
+    <>
+      <strong>{text.slice(0, at + 1)}</strong>
+      {text.slice(at + 1)}
+    </>
+  );
+}
+
 /** Home → Admin → Release Notes: every published update, newest first, in plain language for the client. */
 export function ReleaseNotes() {
   return (
@@ -23,7 +35,9 @@ export function ReleaseNotes() {
                 <h2>{r.titel}</h2>
                 <ul>
                   {r.punkte.map((p) => (
-                    <li key={p}>{p}</li>
+                    <li key={p}>
+                      <Punkt text={p} />
+                    </li>
                   ))}
                 </ul>
               </div>
