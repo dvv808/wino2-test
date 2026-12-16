@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { CalendarEntry } from "../home/calendar/calendarData";
 import { addDays, hhmm, KALENDER, parseIso, weekStart } from "../home/calendar/calendarData";
 import { SEED_FROM, SEED_TO, seedKalenderWeek } from "../home/calendar/yearSeed";
-import { TEAM } from "../manager/hrmTeam";
+import { ABTEILUNGEN, slugOf, TEAM } from "../manager/hrmTeam";
 import { taggeld } from "../manager/reisen";
 import { extraPartnerList, FILE_PARTNERS, getPartner, type PartnerId } from "../person/partners";
 
@@ -108,6 +108,40 @@ function typOf(e: CalendarEntry): { typ: TerminTyp; kunde: string | null } {
   }
   if (VERSICHERER.includes(e.title)) return { typ: "versicherer", kunde: e.title };
   return { typ: "intern", kunde: null };
+}
+
+/**
+ * Who a Termin belongs to, i.e. where its tab opens: a Kunde → that partner file; an internal Termin about an
+ * Abteilung → that Abteilung tab; everything else internal (and Versicherer Termine) → Winter, the Management tab.
+ */
+export type TerminOwner = { kind: "partner"; id: PartnerId } | { kind: "abteilung"; slug: string; name: string } | { kind: "winter" };
+
+const TOPIC_ABTEILUNG: [RegExp, string][] = [
+  [/Unternehmensführung|Geschäftsführung/i, "Unternehmensführung"],
+  [/Marketing/i, "Marketing"],
+  [/Bewerbung|Feedbackgespräch|Mitarbeitergespräch/i, "HR-Management"],
+  [/Budget|Finanz/i, "Finanzmanagement"],
+  [/IT-|Wino 2|Datenschutz|DSGVO/i, "IT-Management"],
+  [/Schaden/i, "Schaden & Leistung"],
+  [/KFZ/i, "Fachabteilung KFZ-Versicherungen"],
+  [/Kundenservice|Kundenberat/i, "Kundenberater"],
+];
+
+export function ownerOf(t: Pick<Termin, "partnerId" | "typ" | "entry">): TerminOwner {
+  if (t.partnerId) return { kind: "partner", id: t.partnerId };
+  if (t.typ === "intern") {
+    const title = (state.orig[t.entry.id] ?? t.entry).title;
+    const hit = TOPIC_ABTEILUNG.find(([re]) => re.test(title));
+    const dept = hit ? ABTEILUNGEN.find((d) => d.name === hit[1]) : undefined;
+    if (dept) return { kind: "abteilung", slug: slugOf(dept.name), name: dept.name };
+  }
+  return { kind: "winter" };
+}
+
+/** The tab key of a Termin: the partner id, "abt:<slug>" or "winter". */
+export function terminKey(t: Pick<Termin, "partnerId" | "typ" | "entry">): string {
+  const o = ownerOf(t);
+  return o.kind === "partner" ? o.id : o.kind === "abteilung" ? `abt:${o.slug}` : "winter";
 }
 
 function colleagues(seed: string, host: string, count: number): Teilnehmer[] {
@@ -338,26 +372,26 @@ export const editedOf = (id: string) => state.edited[id];
 
 // ---------------------------------------------------------------- Termin tab inside the partner file
 
-export function openTerminTab(partnerId: PartnerId, id: string) {
+export function openTerminTab(partnerId: string, id: string) {
   commit({ ...state, tabs: { ...state.tabs, [partnerId]: { id, active: true } } });
 }
-export function setTerminTabActive(partnerId: PartnerId, active: boolean) {
+export function setTerminTabActive(partnerId: string, active: boolean) {
   const tab = state.tabs[partnerId];
   if (!tab || tab.active === active) return;
   commit({ ...state, tabs: { ...state.tabs, [partnerId]: { ...tab, active } } });
 }
-export function closeTerminTab(partnerId: PartnerId) {
+export function closeTerminTab(partnerId: string) {
   const tabs = { ...state.tabs };
   delete tabs[partnerId];
   commit({ ...state, tabs });
 }
-export const terminTabOf = (partnerId: PartnerId) => state.tabs[partnerId] ?? null;
+export const terminTabOf = (partnerId: string) => state.tabs[partnerId] ?? null;
 
-/** Opens a Termin from the Kalender overlay: in its partner's file, else as the Home → Planner Termin tab. */
+/** Opens a Termin from the Kalender overlay as a tab of its owner (partner file, Abteilung, Winter). */
 export function openTermin(t: Termin, trip: CalendarEntry | null, host?: string) {
   const opened = { ...state.opened, [t.id]: { entry: state.orig[t.id] ?? t.entry, trip, host } };
-  if (t.partnerId) commit({ ...state, opened, tabs: { ...state.tabs, [t.partnerId]: { id: t.id, active: true } } });
-  else commit({ ...state, opened, home: { id: t.id, active: true } });
+  // Partner file, Abteilung tab or Winter (Management): the tab of its owner.
+  commit({ ...state, opened, tabs: { ...state.tabs, [terminKey(t)]: { id: t.id, active: true } } });
 }
 export const homeTerminTab = () => state.home;
 export function setHomeTerminActive(active: boolean) {

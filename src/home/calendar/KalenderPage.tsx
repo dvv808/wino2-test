@@ -41,7 +41,8 @@ import { findWeiterbildung, kalenderWeiterbildungen, onWeiterbildungChange, patc
 import { ModulMarker, WbAnlegenModal, WbKalPanel, WbPopover, takeWbPanel } from "./WeiterbildungCal";
 import { useEinreichen } from "../../mein-bereich/MeineWeiterbildungen";
 import { openWbTermin } from "../../mein-bereich/wbTermin";
-import { deleteTermin, editedEntries, editedOf, editTermin, isDeleted, openTermin, restoreTermin, terminForEntry, useTermine } from "../../termine/termine";
+import { useGoToTermin } from "../../termine/TerminView";
+import { deleteTermin, editedEntries, editedOf, editTermin, isDeleted, restoreTermin, terminForEntry, useTermine } from "../../termine/termine";
 import { TerminEditModal, TerminPopover } from "../../termine/TerminUI";
 
 /** Home → Planner → Kalender: "Mein Kalender", Ansicht Woche (Figma 16702:185207). Tag/Monat/Jahr follow. */
@@ -508,7 +509,8 @@ function WeekGrid({
   const wbList = wbEntries(owner ? owner.name : ME, me);
   // Seeded Termine give way to Weiterbildung Termine (and their Reise) of the same time.
   useTermine();
-  const { openPartner, openHome } = useWorkflow();
+  const { openPartner } = useWorkflow();
+  const goToTermin = useGoToTermin();
   const [terminEdit, setTerminEdit] = useState<CalendarEntry | null>(null);
   const [terminSnack, setTerminSnack] = useState<{ message: string; undo?: () => void } | null>(null);
   // Termine the user deleted or edited (termine.ts): edited ones show at their new time / day.
@@ -676,9 +678,7 @@ function WeekGrid({
                         onOpenKunde={() => t.partnerId && openPartner(t.partnerId)}
                         onOpenView={() => {
                           setSelected(null);
-                          openTermin(t, trip, owner ? owner.name : undefined);
-                          if (t.partnerId) openPartner(t.partnerId);
-                          else openHome("Planner", "Kalender");
+                          goToTermin(t, trip, owner ? owner.name : undefined);
                         }}
                         onEdit={() => {
                           setSelected(null);

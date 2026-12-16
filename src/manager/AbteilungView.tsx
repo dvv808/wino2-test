@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react";
 import { useKeptState } from "../lib/keptState";
+import { TerminView, useTerminDock } from "../termine/TerminView";
 import { DokumentePage } from "../dms/DokumentePage";
 import { ModuleMenuGroups } from "./ModuleMenuGroups";
 import * as a from "../assets/index";
@@ -29,6 +30,7 @@ type Page = (typeof PAGES)[number]["label"] | "Module";
 
 export function AbteilungView() {
   const { abteilungId } = useWorkflow();
+  const abtTermin = useTerminDock(`abt:${abteilungId}`);
   const dept = abteilungId ? abteilungBySlug(abteilungId) : undefined;
   // Third nav as in HRM and the Mitarbeiter tab: Dashboard, Profil, Module ▾ (opens on Beantragungen), Dokumente.
   // Comes back where it was left, per Abteilung.
@@ -59,21 +61,28 @@ export function AbteilungView() {
           </div>
         </header>
 
-        <nav className="area-nav">
+        {/* Same area tabs as a partner file (small dark tabs, Person | Verträge …). */}
+        <nav className="area-nav person">
           {AREAS.map((area) => {
-            const active = area === "HRM";
+            const active = area === "HRM" && !abtTermin.on;
             return (
               <span className={active ? "area-tab active" : "area-tab"} key={area}>
                 {active ? <img className="tab-ear left" src={a.appTabLeft} alt="" width={10} height={10} /> : null}
-                <button type="button" className="area-tab-body">
+                <button type="button" className="area-tab-body" onClick={area === "HRM" ? abtTermin.park : undefined}>
                   {area}
                 </button>
                 {active ? <img className="tab-ear flip" src={a.appTabRight} alt="" width={10} height={10} /> : null}
               </span>
             );
           })}
+          {abtTermin.dock}
         </nav>
 
+        {/* Internal Termine about this Abteilung open here as their own tab. */}
+        {abtTermin.on ? (
+          <TerminView key={`abt-termin-${abteilungId}`} tabKey={`abt:${abteilungId}`} />
+        ) : (
+        <>
         <div className="module-nav">
           {PAGES.map((item) => (
             <Fragment key={item.label}>
@@ -134,6 +143,8 @@ export function AbteilungView() {
           </AbteilungScope.Provider>
         ) : (
           <p className="atab-empty center">Abteilung nicht gefunden.</p>
+        )}
+        </>
         )}
       </div>
     </div>

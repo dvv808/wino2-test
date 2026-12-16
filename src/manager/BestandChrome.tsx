@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import * as a from "../assets/index";
 import { getKept, setKept } from "../lib/keptState";
 import type { ManagerNav } from "../routing";
@@ -203,13 +204,20 @@ export function BestandMainNav({
   );
 }
 
-export function BestandAreaNav({ active: current = "Bestand", onArea }: { active?: string; onArea?: (area: string) => void } = {}) {
+/** `dock`: a docked tab after the areas (the Winter Termin tab); while it is in front no area tab is active. */
+export function BestandAreaNav({
+  active: current = "Bestand",
+  onArea,
+  dock,
+  dockOn = false,
+  onLeaveDock,
+}: { active?: string; onArea?: (area: string) => void; dock?: ReactNode; dockOn?: boolean; onLeaveDock?: () => void } = {}) {
   const { openFinanzen, finanzenPage, finanzenMonth, finanzenStep } = useWorkflow();
 
   return (
     <nav className="area-nav">
       {AREAS.map((area) => {
-        const active = area === current;
+        const active = area === current && !dockOn;
         return (
           <span className={active ? "area-tab active" : "area-tab"} key={area}>
             {active ? (
@@ -219,6 +227,7 @@ export function BestandAreaNav({ active: current = "Bestand", onArea }: { active
               type="button"
               className="area-tab-body"
               onClick={() => {
+                onLeaveDock?.();
                 if (area === "Finanzen") openFinanzen(finanzenPage, finanzenMonth, finanzenStep);
                 else if (area === "HRM" || area === "Bestand" || area === "Organisation") onArea?.(area);
               }}
@@ -231,6 +240,7 @@ export function BestandAreaNav({ active: current = "Bestand", onArea }: { active
           </span>
         );
       })}
+      {dock}
     </nav>
   );
 }

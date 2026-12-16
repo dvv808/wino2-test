@@ -9,7 +9,8 @@ import { mePhoto } from "../photos";
 import { IDD_SOLL, iddOf, iddStand, hasIdd, onWeiterbildungChange, weiterbildungenOf } from "../manager/weiterbildung";
 import { ME_MEMBER } from "../mein-bereich/MeinProfil";
 import { bigMoney, euro, premiumOf } from "../person/PartnerDashboardCards";
-import { isDeleted, openTermin, terminForEntry, useTermine } from "../termine/termine";
+import { isDeleted, terminForEntry, useTermine } from "../termine/termine";
+import { useGoToTermin } from "../termine/TerminView";
 import { useWorkflow } from "../workflow";
 import { addDays, hhmm, placeInLanes, type CalendarEntry } from "./calendar/calendarData";
 import { Icon } from "../ui";
@@ -152,7 +153,7 @@ const HOUR = 54;
 /** Today in the user's Kalender (Figma 18413:112187): hours 06–19, now line, Termine open their Terminansicht. */
 function Heute({ today, onKalender }: { today: string; onKalender: () => void }) {
   useTermine();
-  const { openPartner, openHome } = useWorkflow();
+  const goToTermin = useGoToTermin();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000);
@@ -182,9 +183,7 @@ function Heute({ today, onKalender }: { today: string; onKalender: () => void })
     if (e.kind !== "termin") return onKalender();
     const trip = entries.find((x) => x.kind === "reise" && x.start <= e.start && x.end >= e.end) ?? null;
     const t = terminForEntry(e, trip);
-    openTermin(t, trip);
-    if (t.partnerId) openPartner(t.partnerId);
-    else openHome("Planner", "Kalender");
+    goToTermin(t, trip);
   };
 
   return (

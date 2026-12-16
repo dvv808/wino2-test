@@ -581,7 +581,7 @@ export function PersonPage() {
         {terminTab?.active ? null : <PersonModuleNav />}
 
         {terminTab?.active ? (
-          <TerminView key={`termin-${filePartnerId}`} partnerId={filePartnerId} />
+          <TerminView key={`termin-${filePartnerId}`} tabKey={filePartnerId} partnerId={filePartnerId} />
         ) : personModule === "dashboard" ? (
           <PartnerDashboard key={filePartnerId} familyCards={familyCards} holdingName={holdingName} />
         ) : personModule === "kommunikation" ? (

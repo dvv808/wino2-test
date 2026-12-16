@@ -1,3 +1,4 @@
+import { useTerminDock } from "../termine/TerminView";
 import { NotizenPage } from "../notes/NotizenPage";
 import { DokumentePage } from "../dms/DokumentePage";
 import { MANAGEMENT_AREAS, lastManagerNav } from "../manager/BestandChrome";
@@ -190,6 +191,8 @@ export function HonorarView() {
 
 function FinanzenAreaNav() {
   const { openManager, openFinanzen, setManagerNav } = useWorkflow();
+  // The Winter Termin tab stays in the Management area bar; it shows in the Management view.
+  const winterTermin = useTerminDock("winter", openManager);
   const areas = MANAGEMENT_AREAS;
   return (
     <nav className="area-nav">
@@ -240,6 +243,7 @@ function FinanzenAreaNav() {
           </span>
         );
       })}
+      {winterTermin.dock}
     </nav>
   );
 }

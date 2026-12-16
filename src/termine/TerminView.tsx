@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as a from "../assets/index";
-import { WorkflowTabNav } from "../chrome";
-import { iso } from "../home/calendar/calendarData";
+import { WorkflowDockTab, WorkflowTabNav } from "../chrome";
+import { iso, type CalendarEntry } from "../home/calendar/calendarData";
 import { TEAM } from "../manager/hrmTeam";
 import type { PartnerId } from "../person/partners";
 import { Field, Select } from "../person/forms";
@@ -9,11 +9,11 @@ import { Icon, Snackbar } from "../ui";
 import { DmsUpload } from "../dms/upload";
 import { useWorkflow } from "../workflow";
 import {
-  closeHomeTermin,
   closeTerminTab,
   dmy,
-  homeTerminTab,
-  openHomeTermin,
+  openTermin,
+  ownerOf,
+  setTerminTabActive,
   termineOfSeries,
   dokuStatus,
   editTermin,
@@ -144,14 +144,54 @@ function Switcher({ list, t, onPick }: { list: Termin[]; t: Termin; onPick: (id:
   );
 }
 
-/** `partnerId` null: a Termin without a partner file (intern, Versicherer), shown in Home → Planner. */
-export function TerminView({ partnerId }: { partnerId: PartnerId | null }) {
+/** Opens a Termin as a tab of its owner and goes there: partner file, Abteilung tab or Winter (Management). */
+export function useGoToTermin() {
+  const { openPartner, openAbteilung, openManager } = useWorkflow();
+  return (t: Termin, trip: CalendarEntry | null, host?: string) => {
+    openTermin(t, trip, host);
+    const o = ownerOf(t);
+    if (o.kind === "partner") openPartner(o.id);
+    else if (o.kind === "abteilung") openAbteilung(o.slug);
+    else openManager();
+  };
+}
+
+/** The Termin dock tab of a non-partner owner ("winter", "abt:<slug>") next to its area tabs. */
+export function useTerminDock(tabKey: string, onShow?: () => void) {
+  useTermine();
+  const tab = terminTabOf(tabKey);
+  const t = tab ? findTermin(tab.id, iso(new Date())) : null;
+  const on = !!tab?.active && !!t;
+  const dock = t ? (
+    <div className="workflow-dock">
+      <WorkflowDockTab
+        kicker={`Termin: ${t.kunde ?? t.title}`}
+        name={t.nummer}
+        icon={a.calendar}
+        active={on}
+        onActivate={
+          on
+            ? undefined
+            : () => {
+                setTerminTabActive(tabKey, true);
+                onShow?.();
+              }
+        }
+        onClose={() => closeTerminTab(tabKey)}
+      />
+    </div>
+  ) : null;
+  return { on, dock, park: () => setTerminTabActive(tabKey, false) };
+}
+
+/** A Termin tab: `tabKey` = its owner (partner id, "abt:<slug>", "winter"); `partnerId` only for partner files. */
+export function TerminView({ tabKey, partnerId = null }: { tabKey: string; partnerId?: PartnerId | null }) {
   useTermine();
   const { openPersonModule, setHomeNav } = useWorkflow();
   const today = iso(new Date());
-  const tab = partnerId ? terminTabOf(partnerId) : homeTerminTab();
-  const pick = (id: string) => (partnerId ? openTerminTab(partnerId, id) : openHomeTermin(id));
-  const close = () => (partnerId ? closeTerminTab(partnerId) : closeHomeTermin());
+  const tab = terminTabOf(tabKey);
+  const pick = (id: string) => openTerminTab(tabKey, id);
+  const close = () => closeTerminTab(tabKey);
   const t = tab ? findTermin(tab.id, today) : null;
   const [page, setPage] = useState<Page>("info");
   const [search, setSearch] = useState("");

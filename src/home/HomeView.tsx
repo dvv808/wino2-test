@@ -1,12 +1,9 @@
 import { NotizenPage } from "../notes/NotizenPage";
 import { PlannerDashboard } from "./PlannerDashboard";
 import { ReleaseNotes } from "./ReleaseNotes";
-import { closeHomeTermin, findTermin, homeTerminTab, openHomeTermin, setHomeTerminActive, useTermine } from "../termine/termine";
-import { TerminView } from "../termine/TerminView";
 import * as a from "../assets/index";
 import { KalenderPage } from "./calendar/KalenderPage";
-import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu, WorkflowDockTab } from "../chrome";
-import { iso } from "./calendar/calendarData";
+import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
@@ -99,16 +96,9 @@ export function HomeView() {
     return () => window.clearTimeout(id);
   }, [wissenDash]);
 
-  // Termin without a partner file (Kalender → Terminoberfläche öffnen): its own dock tab next to the areas.
-  useTermine();
-  const terminTab = homeTerminTab();
-  const termin = terminTab ? findTermin(terminTab.id, iso(new Date())) : null;
-  const terminOn = !!terminTab?.active && !!termin;
-
   // Every area comes back on the page you left it on (Planner first time: Kalender).
   useEffect(() => setKept(`home.page.${area}`, page), [area, page]);
   function openArea(next: Area) {
-    setHomeTerminActive(false);
     const first = next === "Planner" ? "Kalender" : next === "Bestand" ? "Kunden" : PAGES[next][0].label;
     const left = getKept<string>(`home.page.${next}`, first);
     setHomeNav({ area: next, page: PAGES[next].some((p) => p.label === left) ? left : first });
@@ -154,7 +144,7 @@ export function HomeView() {
 
         <nav className="area-nav">
           {AREAS.map((item) => {
-            const active = item === area && !terminOn;
+            const active = item === area;
             return (
               <span className={active ? "area-tab active" : "area-tab"} key={item}>
                 {active ? <img className="tab-ear left" src={a.appTabLeft} alt="" width={10} height={10} /> : null}
@@ -165,23 +155,8 @@ export function HomeView() {
               </span>
             );
           })}
-          {termin ? (
-            <div className="workflow-dock">
-              <WorkflowDockTab
-                kicker={`Termin: ${termin.kunde ?? termin.title}`}
-                name={termin.nummer}
-                icon={a.calendar}
-                active={terminOn}
-                onActivate={terminOn ? undefined : () => openHomeTermin(termin.id)}
-                onClose={closeHomeTermin}
-              />
-            </div>
-          ) : null}
         </nav>
 
-        {terminOn ? (
-          <TerminView key="home-termin" partnerId={null} />
-        ) : (
         <>
         <div className="module-nav">
           {PAGES[area].filter((item) => !GROUPED.includes(item.label)).map((item) => (
@@ -255,7 +230,6 @@ export function HomeView() {
           </div>
         )}
         </>
-        )}
       </div>
     </div>
   );

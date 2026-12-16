@@ -9,6 +9,8 @@ export const RELEASES: Release[] = [
     datum: "16.12.2026",
     titel: "Dashboards, Termine und Navigation",
     punkte: [
+      "Interne Termine: Sie öffnen sich jetzt als Tab bei ihrem Besitzer – Termine einer Abteilung (z. B. IT-Management, Unternehmensführung) im Abteilungs-Tab, alle anderen internen Termine und Versicherertermine im Tab Winter (Management).",
+      "Abteilungs-Tabs: Die zweite Navigation hat jetzt dasselbe Aussehen wie bei Partnern.",
       "Termine: Jeder Kalender-Termin hat Details (Typ, Kunde, Teilnehmer, Ort / Teams, Reise) und öffnet sich als eigener Tab beim Kunden – mit Besprechungsthemen, Dokumentation, Datei-Upload und „Termin abschließen“.",
       "Termin-Typen: Beratung, Kundenmeeting, Schadenbesichtigung, Versicherertermin und Interner Termin.",
       "Bestand: neue Listen für Versicherer und Verträge.",

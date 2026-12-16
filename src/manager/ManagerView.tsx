@@ -7,6 +7,7 @@ import { useHonorar } from "../honorar/store";
 import { ROLE_USER } from "../mocks/honorar/seed";
 import { useWorkflow } from "../workflow";
 import { WbManager } from "./WbManager";
+import { TerminView, useTerminDock } from "../termine/TerminView";
 import { BestandAreaNav, BestandMainNav, BestandModuleNav, HRM_WORKFLOWS, HrmModuleNav, keepManagerNav, lastManagerNav } from "./BestandChrome";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { HRM_LIST_TABS, moduleOfTab } from "./hrmModules";
@@ -67,6 +68,7 @@ export function ManagerView() {
   const { state: honorar, decideInvoiceCorrection } = useHonorar();
   // Area (Bestand / HRM) and list tab live in the URL: management/<area>/<tab>.
   const { managerNav, setManagerNav } = useWorkflow();
+  const winterTermin = useTerminDock("winter");
   useEffect(() => keepManagerNav(managerNav), [managerNav]);
   const area = managerNav.area === "hrm" ? "HRM" : managerNav.area === "infrastruktur" ? "Organisation" : "Bestand";
   const infraTab = (managerNav.tab === "dashboard" || managerNav.tab === "notizen" || managerNav.tab === "dokumente" || INFRA_TABS.some((t) => t.id === managerNav.tab) ? managerNav.tab : "mail") as InfraTab | "dashboard" | "notizen" | "dokumente";
@@ -166,8 +168,14 @@ export function ManagerView() {
           onArea={(next) =>
             setManagerNav(lastManagerNav(next === "HRM" ? "hrm" : next === "Organisation" ? "infrastruktur" : "bestand"))
           }
+          dock={winterTermin.dock}
+          dockOn={winterTermin.on}
+          onLeaveDock={winterTermin.park}
         />
-        {area === "Organisation" ? (
+        {/* Internal Termine without an Abteilung (and Versicherer Termine) belong to Winter: their tab sits here. */}
+        {winterTermin.on ? (
+          <TerminView key="winter-termin" tabKey="winter" />
+        ) : area === "Organisation" ? (
           <>
             <InfraNav tab={infraTab} onTab={(tab) => setManagerNav({ area: "infrastruktur", tab })} />
             <InfrastrukturView tab={infraTab} />
