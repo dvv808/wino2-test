@@ -71,6 +71,78 @@ const REWARD = "https://www.youtube.com/watch?v=YuJ4xhQaTwc";
  * Seven seconds after the last mouse press a browser may block a tab the page opens by itself, so the screen also has
  * a button; if the tab is blocked the screen stays until the button is clicked.
  */
+/**
+ * Battle music while the monsters are on screen, made in the browser (no sound file): a driving loop in D minor
+ * (bass ostinato, a square-wave tune, kick and hi-hat). Faster for the boss. Stops with the victory or when Quest is off.
+ */
+let music: { ctx: AudioContext; id: number; tempo: number } | null = null;
+const hz = (semi: number) => 440 * 2 ** ((semi - 69) / 12);
+// MIDI notes; 0 = rest. Bass per eighth note (2 bars), tune per sixteenth (2 bars).
+const BASS = [38, 38, 41, 38, 45, 38, 43, 41, 36, 36, 40, 36, 43, 36, 41, 40];
+const TUNE = [62, 0, 65, 69, 0, 69, 67, 65, 62, 0, 65, 69, 74, 0, 72, 69, 60, 0, 64, 67, 0, 67, 65, 64, 60, 0, 64, 67, 72, 0, 70, 69];
+
+function startMusic() {
+  if (music) return;
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const out = ctx.createGain();
+    out.gain.value = 0.11;
+    out.connect(ctx.destination);
+    const noise = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const tone = (type: OscillatorType, freq: number, t: number, len: number, vol: number, drop = 0) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (drop) osc.frequency.exponentialRampToValueAtTime(drop, t + len);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + len);
+      osc.connect(gain).connect(out);
+      osc.start(t);
+      osc.stop(t + len + 0.02);
+    };
+    const hat = (t: number, vol: number) => {
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      const high = ctx.createBiquadFilter();
+      high.type = "highpass";
+      high.frequency.value = 6000;
+      src.buffer = noise;
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      src.connect(high).connect(gain).connect(out);
+      src.start(t);
+    };
+    let step = 0;
+    let next = ctx.currentTime + 0.08;
+    const id = window.setInterval(() => {
+      if (!music) return;
+      while (next < ctx.currentTime + 0.25) {
+        const s = step % 32;
+        const len = 60 / music.tempo / 4;
+        if (s % 2 === 0) tone("sawtooth", hz(BASS[s / 2]), next, len * 1.8, 0.5);
+        if (TUNE[s]) tone("square", hz(TUNE[s]), next, len * 1.6, 0.22);
+        if (s % 4 === 0) tone("sine", 130, next, 0.16, 1, 40);
+        hat(next, s % 4 === 2 ? 0.5 : 0.16);
+        next += len;
+        step += 1;
+      }
+    }, 50);
+    music = { ctx, id, tempo: 148 };
+  } catch {
+    // No sound available: the fight works without it.
+  }
+}
+function stopMusic() {
+  if (!music) return;
+  window.clearInterval(music.id);
+  void music.ctx.close();
+  music = null;
+}
+
 /** A short victory fanfare, made in the browser (no sound file): a rising brass call that ends on a held chord. */
 function fanfare() {
   try {
@@ -108,6 +180,7 @@ function fanfare() {
 }
 
 function victory() {
+  stopMusic();
   fanfare();
   const el = document.createElement("div");
   intro = el;
@@ -171,6 +244,8 @@ const hearts = (hp: number) => "◆".repeat(hp) + "◇".repeat(BOSS_HP - hp);
 
 function fight(wave: number) {
   const boss = wave === WAVES;
+  startMusic();
+  if (music) music.tempo = boss ? 184 : 148 + (wave - 1) * 10;
   const alive = new Set<HTMLElement>();
   const wreck = window.setInterval(breakOne, 700);
   breakOne();
@@ -318,6 +393,7 @@ function fight(wave: number) {
 export function questMonsters(on: boolean) {
   window.clearTimeout(timer);
   stop?.();
+  stopMusic();
   intro?.remove();
   intro = null;
   if (!on) repairAll();
