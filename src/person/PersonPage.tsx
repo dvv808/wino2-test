@@ -3,6 +3,7 @@ import { HomeWorkflows } from "../home/HomeWorkflows";
 import { setTerminTabActive, terminTabOf, useTermine } from "../termine/termine";
 import { TerminView } from "../termine/TerminView";
 import { ProfileShelfProvider, ShelfBody, ShelfTitle } from "./ProfileShelf";
+import { StyleTrial } from "./StyleTrial";
 import { useEffect, useState } from "react";
 import { getKept, setKept } from "../lib/keptState";
 import type { AppScope } from "./ScopeBar";
@@ -577,6 +578,9 @@ export function PersonPage() {
           </div>
         </header>
 
+        {/* Marker for the new nav / head colours (Dave, Dec 2026): Julia Atkinson's partner file only, for now. */}
+        {personName === "Julia Atkinson" ? <span className="pt-new-look" hidden /> : null}
+        {personName === "Julia Atkinson" ? <StyleTrial /> : null}
         <PersonAreaNav />
         {terminTab?.active ? null : <PersonModuleNav />}
 
@@ -609,7 +613,7 @@ export function PersonPage() {
         ) : personArea === "maklermandat" ? (
           <MaklermandatPage />
         ) : (
-        <ShelfBody className="heads-dark">
+        <ShelfBody>
           <Sidebar />
 
           <main className="pp-main">

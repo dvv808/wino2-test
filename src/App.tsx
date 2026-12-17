@@ -41,6 +41,7 @@ import { openTasks } from "./person/stammdaten";
 import { amountOf, dateOf } from "./lib/maklervereinbarung/gueltigkeit";
 import { WidgetBar } from "./widget/WidgetBar";
 import { CallWidget } from "./call/CallWidget";
+import { CommentLayer } from "./comments/CommentLayer";
 import {
   STEPS,
   WorkflowProvider,
@@ -443,6 +444,7 @@ export default function App() {
               <WidgetBar />
               <CallWidget />
               <NavOverflow />
+              <CommentLayer />
             </KonzernLinksProvider>
           </CompanyGroupsProvider>
         </FamilyLinksProvider>

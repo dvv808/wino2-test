@@ -1,6 +1,7 @@
 import { NotizenPage } from "../notes/NotizenPage";
 import { PlannerDashboard } from "./PlannerDashboard";
 import { ReleaseNotes } from "./ReleaseNotes";
+import { KommentarListe } from "../comments/KommentarListe";
 import * as a from "../assets/index";
 import { KalenderPage } from "./calendar/KalenderPage";
 import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
@@ -66,7 +67,11 @@ const PAGES: Record<Area, { label: string; icon: string }[]> = {
     { label: "Dateien", icon: a.wissenFiles },
   ],
   // Release Notes for the client: what each published update brought (src/home/releaseData.ts).
-  Admin: [{ label: "Release Notes", icon: a.navVerlauf }],
+  Admin: [
+    { label: "Release Notes", icon: a.navVerlauf },
+    // Comments from the Kommentar-Modus (src/comments), with deep links.
+    { label: "Kommentare", icon: a.comment },
+  ],
 };
 
 /** Home area behind the logo: Planner (Workflows & To-Dos), Kommunikation, Bestand (partners), Wissen. */
@@ -212,6 +217,8 @@ export function HomeView() {
           </div>
         ) : area === "Admin" && page === "Release Notes" ? (
           <ReleaseNotes />
+        ) : area === "Admin" && page === "Kommentare" ? (
+          <KommentarListe />
         ) : area === "Planner" && page === "Notizblock" ? (
           <NotizenPage key="me-notes" book={`ma:${ME}`} owner={ME} photo={meMember?.photo} />
         ) : area === "Planner" && page === "Dashboard" ? (

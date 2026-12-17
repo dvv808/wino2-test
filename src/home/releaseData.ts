@@ -8,6 +8,16 @@ export type Release = { datum: string; titel: string; punkte: ReleasePunkt[] };
 
 export const RELEASES: Release[] = [
   {
+    datum: "17.12.2026",
+    titel: "Kommentar-Modus",
+    punkte: [
+      "Neu: Kommentar-Modus. Unten links auf „Kommentieren“ klicken (oder Taste C), Namen und Zugangscode eingeben und dann auf eine beliebige Stelle im Prototyp klicken, um dort einen Kommentar zu setzen. Kommentare lassen sich beantworten und als erledigt markieren; Esc beendet den Modus.",
+      ["Neu: Home → Admin → Kommentare. Hier stehen alle Kommentare; „Seite öffnen“ führt direkt zur kommentierten Stelle.", "#/home/admin/kommentare"],
+      ["Partner Julia Atkinson: Test neuer Farben für Navigation, Hintergrund und Kopfzeilen. Unten in der Mitte lassen sich je sechs Varianten umschalten.", "#/person/julia-atkinson/stammdaten"],
+      ["Workflows: Die linke Kopfzeile hat jetzt runde Ecken und dieselbe Höhe wie die Kopfzeile daneben.", "#/person/julia-atkinson/workflows-to-dos"],
+    ],
+  },
+  {
     datum: "16.12.2026",
     titel: "Dashboards, Termine und Navigation",
     punkte: [
@@ -30,41 +40,6 @@ export const RELEASES: Release[] = [
       "Navigation merkt sich die Position: Jeder Bereich und jeder Tab öffnet sich dort, wo man ihn verlassen hat. Der Planner startet beim ersten Mal im Kalender.",
       "Partnerkarte mit neuem Avatar und Kontaktkarten im Figma-Design; Planner-Menü mit gruppierten Punkten; korrigierte Tab-Ränder.",
       ["Neu: Home → Admin → Release Notes. Hier steht ab jetzt bei jedem Update, was sich geändert hat.", "#/home/admin/release-notes"],
-    ],
-  },
-  {
-    datum: "14.12.2026",
-    titel: "Mitarbeiter-Profil neu geordnet",
-    punkte: [
-      "Beschäftigungsdaten bündeln die Daten aus Wino 1 (Allgemeine Daten, Überstundenpauschale, Urlaub und Zeitkonto, Arbeitszeitmodelle, Personalnummer).",
-      ["Organigramm im Profil: eigener Workflow für Abteilungen sowie Über mich & Kompetenzen. Die eigene Karte ist blau hervorgehoben.", "#/mitarbeiter/philip-winter"],
-      "Mitarbeiter entfernen (Offboarding) mit Datum; Mitarbeiter ohne Abteilung werden markiert.",
-      "Verbesserungen in Kalender, Chat und Navigation.",
-    ],
-  },
-  {
-    datum: "11.12.2026",
-    titel: "Kalender-Prüfungen, Notizbuch und Weiterbildungs-Manager",
-    punkte: [
-      ["Arbeitszeit und Homeoffice: Fehler werden klar angezeigt (rote Markierung, Hinweis beim Feld, Fehlerkarte). Die 6-Stunden-Pausenregel wird geprüft.", "#/home/planner/kalender"],
-      "Bestehendes Homeoffice ist im Arbeitszeit-Fenster gesperrt und als Info sichtbar.",
-      ["Notizbuch hinter jedem Menüpunkt „Notizen“: Ordner, Suche, Filter, direktes Bearbeiten, Dateien, Termine und To-Dos.", "#/home/planner/notizblock"],
-      ["Weiterbildungs-Manager: Weiterbildungen anlegen, Teilnehmer einladen, Kosten aufteilen, Lernerfolgskontrolle mit eigenen Fragen.", "#/management/hrm/weiterbildungs-manager"],
-      ["Maklermandat: Einfache Person zu Interessent umwandeln; „Vereinbarung erstellen“ mit drei Varianten.", "#/person/julia-atkinson/maklermandat"],
-      "Neue Haupt-Tabs im Figma-Design; zu viele Menüpunkte rutschen automatisch in „Mehr“.",
-    ],
-  },
-  {
-    datum: "04.12.2026",
-    titel: "Chat, HRM-Module, Weiterbildung und Wissen",
-    punkte: [
-      ["Chat für alle: Einzel- und Gruppenchats, Favoriten, Suche, Nachrichten bearbeiten / anheften / löschen, Personen und Partner taggen, Dateien und Emojis.", "#/home/kommunikation/chat"],
-      ["Mitarbeiter-Tab mit Modulen: Arbeitszeit & Kalender, Zeitübersichten, Reiselisten, Beantragungen, Weiterbildung, MA Gespräche u. a.", "#/mitarbeiter/philip-winter"],
-      ["HRM-Listen: Zeitübersichten, Reisen (Kilometergeld und Diäten nach österreichischem Recht), Weiterbildung mit IDD-Stunden, Mitarbeitergespräche.", "#/management/hrm/zeit"],
-      ["E-Mail: Antworten, Weiterleiten, Senden planen, Anhänge, Tags und Kontextmenü.", "#/home/kommunikation/e-mail"],
-      ["Wissen: Organigramm für alle Mitarbeiter mit Suche nach Personen und Kompetenzen; Weiterbildungsangebote mit Anmeldung.", "#/home/wissen/organigramm"],
-      ["Organisation → Marketing: Profilfotos hochladen und ersetzen.", "#/management/organisation/marketing"],
-      "Dienstverhältnis auflösen mit eigenem Workflow.",
     ],
   },
 ];

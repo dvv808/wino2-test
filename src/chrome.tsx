@@ -1,4 +1,5 @@
 import { questMonsters } from "./questMonsters";
+import { StyleTrial } from "./person/StyleTrial";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { closeTerminTab, findTermin, openTerminTab, setTerminTabActive, terminTabOf, useTermine } from "./termine/termine";
 import { iso as isoDay } from "./home/calendar/calendarData";
@@ -1067,9 +1068,14 @@ export function FileIdentity({
 
 /** The app row plus every open workflow tab. */
 export function AppsNav() {
-  const { openPerson } = useWorkflow();
+  const { openPerson, personName } = useWorkflow();
+  // Julia Atkinson's workflow tabs follow the new nav / page look of her file (trial, see PersonPage).
+  const newLook = personName === "Julia Atkinson";
 
   return (
+    <>
+    {newLook ? <span className="pt-new-look" hidden /> : null}
+    {newLook ? <StyleTrial /> : null}
     <nav className="apps-nav">
       <div className="app-pills">
         {APPS.map((label) => (
@@ -1085,6 +1091,7 @@ export function AppsNav() {
       </div>
       <WorkflowDock />
     </nav>
+    </>
   );
 }
 
