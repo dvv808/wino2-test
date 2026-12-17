@@ -506,7 +506,7 @@ function Thread({ k, onResolve, onRemove, onClose }: { k: Kommentar; onResolve: 
   );
 }
 
-function WhoDialog({ error, onCancel, onSave }: { error: boolean; onCancel: () => void; onSave: (w: { name: string; code: string }) => void }) {
+export function WhoDialog({ error, onCancel, onSave }: { error: boolean; onCancel: () => void; onSave: (w: { name: string; code: string }) => void }) {
   const prev = getWho();
   const [name, setName] = useState(prev?.name ?? "");
   const [code, setCode] = useState(prev?.code ?? "");

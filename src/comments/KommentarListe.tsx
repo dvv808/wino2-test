@@ -2,8 +2,8 @@ import { useState } from "react";
 import * as a from "../assets/index";
 import { DmsTable, RowMenu, type DmsColumn } from "../dms/ui";
 import { Snackbar } from "../ui";
-import { initials, when } from "./CommentLayer";
-import { type Kommentar, linkOf, pageName, remote, removeComment, restoreComment, setStatus, useComments } from "./commentStore";
+import { initials, when, WhoDialog } from "./CommentLayer";
+import { getWho, type Kommentar, linkOf, setWho, pageName, remote, removeComment, restoreComment, setStatus, useComments } from "./commentStore";
 
 type Filter = "offen" | "erledigt" | "alle";
 
@@ -11,6 +11,9 @@ type Filter = "offen" | "erledigt" | "alle";
 export function KommentarListe() {
   const { comments, sync } = useComments();
   const [filter, setFilter] = useState<Filter>("offen");
+  const [ask, setAsk] = useState(false);
+  // Connected but no (valid) Zugangscode in this browser yet: nothing can be read until it is entered.
+  const locked = remote && (!getWho()?.code || sync === "code");
   const [snack, setSnack] = useState<{ message: string; undo?: () => void } | null>(null);
   const rows = [...comments]
     .filter((c) => filter === "alle" || c.status === filter)
@@ -83,12 +86,22 @@ export function KommentarListe() {
               : sync === "verbunden"
                 ? "Mit dem Google Sheet verbunden · aktualisiert sich alle 20 Sekunden."
                 : sync === "laden"
-                  ? "Lädt…"
+                  ? getWho()?.code
+                    ? "Lädt…"
+                    : "Mit dem Google Sheet verbunden · noch kein Zugangscode in diesem Browser."
                   : sync === "code"
                     ? "Der Zugangscode stimmt nicht. Im Kommentar-Modus auf deinen Namen klicken, um ihn zu ändern."
                     : "Keine Verbindung zum Google Sheet."}
           </p>
         </header>
+        {locked ? (
+          <div className="cm-admin-lock">
+            <p>Um die Kommentare zu sehen, gib einmal deinen Namen und den Zugangscode ein.</p>
+            <button type="button" className="btn-primary" onClick={() => setAsk(true)}>
+              Name und Zugangscode eingeben
+            </button>
+          </div>
+        ) : null}
         <div className="cm-filter" role="tablist" aria-label="Status">
           {(["offen", "erledigt", "alle"] as Filter[]).map((f) => (
             <button key={f} type="button" role="tab" aria-selected={filter === f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>
@@ -127,6 +140,16 @@ export function KommentarListe() {
           />
         </div>
       </section>
+      {ask ? (
+        <WhoDialog
+          error={sync === "code" && !!getWho()?.code}
+          onCancel={() => setAsk(false)}
+          onSave={(w) => {
+            setWho(w);
+            setAsk(false);
+          }}
+        />
+      ) : null}
       {snack ? <Snackbar message={snack.message} onUndo={snack.undo ? () => { snack.undo!(); setSnack(null); } : undefined} onClose={() => setSnack(null)} /> : null}
     </div>
   );

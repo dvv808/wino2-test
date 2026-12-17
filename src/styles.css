@@ -35476,3 +35476,5 @@ html.cm-on .cm-root :is(textarea, input) { cursor: text !important; }
 .cm-status { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
 .cm-status.offen { background: #fdf1c9; color: #7a5b00; }
 .cm-status.erledigt { background: #d9eee2; color: #2f6b4a; }
+.cm-admin-lock { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding: 16px 20px; border-radius: 12px; background: #fdf1c9; }
+.cm-admin-lock p { margin: 0; font-size: 15px; }

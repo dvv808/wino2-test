@@ -11,6 +11,7 @@ export const RELEASES: Release[] = [
     datum: "17.12.2026",
     titel: "Kommentar-Modus",
     punkte: [
+      ["Admin → Kommentare: In einem neuen Browser (oder Inkognito-Fenster) fragt die Seite jetzt nach Name und Zugangscode, bevor die Kommentare erscheinen.", "#/home/admin/kommentare"],
       "Neu: Kommentar-Modus. Unten links auf „Kommentieren“ klicken (oder Taste C), Namen und Zugangscode eingeben und dann auf eine beliebige Stelle im Prototyp klicken, um dort einen Kommentar zu setzen. Kommentare lassen sich beantworten und als erledigt markieren; Esc beendet den Modus.",
       ["Neu: Home → Admin → Kommentare. Hier stehen alle Kommentare; „Seite öffnen“ führt direkt zur kommentierten Stelle.", "#/home/admin/kommentare"],
       ["Partner Julia Atkinson: Test neuer Farben für Navigation, Hintergrund und Kopfzeilen. Unten in der Mitte lassen sich je sechs Varianten umschalten.", "#/person/julia-atkinson/stammdaten"],
