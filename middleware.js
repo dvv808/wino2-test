@@ -4,7 +4,7 @@ import { COOKIE, cookieOf, validToken } from "./lib-server/auth.js";
 
 export const config = { matcher: "/:path*" };
 
-const OPEN = [/^\/login(\/|$)/, /^\/api\/login$/, /^\/(favicon\.png|apple-touch-icon\.png|og-image\.png|robots\.txt)$/];
+const OPEN = [/^\/login(\/|$)/, /^\/api\/(login|logout)$/, /^\/(favicon\.png|apple-touch-icon\.png|og-image\.png|robots\.txt)$/];
 
 export default async function middleware(request) {
   const url = new URL(request.url);

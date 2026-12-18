@@ -11,6 +11,7 @@ export const RELEASES: Release[] = [
     datum: "18.12.2026",
     titel: "Kommentar-Modus und Fehlerbehebungen",
     punkte: [
+      "Ausloggen im Profilmenü (oben rechts) meldet jetzt wirklich ab und führt zur Login-Seite.",
       ["Neu: Kalender mit Tages-, Monats- und Jahresansicht. Die Tagesansicht zeigt einen Tag in voller Breite. Die Monatsansicht zeigt pro Tag bis zu drei Einträge mit Uhrzeit, „+N weitere Einträge“ und unten einen Balken mit der gearbeiteten Zeit (grün), Homeoffice (gelb) und Abwesenheit (rot schraffiert). Die Jahresansicht zeigt alle Tage des Jahres mit Sollzeit, gearbeiteter Zeit, Urlaub und Homeoffice sowie den Status je Monat. Ein Klick auf einen Tag öffnet die Tagesansicht; die Pfeile blättern je nach Ansicht um einen Tag, eine Woche, einen Monat oder ein Jahr.", "#/home/planner/kalender"],
       "Kalender: Termine, die direkt aneinander anschließen, haben jetzt einen kleinen Abstand. Die Umschaltung Tag / Woche / Monat / Jahr bleibt beim Wechseln an derselben Stelle.",
       "Mitarbeiter: Das Modul heißt jetzt „Kalender & Arbeitszeit“ und hat ebenfalls die neue Monats- und Jahresansicht.",

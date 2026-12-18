@@ -768,7 +768,16 @@ export function ProfileMenu() {
             </div>
           </div>
           <div className="profile-pop-rule" />
-          <button type="button" className="profile-pop-item logout" role="menuitem">
+          <button
+            type="button"
+            className="profile-pop-item logout"
+            role="menuitem"
+            onClick={() => {
+              // Live: the server clears the login cookie and opens the login page. Local dev has no login API.
+              const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+              window.location.href = local ? "/login/" : "/api/logout";
+            }}
+          >
             <span className="profile-pop-icon logout-icon">
               <span className="layer door">
                 <img src={a.profileLogoutDoor} alt="" />
