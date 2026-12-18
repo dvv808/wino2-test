@@ -114,10 +114,17 @@ export function statusKpis(fees: Fee[]) {
   return { needed, done };
 }
 
+/** What is still owed on a fee: nothing once it is settled (paid, or closed by a Gutschrift), else amount − paid. */
+export function openOf(fee: Fee) {
+  return fee.paymentStatus === "paid" ? 0 : Math.max(0, fee.amount - fee.paid);
+}
+
+/** Rechnungsbetrag, Zahlungseingang and what is still open (a Gutschrift settles without a payment). */
 export function totals(fees: Fee[]) {
   const due = fees.reduce((sum, fee) => sum + fee.amount, 0);
   const paid = fees.reduce((sum, fee) => sum + fee.paid, 0);
-  return { due, paid, open: due - paid };
+  const open = fees.reduce((sum, fee) => sum + openOf(fee), 0);
+  return { due, paid, open };
 }
 
 export function missingFields(fee: Fee, partner?: Partner) {

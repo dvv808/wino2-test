@@ -1,7 +1,7 @@
 import { useState } from "react";
 import * as a from "../assets/index";
 import { monthLabel } from "../lib/honorar/format";
-import { monthFinished, monthOf, partnerOf, totals } from "../lib/honorar/queries";
+import { monthFinished, monthOf, openOf, partnerOf, totals } from "../lib/honorar/queries";
 import type { Fee } from "../types/honorar";
 import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
@@ -312,7 +312,7 @@ function LargestOpen({ fees }: { fees: Fee[] }) {
   const { state } = useHonorar();
   const byPartner = new Map<string, number>();
   for (const fee of fees) {
-    const open = fee.amount - fee.paid;
+    const open = openOf(fee);
     if (open > 0) byPartner.set(fee.partnerId, (byPartner.get(fee.partnerId) ?? 0) + open);
   }
   const top = [...byPartner.entries()].sort((x, y) => y[1] - x[1]).slice(0, 5);

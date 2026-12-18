@@ -11,6 +11,11 @@ export const RELEASES: Release[] = [
     datum: "18.12.2026",
     titel: "Kommentar-Modus und Fehlerbehebungen",
     punkte: [
+      "Neu: Login-Seite. Der Prototyp ist jetzt mit Benutzername und Passwort geschützt; „Angemeldet bleiben“ hält die Anmeldung 30 Tage.",
+      "Neu: Befehle in der Suche oben rechts. Zum Beispiel „chat philip winter“, „nachricht an philip bin gleich da“, „mail an gertrud betreff Termin“, „kalender morgen“, „arbeitszeit montag“, „homeoffice freitag“, „mitarbeiter anlegen“ oder einfach „organigramm“. Pfeiltasten und Enter wählen; Nachrichten und Mails werden nur vorbereitet, gesendet wird erst mit deinem Klick.",
+      ["Konzern-Verknüpfung: Neu angelegte Partner lassen sich jetzt als Konzernmitglied verknüpfen.", "#/person/lunixo-ag/stammdaten-workflow/verknuepfung"],
+      ["Finanzen: Offene Beträge rechnen Gutschriften richtig ab.", "#/management/finanzen/sammelfaktura"],
+      "Weiterbildungs-Manager: Gesamtkosten lassen sich mit Cent-Beträgen eingeben. Löschen einer Karte im Profil klappt auch bei offenem Workflow, und unbekannte Links führen zum HRM Dashboard statt ins Leere.",
       "Maklervereinbarung: Jeder Partner hat jetzt seinen eigenen Entwurf, und die Signaturen lassen sich erst nach der Dokumentenfreigabe freigeben. Ein leerer Fälligkeitsmonat lässt die Seite nicht mehr hängen, und Beträge wie „1200.50“ werden richtig gelesen.",
       ["Stammdaten Workflow: Der Schritt Verknüpfung öffnet jetzt auch bei neu angelegten Partnern und den Demo-Kunden.", "#/person/claudio-winmakler-80025/stammdaten-workflow/verknuepfung"],
       ["Weiterbildungs-Manager: Gemeinsam angemeldete Teilnehmer werden einzeln geführt, und eine Verschiebung ins nächste Jahr meldet niemanden doppelt an.", "#/management/hrm/weiterbildungs-manager"],

@@ -35478,3 +35478,78 @@ html.cm-on .cm-root :is(textarea, input) { cursor: text !important; }
 .cm-status.erledigt { background: #d9eee2; color: #2f6b4a; }
 .cm-admin-lock { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding: 16px 20px; border-radius: 12px; background: #fdf1c9; }
 .cm-admin-lock p { margin: 0; font-size: 15px; }
+
+/* Schnellsuche commands (Figma Wino 23581:95120 "Zusatz Applikation"): dark 58px row, 16px radius, light 40px disc. */
+.gs-cmds,
+.gs-cmd-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 19px 14px;
+  border-bottom: 1px solid #313537;
+  box-shadow: 0 1px 0 #444f56;
+}
+.gs-cmds .gs-count,
+.gs-cmd-tips .gs-count {
+  margin: 0 0 4px 5px;
+}
+.gs-cmd-tips > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gs-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 9px 14px 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #313537 0%, #444f56 100%);
+  color: var(--wino-white);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gs-cmd.active {
+  border-color: #6c7a84;
+  box-shadow: 0 0 0 1px rgba(211, 231, 241, 0.25);
+}
+.gs-cmd-disc {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(148deg, #fff 0%, #baccd5 100%);
+}
+.gs-cmd-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gs-cmd-copy strong {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.15px;
+}
+.gs-cmd-copy small {
+  font-size: 12px;
+  color: #baccd5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gs-cmd-key {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #d3e7f1;
+  font: inherit;
+  font-size: 11px;
+}

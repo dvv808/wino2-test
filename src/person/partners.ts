@@ -244,6 +244,16 @@ export function partnerKind(partner: Pick<FilePartner, "id" | "kind">, ashleyCon
   return partner.kind ?? "einfach";
 }
 
+/** Is there a partner file with this id (seeded or created in Partner anlegen / demo Kunde)? */
+export function hasPartnerFile(id: string) {
+  return extraPartners.has(id) || id in FILE_PARTNERS;
+}
+
+/** Every partner file: the seeded ones and those created at runtime (Partner anlegen, demo Kunden). */
+export function allPartnerFiles(): FilePartner[] {
+  return [...Object.values(FILE_PARTNERS).filter((p) => !extraPartners.has(p.id)), ...extraPartners.values()];
+}
+
 export function extraPartnerList(): FilePartner[] {
   return [...extraPartners.values()];
 }

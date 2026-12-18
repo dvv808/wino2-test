@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Login · Wino 2 - Prototype I Studio Valentino</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500&family=Syncopate&display=swap" rel="stylesheet" />
+    <!--
+      Login (Figma Wino 18208:36354 desktop, 18195:55226 / 18195:55484 tablet, 18195:55377 mobile, background 18296:46045).
+      Plain HTML on purpose: the middleware serves only /login/* before sign-in, so none of the app's code leaves the
+      server without a valid login cookie. The check itself runs on the server (/api/login); no password is in here.
+    -->
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        font-family: "Fira Sans", sans-serif;
+        letter-spacing: 0.01em;
+        color: #313537;
+        background: linear-gradient(180deg, #212121 -14.162%, #040404 99.989%);
+        overflow-x: hidden;
+      }
+      /* Background image (3840 × 2160, full retina resolution) at 80 %, as in Figma. */
+      .bg {
+        position: fixed;
+        inset: 0;
+        background: url("/login/bg.png") center top / cover no-repeat;
+        opacity: 0.8;
+        pointer-events: none;
+      }
+      .beam { position: absolute; top: 0; left: 50%; pointer-events: none; }
+      .beam1 { margin-left: -147.4px; top: -171.4px; }
+      .beam2 { margin-left: -65px; top: -124px; }
+      .beam3 { margin-left: -54px; top: -64px; }
+      .page {
+        position: relative;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow: hidden;
+        padding: 0 11px;
+      }
+      .glow-bottom {
+        position: absolute;
+        left: 50%;
+        bottom: -129px;
+        margin-left: -281px;
+        transform: scaleX(-1);
+        pointer-events: none;
+      }
+      .logo {
+        position: relative;
+        flex: none;
+        width: 287px;
+        height: 81px;
+        margin-top: clamp(24px, 9.5vh, 103px);
+      }
+      .logo img { position: absolute; }
+      .logo .hex { left: 0; top: 0; }
+      .logo .wino { left: 86.53px; top: 18.81px; }
+      .logo .winter { left: 236.01px; top: 65.75px; }
+
+      /* The notched card (Rectangle 3610): right top piece as an SVG mask, the rest plain. */
+      .card {
+        position: relative;
+        flex: none;
+        width: 483px;
+        min-height: 600px;
+        margin-top: clamp(24px, 7.9vh, 85px);
+        padding: 47px 69px 57px 68px;
+        border-radius: 24px;
+        background: linear-gradient(15deg, #fff 0, #fff calc(100% - 70px), #d3e7f1 100%);
+        --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='56' viewBox='0 0 120 56'%3E%3Cpath d='M0 0H27.05C32.8 0 38.35 2.06 42.7 5.8L65.73 25.62C70.09 29.36 75.64 31.42 81.39 31.42H95.54C108.79 31.42 119.53 42.15 119.54 55.4V56H0Z'/%3E%3C/svg%3E");
+        -webkit-mask: var(--notch) right top / 120px 56px no-repeat, linear-gradient(#000, #000) left top / calc(100% - 119.5px) 56px no-repeat, linear-gradient(#000, #000) left bottom / 100% calc(100% - 55.5px) no-repeat;
+        mask: var(--notch) right top / 120px 56px no-repeat, linear-gradient(#000, #000) left top / calc(100% - 119.5px) 56px no-repeat, linear-gradient(#000, #000) left bottom / 100% calc(100% - 55.5px) no-repeat;
+      }
+      .disc { position: relative; width: 86px; height: 86px; margin: 0 auto; }
+      .disc img { position: absolute; }
+      .disc .mark { left: 5.09px; top: 10.92px; }
+      h1 {
+        margin: 22px 0 0;
+        font: 400 27px/34px "Syncopate", sans-serif;
+        letter-spacing: 0.01em;
+        text-align: center;
+      }
+      .divider { display: block; width: 100%; height: 1px; margin-top: 24px; }
+      form { margin-top: 40px; }
+      .field + .field { margin-top: 24px; }
+      label { display: block; margin-bottom: 14px; font-size: 15px; font-weight: 500; }
+      .input { position: relative; }
+      input[type="text"], input[type="password"] {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid #baccd5;
+        border-radius: 8px;
+        background: #fff;
+        color: #313537;
+        font: 400 15px "Fira Sans", sans-serif;
+        letter-spacing: 0.01em;
+        outline: none;
+      }
+      input.pw { padding-right: 48px; }
+      input:focus { border-color: #2b7396; box-shadow: 0 0 0 3px rgba(43, 115, 150, 0.12); }
+      .field.bad input { border-color: #d64545; }
+      .eye {
+        position: absolute;
+        right: 1px;
+        top: 1px;
+        width: 46px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 0 7px 7px 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      .eye img { opacity: 0.85; }
+      .eye[aria-pressed="true"] img { opacity: 0.4; }
+      .submit {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        margin-top: 32px;
+        padding: 12px 32px;
+        border: 1px solid #62717b;
+        border-radius: 52px;
+        background: linear-gradient(180deg, #313537 0%, #444f56 88.095%);
+        color: #fff;
+        font: 400 15px "Fira Sans", sans-serif;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+      }
+      .submit:hover { background: linear-gradient(180deg, #3a4043 0%, #56636b 88.095%); }
+      .submit:disabled { opacity: 0.6; cursor: wait; }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .remember { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 400; cursor: pointer; user-select: none; }
+      .remember input { position: absolute; opacity: 0; pointer-events: none; }
+      /* Toggle (Figma Toggle Small / Plain): off = light track, dark knob left; on = dark track, white knob right. */
+      .toggle {
+        position: relative;
+        flex: none;
+        width: 52px;
+        height: 24px;
+        border-radius: 12px;
+        background: linear-gradient(0deg, #fff 0%, #baccd5 100%);
+        transition: background 0.18s;
+      }
+      .toggle::after {
+        content: "";
+        position: absolute;
+        left: 6px;
+        top: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: linear-gradient(180deg, #313537 0%, #444f56 100%);
+        transition: transform 0.18s, background 0.18s;
+      }
+      .remember input:checked + .toggle { background: linear-gradient(180deg, #313537 0%, #444f56 100%); }
+      .remember input:checked + .toggle::after { transform: translateX(22px); background: linear-gradient(180deg, #fff 0%, #d3e7f1 100%); }
+      .remember input:focus-visible + .toggle { box-shadow: 0 0 0 3px rgba(43, 115, 150, 0.3); }
+      .forgot {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #313537;
+        font: 400 13px "Fira Sans", sans-serif;
+        letter-spacing: 0.01em;
+        text-decoration: underline;
+        text-align: right;
+        cursor: pointer;
+      }
+      .note {
+        margin: 16px 0 0;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #ebf1f5;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .note.error { background: #fdecec; color: #a32b2b; }
+      .note[hidden] { display: none; }
+      footer {
+        position: relative;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 315.886px;
+        margin-top: auto;
+        padding: 40px 0 clamp(16px, 5.8vh, 63px);
+        color: #fff;
+        font-size: 11px;
+        line-height: 21px;
+      }
+      footer a { color: #fff; }
+      footer span { display: flex; align-items: center; gap: 6px; }
+
+      /* Mobile (Figma 18195:55377, 393 × 852). */
+      @media (max-width: 560px) {
+        .logo { width: 188.54px; height: 53.16px; margin-top: 41px; }
+        .logo .hex { width: 46.15px; height: 48.49px; }
+        .logo .wino { left: 56.9px; top: 12.37px; width: 131.39px; height: 25.93px; }
+        .logo .winter { left: 155.18px; top: 43.23px; width: 33.35px; height: 9.93px; }
+        .card { width: 100%; max-width: 371px; min-height: 635.5px; margin-top: 42px; padding: 39px 27px 30px; }
+        h1 { margin-top: 20px; }
+        .row { flex-direction: column; align-items: flex-start; gap: 0; margin-top: 16px; }
+        .forgot { align-self: center; margin-top: 56px; }
+        footer { width: 100%; max-width: 316px; padding-top: 46px; padding-bottom: 14px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toggle, .toggle::after { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true"></div>
+    <div class="page">
+      <img class="beam beam1" src="/login/beam1.svg" alt="" width="268.8" height="459.8" />
+      <img class="beam beam2" src="/login/beam2.svg" alt="" width="104" height="354" />
+      <img class="beam beam3" src="/login/beam3.svg" alt="" width="82" height="227" />
+      <img class="glow-bottom" src="/login/glow-bottom.svg" alt="" width="562" height="382.984" />
+
+      <div class="logo" role="img" aria-label="Wino · Winter">
+        <img class="hex" src="/login/hex.svg" alt="" width="70.1881" height="73.742" />
+        <img class="wino" src="/login/wino.svg" alt="" width="199.833" height="39.4344" />
+        <img class="winter" src="/login/winter.svg" alt="" width="50.7259" height="15.1038" />
+      </div>
+
+      <main class="card">
+        <div class="disc" aria-hidden="true">
+          <img src="/login/disc.svg" alt="" width="86" height="86" />
+          <img class="mark" src="/login/disc-mark.svg" alt="" width="75.4629" height="75.4629" />
+        </div>
+        <h1>Login</h1>
+        <img class="divider" src="/login/divider.svg" alt="" width="347" height="1" />
+
+        <form id="login" novalidate>
+          <div class="field" id="f-user">
+            <label for="user">E-Mail oder Benutzername</label>
+            <input id="user" name="user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          </div>
+          <div class="field" id="f-pw">
+            <label for="password">Passwort</label>
+            <div class="input">
+              <input id="password" class="pw" name="password" type="password" autocomplete="current-password" required />
+              <button type="button" class="eye" id="eye" aria-label="Passwort anzeigen" aria-pressed="false">
+                <img src="/login/eye.svg" alt="" width="22.5556" height="14.5" />
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="submit" id="submit">Login</button>
+          <div class="row">
+            <label class="remember">
+              <input type="checkbox" id="remember" />
+              <span class="toggle" aria-hidden="true"></span>
+              Angemeldet bleiben
+            </label>
+            <button type="button" class="forgot" id="forgot">Passwort vergessen?</button>
+          </div>
+          <p class="note" id="note" role="status" aria-live="polite" hidden></p>
+        </form>
+      </main>
+
+      <footer>
+        <a href="https://www.makler-winter.at/de/impressum.html" target="_blank" rel="noopener">Impressum</a>
+        <span><img src="/login/copy.svg" alt="©" width="6.886" height="6.897" /> 2026 Winter Versicherungsmakler</span>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        var form = document.getElementById("login");
+        var user = document.getElementById("user");
+        var pw = document.getElementById("password");
+        var eye = document.getElementById("eye");
+        var note = document.getElementById("note");
+        var submit = document.getElementById("submit");
+
+        function show(text, error) {
+          note.textContent = text;
+          note.className = error ? "note error" : "note";
+          note.hidden = !text;
+        }
+
+        // Where to go afterwards: the page that sent us here (query ?next=, plus the #route the browser kept).
+        function target() {
+          var next = new URLSearchParams(location.search).get("next") || "/";
+          if (next.charAt(0) !== "/" || next.charAt(1) === "/" || next.charAt(1) === "\\") next = "/";
+          return next + location.hash;
+        }
+
+        eye.addEventListener("click", function () {
+          var visible = pw.type === "password";
+          pw.type = visible ? "text" : "password";
+          eye.setAttribute("aria-pressed", String(visible));
+          eye.setAttribute("aria-label", visible ? "Passwort verbergen" : "Passwort anzeigen");
+          pw.focus();
+        });
+
+        document.getElementById("forgot").addEventListener("click", function () {
+          show("Bitte wende dich an Studio Valentino, um das Passwort zu erhalten.", false);
+        });
+
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          document.getElementById("f-user").classList.toggle("bad", !user.value.trim());
+          document.getElementById("f-pw").classList.toggle("bad", !pw.value);
+          if (!user.value.trim() || !pw.value) {
+            show("Bitte Benutzername und Passwort eingeben.", true);
+            (user.value.trim() ? pw : user).focus();
+            return;
+          }
+          submit.disabled = true;
+          show("", false);
+          fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ user: user.value.trim(), password: pw.value, remember: document.getElementById("remember").checked }),
+          })
+            .then(function (res) {
+              if (res.ok) {
+                location.replace(target());
+                return;
+              }
+              submit.disabled = false;
+              if (res.status === 401) {
+                show("Benutzername oder Passwort ist falsch.", true);
+                pw.select();
+              } else if (res.status === 503) {
+                show("Der Login ist auf dem Server noch nicht eingerichtet.", true);
+              } else if (res.status === 404) {
+                show("Login ist nur auf der Online-Version verfügbar.", true);
+              } else {
+                show("Anmeldung fehlgeschlagen. Bitte versuche es noch einmal.", true);
+              }
+            })
+            .catch(function () {
+              submit.disabled = false;
+              show("Keine Verbindung. Bitte versuche es noch einmal.", true);
+            });
+        });
+
+        user.focus();
+      })();
+    </script>
+  </body>
+</html>

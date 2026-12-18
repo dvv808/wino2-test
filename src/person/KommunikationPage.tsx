@@ -1,3 +1,4 @@
+import { usePendingAction } from "../search/commands";
 import { photoOf } from "../manager/hrmTeam";
 import { ScopeBar, scopeMatches, type AppScope } from "./ScopeBar";
 import { mePhoto } from "../photos";
@@ -530,7 +531,7 @@ export function KommunikationPage({
         </aside>
         <main className="pp-main km-main">
           {folder === "eingang" || rule[folder] ? (
-            <Mailbox key={folder} partner={own} partnerId={boxId} reisepass={false} only={folder === "eingang" ? undefined : rule[folder]} />
+            <Mailbox key={folder} partner={own} partnerId={boxId} reisepass={false} only={folder === "eingang" ? undefined : rule[folder]} commands={!box} />
           ) : (
             <section className="mb-empty km-tba">
               <h1>{current.label}</h1>
@@ -628,8 +629,11 @@ function Mailbox({
   reisepass,
   only,
   scope,
+  commands,
 }: {
   scope?: AppScope;
+  /** Takes "mail an …" from the Schnellsuche (Julia Atkinson's own inbox). */
+  commands?: boolean;
   partner: Sender;
   partnerId: string;
   mailTime?: string;
@@ -654,7 +658,13 @@ function Mailbox({
   // The logged-in user writes: in an own inbox that is its owner, in a partner file the user (Julia Atkinson).
   // A Bewerber's mailbox is run by HR (Julia Heigl).
   const me: Sender = filePartnerId.startsWith("ma-") ? partner : filePartnerId.startsWith("bw-") ? ANNA : LUCY;
-  const [compose, setCompose] = useState<{ mode: ComposeMode; threadId?: string; n: number; files?: MailFile[] } | null>(null);
+  const [compose, setCompose] = useState<{ mode: ComposeMode; threadId?: string; n: number; files?: MailFile[]; to?: Sender[]; subject?: string } | null>(null);
+  // Schnellsuche "mail an …": a new mail with the recipient (and Betreff) filled in, in Julia Atkinson's own inbox only.
+  usePendingAction(
+    "mail",
+    (action) => setCompose({ mode: "new", n: Date.now(), to: action.to?.mail ? [action.to] : undefined, subject: action.subject }),
+    Boolean(commands),
+  );
   const [renameFile, setRenameFile] = useState<{ threadId: string; msgId: string; index: number; name: string } | null>(null);
   const [ablegen, setAblegen] = useState<File | null>(null);
   const [menu, setMenu] = useState<{ threadId: string; x: number; y: number } | null>(null);
@@ -738,7 +748,7 @@ function Mailbox({
   const people = (list: Sender[]) => list.filter((p, i, arr) => p.mail !== me.mail && arr.findIndex((x) => x.mail === p.mail) === i);
   const initial = (): Omit<Draft, "html" | "text" | "files"> & { files?: MailFile[] } => {
     const last = composeThread?.messages[0];
-    if (!compose || compose.mode === "new" || !last) return { to: [], cc: [], bcc: [], tags: [], subject: compose?.files?.length ? compose.files[0].name : "", files: compose?.files };
+    if (!compose || compose.mode === "new" || !last) return { to: compose?.to ?? [], cc: [], bcc: [], tags: [], subject: compose?.subject ?? (compose?.files?.length ? compose.files[0].name : ""), files: compose?.files };
     const sender = last.from.mail === me.mail ? last.to : [last.from];
     if (compose.mode === "reply") return { to: people(sender), cc: [], bcc: [], tags: composeThread.tags, subject: composeThread.subject };
     if (compose.mode === "replyAll") return { to: people([...sender, ...last.to]), cc: people(last.cc ?? []), bcc: [], tags: composeThread.tags, subject: composeThread.subject };

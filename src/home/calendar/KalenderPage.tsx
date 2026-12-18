@@ -1,3 +1,4 @@
+import { usePendingAction } from "../../search/commands";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { mePhoto } from "../../photos";
 import * as a from "../../assets/index";
@@ -1018,6 +1019,18 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
   const { openMeinBereich, setMeinBereichNav } = useWorkflow();
   const [wbModal, setWbModal] = useState<{ edit?: { w: Weiterbildung; termin: WbTermin } } | null>(null);
   const [newMenu, setNewMenu] = useState(false);
+  // Schnellsuche: "kalender morgen", "arbeitszeit montag", "homeoffice freitag", "termin weiterbildung".
+  usePendingAction(
+    "kalender",
+    (action) => {
+      const target = action.day ?? today;
+      setDay(target);
+      if (action.open === "arbeitszeit") setAzModal(target);
+      else if (action.open === "homeoffice") setHoModal(target < today ? today : target);
+      else if (action.open === "weiterbildung") setWbModal({});
+    },
+    !owner,
+  );
   const newRef = useDismiss(newMenu, () => setNewMenu(false));
   const [wbSnack, setWbSnack] = useState<{ message: string; undo?: () => void } | null>(null);
   const ein = useEinreichen();

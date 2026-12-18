@@ -25,7 +25,7 @@ import {
   type KonzernLink,
   type PartyKind,
 } from "./konzernLinks";
-import { FILE_PARTNERS, getPartner } from "./partners";
+import { allPartnerFiles, getPartner } from "./partners";
 import { useCompanyGroups } from "./companyGroups";
 import { isComplete, linksFor, otherSide, useSonstigeLinks } from "./sonstigeLinks";
 
@@ -606,7 +606,21 @@ function KonzernTab({
     detail: companyAddressLine(company),
     icon: a.companyBlank,
   }));
-  const personOptions = Object.values(FILE_PARTNERS)
+  // Companies created in Partner anlegen are Wino files but not in the company directory: offer them too.
+  const files = allPartnerFiles();
+  const directoryNames = new Set(COMPANY_DIRECTORY.map((company) => company.name));
+  const fileCompanies = files.filter(
+    (partner) =>
+      partner.fileKind === "company" &&
+      !directoryNames.has(partner.name) &&
+      (!linkedIds.has(partner.id) || partner.id === editingTarget) &&
+      (!personView || konzernIds.has(partner.id)) &&
+      (!personView || inGroup || !editingMember),
+  );
+  companyOptions.push(
+    ...fileCompanies.map((partner) => ({ name: partner.name, detail: partyAddressLine(partner.id), icon: a.companyBlank })),
+  );
+  const personOptions = files
     .filter((partner) => partner.fileKind !== "company" && (!linkedIds.has(partner.id) || partner.id === editingTarget))
     .map((partner) => ({
       name: partner.name,
@@ -619,8 +633,10 @@ function KonzernTab({
   function pickPartner(name: string) {
     const id = editing?.id ?? store.startDraft(partyId, kind);
     if (!editing || editing.id !== id) setSelectedId(id);
-    const company = COMPANY_DIRECTORY.find((entry) => entry.name === name);
-    const person = (Object.keys(FILE_PARTNERS) as FamilyMemberId[]).find((entry) => FILE_PARTNERS[entry].name === name);
+    const company =
+      COMPANY_DIRECTORY.find((entry) => entry.name === name) ??
+      files.find((entry) => entry.fileKind === "company" && entry.name === name);
+    const person = files.find((entry) => entry.fileKind !== "company" && entry.name === name)?.id as FamilyMemberId | undefined;
     if (company) {
       if (personView && !inGroup && !konzernIds.has(company.id)) return;
       if (personView && editingIsKonzern && company.id !== holdingId) {

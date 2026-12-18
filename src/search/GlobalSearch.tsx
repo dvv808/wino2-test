@@ -4,6 +4,34 @@ import { familyGender } from "../person/family";
 import { FILE_PARTNERS, partnerKind, type FilePartner, type PartnerId } from "../person/partners";
 import { Icon, useClickOutside } from "../ui";
 import { useWorkflow } from "../workflow";
+import { COMMAND_EXAMPLES, commandsFor, setPendingAction, type Command, type CommandIcon } from "./commands";
+
+/** Icons of the command rows (Figma Wino 23581:95120: dark row, light disc, Icon_Chat / Icon_Mail …). */
+const COMMAND_ICON: Record<CommandIcon, string> = {
+  chat: a.navChat,
+  mail: a.navMail,
+  kalender: a.calendarNav,
+  arbeitszeit: a.mmClock,
+  homeoffice: a.house,
+  person: a.personSmall,
+  add: a.mmPartnerAdd,
+  page: a.mmArrowLink,
+};
+
+function CommandRow({ cmd, active, onRun, onHover }: { cmd: Command; active: boolean; onRun: () => void; onHover: () => void }) {
+  return (
+    <button type="button" className={active ? "gs-cmd active" : "gs-cmd"} onClick={onRun} onMouseMove={active ? undefined : onHover} role="option" aria-selected={active}>
+      <span className="gs-cmd-disc">
+        <img src={COMMAND_ICON[cmd.icon]} alt="" width={24} height={24} />
+      </span>
+      <span className="gs-cmd-copy">
+        <strong>{cmd.title}</strong>
+        {cmd.hint ? <small>{cmd.hint}</small> : null}
+      </span>
+      {active ? <kbd className="gs-cmd-key">Enter</kbd> : null}
+    </button>
+  );
+}
 
 /**
  * Header Schnellsuche (Figma 22715:174993, empty state 22715:174994): finds every partner file in Wino by name,
@@ -252,7 +280,7 @@ const CLOSE_MS = 170;
 
 /** The header search button plus its Schnellsuche panel. Used in every header. */
 export function GlobalSearch() {
-  const { openPartner, extraPartners, ashleyConverted, view, filePartnerId } = useWorkflow();
+  const { openPartner, openPartnerCreate, extraPartners, ashleyConverted, view, filePartnerId } = useWorkflow();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("Alle");
@@ -318,6 +346,38 @@ export function GlobalSearch() {
     .filter((entry): entry is Entry => Boolean(entry));
   const results = searching ? entries.filter((entry) => hits(entry, query, filter)) : [];
 
+  const commands = useMemo(() => commandsFor(query), [query]);
+  const [cmdIndex, setCmdIndex] = useState(0);
+  useEffect(() => setCmdIndex(0), [query]);
+  const runCommand = (cmd: Command) => {
+    setOpen(false);
+    setQuery("");
+    if (cmd.special === "partnerAnlegen") {
+      openPartnerCreate();
+      return;
+    }
+    if (cmd.action) setPendingAction(cmd.action);
+    if (window.location.hash !== cmd.hash) window.location.hash = cmd.hash;
+  };
+  const onKey = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape") {
+      if (query) setQuery("");
+      else setOpen(false);
+      return;
+    }
+    if (!commands.length) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setCmdIndex((i) => (i + 1) % commands.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setCmdIndex((i) => (i - 1 + commands.length) % commands.length);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      runCommand(commands[Math.min(cmdIndex, commands.length - 1)]);
+    }
+  };
+
   const openEntry = (id: PartnerId) => {
     setOpen(false);
     openPartner(id);
@@ -348,9 +408,10 @@ export function GlobalSearch() {
             <input
               ref={input}
               value={query}
-              placeholder="Suchen"
-              aria-label="Suchbegriff"
+              placeholder="Suchen oder Befehl eingeben"
+              aria-label="Suchbegriff oder Befehl"
               onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={onKey}
             />
             <button
               type="button"
@@ -378,6 +439,26 @@ export function GlobalSearch() {
               </div>
             ))}
           </div>
+          {commands.length ? (
+            <div className="gs-cmds" role="listbox" aria-label="Befehle">
+              <p className="gs-count">Befehle</p>
+              {commands.map((cmd, i) => (
+                <CommandRow key={cmd.id} cmd={cmd} active={i === cmdIndex} onRun={() => runCommand(cmd)} onHover={() => setCmdIndex(i)} />
+              ))}
+            </div>
+          ) : null}
+          {!query.trim() ? (
+            <div className="gs-cmd-tips">
+              <p className="gs-count">Befehle ausprobieren</p>
+              <div>
+                {COMMAND_EXAMPLES.map((ex) => (
+                  <button type="button" key={ex} className="gs-chip" onClick={() => setQuery(ex)}>
+                    {ex}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {!searching && recentEntries.length ? (
             <div className="gs-history">
               <div className="gs-history-head">
@@ -426,7 +507,7 @@ export function GlobalSearch() {
               </div>
             </div>
           ) : null}
-          {searching && !results.length ? (
+          {searching && !results.length && !commands.length ? (
             <div className="gs-empty">
               <img className="gs-empty-deco" src={a.searchEmptyDeco} alt="" />
               <img className="gs-empty-icons" src={a.searchEmptyIcons} alt="" width={126} height={45} />

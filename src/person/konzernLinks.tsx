@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { austrianCityLine, COMPANY_DIRECTORY, companyAddressLine } from "./company";
-import { FILE_PARTNERS, type PartnerId } from "./partners";
+import { getPartner, hasPartnerFile, partnerKind, type PartnerId } from "./partners";
 
 export type PartyKind = "person" | "company";
 
@@ -170,14 +170,15 @@ function loadState(): State {
   }
 }
 
+/** A Wino partner file (seeded or created in Partner anlegen), as opposed to a directory company or a typed-in name. */
 export function isFilePartner(id: string): id is PartnerId {
-  return id in FILE_PARTNERS;
+  return hasPartnerFile(id);
 }
 
 const EXTRA_PARTIES = new Map<string, { name: string; kind: PartyKind }>();
 
 export function partyKindOf(id: string): PartyKind {
-  if (isFilePartner(id) && FILE_PARTNERS[id].fileKind === "company") return "company";
+  if (isFilePartner(id) && getPartner(id).fileKind === "company") return "company";
   if (COMPANY_DIRECTORY.some((company) => company.id === id)) return "company";
   return EXTRA_PARTIES.get(id)?.kind ?? "person";
 }
@@ -189,7 +190,7 @@ export function rememberParty(name: string, kind: PartyKind) {
 }
 
 export function partyName(id: string) {
-  if (isFilePartner(id)) return FILE_PARTNERS[id].name;
+  if (isFilePartner(id)) return getPartner(id).name;
   const extra = EXTRA_PARTIES.get(id);
   if (extra) return extra.name;
   return COMPANY_DIRECTORY.find((company) => company.id === id)?.name ?? id;
@@ -197,7 +198,7 @@ export function partyName(id: string) {
 
 export function partyAddressLine(id: string) {
   if (isFilePartner(id)) {
-    const [street, city] = FILE_PARTNERS[id].address ?? [];
+    const [street, city] = getPartner(id).address ?? [];
     return [street, austrianCityLine(city ?? "")].filter(Boolean).join(", ");
   }
   return companyAddressLine(COMPANY_DIRECTORY.find((entry) => entry.id === id));
@@ -206,7 +207,7 @@ export function partyAddressLine(id: string) {
 export function partyMeta(id: string) {
   const address = partyAddressLine(id);
   if (partyKindOf(id) === "company") return address;
-  const born = isFilePartner(id) ? FILE_PARTNERS[id].born ?? "" : "";
+  const born = isFilePartner(id) ? getPartner(id).born ?? "" : "";
   return [born, address].filter(Boolean).join(" · ");
 }
 
@@ -235,10 +236,11 @@ export function konzernTabCount(
 
 export function partyChip(id: string) {
   if (isFilePartner(id)) {
-    const kind = FILE_PARTNERS[id].kind ?? "interessent";
+    const partner = getPartner(id);
+    const kind = partnerKind(partner);
     if (kind === "interessent") return "Interessent";
     if (kind === "kunde") return "Kunde";
-    return FILE_PARTNERS[id].fileKind === "company" ? "Interessent" : "Einfache Person";
+    return partner.fileKind === "company" ? "Interessent" : "Einfache Person";
   }
   return "Interessent";
 }

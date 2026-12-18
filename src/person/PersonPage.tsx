@@ -475,6 +475,7 @@ export function PersonPage() {
     displaySections,
     openStammdaten,
     deleteStammdatenCard,
+    deleteStammdatenCardFinal,
     saveStammdaten,
     closeStammdaten,
     stammdatenOpen,
@@ -760,9 +761,12 @@ export function PersonPage() {
             else if (pendingDelete.unlink === "family" || pendingDelete.area === "verknuepfung") {
               unlinkLink(pendingDelete.card.id, filePartnerId);
             } else {
-              deleteStammdatenCard(pendingDelete.area, pendingDelete.card.id);
-              // With the Stammdaten workflow open (unsaved entries there) the delete stays part of that draft.
-              if (!stammdatenOpen) setPublishDelete(true);
+              // Workflow open with unsaved entries: delete it from the draft and the saved state alone (the drafts stay);
+              // otherwise delete and publish like Speichern.
+              if (!(stammdatenOpen && deleteStammdatenCardFinal(pendingDelete.area, pendingDelete.card.id))) {
+                deleteStammdatenCard(pendingDelete.area, pendingDelete.card.id);
+                setPublishDelete(true);
+              }
             }
             setPendingDelete(null);
           }}

@@ -1,3 +1,4 @@
+import { usePendingAction } from "../search/commands";
 import type { ReactNode } from "react";
 import * as a from "../assets/index";
 import { getKept, setKept } from "../lib/keptState";
@@ -252,6 +253,8 @@ export function BestandAreaNav({
 export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab: string; settings?: boolean; onTab: (tab: string) => void; onSettings?: () => void }) {
   const [menu, setMenu] = useState(false);
   const [create, setCreate] = useState<false | "mitarbeiter" | "bewerber">(false);
+  // Schnellsuche "mitarbeiter anlegen".
+  usePendingAction("mitarbeiterAnlegen", () => setCreate("mitarbeiter"));
   const current = moduleOfTab(tab);
   const [last, setLast] = useState<HrmModule>(current ?? "Beantragungen");
   const shown = current ?? last;

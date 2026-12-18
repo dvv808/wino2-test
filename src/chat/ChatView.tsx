@@ -1,3 +1,4 @@
+import { usePendingAction } from "../search/commands";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as a from "../assets/index";
 import { ContextMenu, Icon, Snackbar, useClickOutside, type ContextItem } from "../ui";
@@ -15,6 +16,7 @@ import {
   setPinned,
   byLatest,
   clearPendingChat,
+  ME,
   pendingChatContact,
   chatPhoto,
   contactsOf,
@@ -108,6 +110,18 @@ export function ChatView({ viewer }: { viewer: string }) {
     const found = singleWith(convs, viewer, name);
     setSelected(found ? { conv: found.id } : { contact: name });
   };
+  // Schnellsuche "chat philip" / "nachricht an philip …": open that chat, the text waits in the message box (not sent).
+  const [prefillN, setPrefillN] = useState(0);
+  usePendingAction(
+    "chat",
+    (action) => {
+      if (action.name === viewer) return;
+      chatPrefill = action.text ?? null;
+      openContact(action.name);
+      setPrefillN((n) => n + 1);
+    },
+    viewer === ME,
+  );
 
   return (
     <div className="content-shell ch-page">
@@ -212,10 +226,10 @@ export function ChatView({ viewer }: { viewer: string }) {
 
       <section className="ch-main">
         {current ? (
-          <ChatBlock key={current.id} conv={current} viewer={viewer} onToast={setToast} />
+          <ChatBlock key={`${current.id}-${prefillN}`} conv={current} viewer={viewer} onToast={setToast} />
         ) : draftWith ? (
           <ChatBlock
-            key={`draft-${draftWith}`}
+            key={`draft-${draftWith}-${prefillN}`}
             draft={draftWith}
             viewer={viewer}
             onToast={setToast}
@@ -936,6 +950,9 @@ function MessagePreview({ text }: { text: string }) {
  * button) opens "Taggen:" – no query: the last 3 used; typing narrows it. A picked tag goes in without the "@",
  * underlined (a mirror layer behind the transparent textarea draws the underline).
  */
+/** Text from a Schnellsuche command ("nachricht an … <text>"), taken by the next message box that opens. */
+let chatPrefill: string | null = null;
+
 function Composer({
   viewer,
   onSend,
@@ -949,7 +966,11 @@ function Composer({
   dropped: File[] | null;
   onDroppedTaken: () => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => {
+    const t = chatPrefill ?? "";
+    chatPrefill = null;
+    return t;
+  });
   // Attachments: picked (Hochladen / drop) → wizard per file → ready chips; failed ones stay with their error.
   const [files, setFiles] = useState<ChatFile[]>([]);
   const [failed, setFailed] = useState<{ name: string; mime: string; size: number; error: string }[]>([]);

@@ -1472,12 +1472,124 @@ function useWorkflowState() {
     setView("workflow");
   }
 
+  /** The Maklervereinbarung draft of the partner it belongs to (kept while another partner's workflow is open). */
+  function snapshotMakler() {
+    return {
+      done,
+      model,
+      billing,
+      payment,
+      delivery,
+      businessAmount,
+      frequency,
+      day,
+      month,
+      year,
+      dueDay,
+      dueMonth,
+      partnerId,
+      bankId,
+      paymentTerm,
+      invoiceNote,
+      customNote,
+      textBlock,
+      termsText,
+      termsOn,
+      activeDoc,
+      docsApproval,
+      docSignerPick,
+      signMode,
+      signFile,
+      signature,
+      consent,
+      signDay,
+      signMonth,
+      signYear,
+      winterSignDay,
+      winterSignMonth,
+      winterSignYear,
+      signApproval,
+      previewTab,
+      grantedBy,
+      requestedAt,
+      requestNote,
+      decisionNote,
+      decidedAt,
+      comments,
+      returnStep,
+      reviewStep,
+      activeStep,
+      signRequest: signRequestFor.current,
+      filled: filledMaklerFor.current,
+    };
+  }
+  type MaklerDraft = ReturnType<typeof snapshotMakler>;
+  const maklerDrafts = useRef(new Map<PartnerId, MaklerDraft>());
+  function restoreMakler(d: MaklerDraft) {
+    setDone(d.done);
+    setModel(d.model);
+    setBilling(d.billing);
+    setPayment(d.payment);
+    setDelivery(d.delivery);
+    setBusinessAmount(d.businessAmount);
+    setFrequency(d.frequency);
+    setDay(d.day);
+    setMonth(d.month);
+    setYear(d.year);
+    setDueDay(d.dueDay);
+    setDueMonth(d.dueMonth);
+    setPartnerId(d.partnerId);
+    setBankId(d.bankId);
+    setPaymentTerm(d.paymentTerm);
+    setInvoiceNote(d.invoiceNote);
+    setCustomNote(d.customNote);
+    setTextBlock(d.textBlock);
+    setTermsText(d.termsText);
+    setTermsOn(d.termsOn);
+    setActiveDoc(d.activeDoc);
+    setDocsApproval(d.docsApproval);
+    setDocSigner(d.docSignerPick);
+    setSignMode(d.signMode);
+    setSignFile(d.signFile);
+    setSignature(d.signature);
+    setConsent(d.consent);
+    setSignDay(d.signDay);
+    setSignMonth(d.signMonth);
+    setSignYear(d.signYear);
+    setWinterSignDay(d.winterSignDay);
+    setWinterSignMonth(d.winterSignMonth);
+    setWinterSignYear(d.winterSignYear);
+    setSignApproval(d.signApproval);
+    setPreviewTab(d.previewTab);
+    setGrantedBy(d.grantedBy);
+    setRequestedAt(d.requestedAt);
+    setRequestNote(d.requestNote);
+    setDecisionNote(d.decisionNote);
+    setDecidedAt(d.decidedAt);
+    setComments(d.comments);
+    setReturnStep(d.returnStep);
+    setReviewStep(d.reviewStep);
+    setActiveStep(d.activeStep);
+    signRequestFor.current = d.signRequest;
+    filledMaklerFor.current = d.filled;
+  }
+
   function prepareMakler() {
     const state = partnerFiles[filePartnerId];
-    const otherPartner = maklerDraftFor.current !== filePartnerId;
+    const previous = maklerDraftFor.current;
+    const otherPartner = previous !== filePartnerId;
     maklerDraftFor.current = filePartnerId;
     const valid = getPartner(filePartnerId).kind === "kunde" || Boolean(state?.maklerFinished);
-    if (otherPartner) resetMaklerDraft();
+    // Another partner: park the current draft (incl. a Freigabe still waiting) and bring back this partner's own one.
+    if (otherPartner) {
+      if (previous) maklerDrafts.current.set(previous as PartnerId, snapshotMakler());
+      const own = maklerDrafts.current.get(filePartnerId);
+      if (own && !valid) {
+        restoreMakler(own);
+        return;
+      }
+      resetMaklerDraft();
+    }
     if (valid) {
       const source = state?.sections ?? sections;
       const pickOf = (type: "phone" | "mail" | "post"): CommsPick | undefined => {
@@ -1666,6 +1778,43 @@ function useWorkflowState() {
       ?.cards.find((card) => card.id !== cardId && !card.empty)?.id ?? null;
     rewriteSection(area, (cards) => cards.filter((card) => card.id !== cardId));
     setStammdatenCardId((current) => (current === cardId ? leftover : current));
+  }
+
+  /**
+   * Löschen on the Profil while the Stammdaten workflow holds unsaved entries: the card goes from the sections, the
+   * workflow baseline and the published snapshot at once (and gets its Verlauf entry), so Abbrechen in the workflow
+   * cannot bring it back and the other drafts stay drafts.
+   */
+  function deleteStammdatenCardFinal(area: StammdatenAreaId, cardId: string) {
+    if (!stammdatenBaseline) return false;
+    const sectionId = sectionIdForArea(area);
+    const without = (list: Section[]) =>
+      list.map((section) => (section.id === sectionId ? { ...section, cards: section.cards.filter((card) => card.id !== cardId) } : section));
+    const before = stammdatenPublished ?? publishedSnapshot(stammdatenBaseline);
+    const after = without(before);
+    const live = currentVersion(versions);
+    const entries = historyFromStammdatenSave(before, after, {
+      number: latestLegalNumber(versions),
+      at: stamp(),
+      editor: EDITOR_ADVISOR,
+      vorname: live?.vorname || getPartner(filePartnerId).name.split(" ")[0] || "Julia",
+      nachname: live?.nachname || getPartner(filePartnerId).name.split(" ").at(-1) || "Atkinson",
+    });
+    setPartnerFiles((all) => {
+      const current = all[filePartnerId];
+      return {
+        ...all,
+        [filePartnerId]: {
+          ...current,
+          sections: without(current.sections),
+          stammdatenBaseline: current.stammdatenBaseline ? without(current.stammdatenBaseline) : null,
+          stammdatenPublished: after,
+        },
+      };
+    });
+    if (entries.length) setVersions((current) => current.concat(entries));
+    setStammdatenCardId((current) => (current === cardId ? null : current));
+    return true;
   }
 
   const viewingVersion = versions.find((version) => version.id === viewingVersionId) ?? latestEntry(versions);
@@ -2289,6 +2438,7 @@ function useWorkflowState() {
     patchStammdatenCard,
     addStammdatenCard,
     deleteStammdatenCard,
+    deleteStammdatenCardFinal,
     saveStammdaten,
     closeStammdaten,
     stammdatenDirty,

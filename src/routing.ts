@@ -341,6 +341,11 @@ export function hashToRoute(hash: string): Route {
     };
   }
   const last = parts[parts.length - 1] ?? "";
+  // Only a Maklervereinbarung link (person/<id>/maklervereinbarung/…, or an old bare step slug) opens the workflow;
+  // anything unknown or mistyped lands on the start page (HRM Dashboard) instead of Julia Atkinson's Maklervereinbarung.
+  const maklerLink =
+    parts[0] === "person" || (parts.length === 1 && (PANE_BY_SLUG.has(last) || STEP_BY_SLUG.has(last) || last === WORKFLOW));
+  if (!maklerLink) return { view: "manager", managerNav: { area: "hrm", tab: "dashboard" } };
   const pane = PANE_BY_SLUG.get(last);
   if (pane) return { view: "workflow", partnerId: partnerOf(parts), workflowPane: pane };
   const step = STEP_BY_SLUG.get(last);

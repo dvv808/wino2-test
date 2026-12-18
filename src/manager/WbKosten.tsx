@@ -80,11 +80,11 @@ export function KostenCard({ kosten, people, action }: { kosten: WbKosten; peopl
 }
 
 /** Euro / percent field in the workflow style with a fixed prefix or suffix. */
-function Affix({ value, onChange, prefix, suffix, label }: { value: string; onChange: (v: string) => void; prefix?: string; suffix?: string; label: string }) {
+function Affix({ value, onChange, prefix, suffix, label, onFocus, onBlur }: { value: string; onChange: (v: string) => void; prefix?: string; suffix?: string; label: string; onFocus?: () => void; onBlur?: () => void }) {
   return (
     <span className={`text-field wbw-affix${prefix ? " pre" : ""}`}>
       {prefix ? <i>{prefix}</i> : null}
-      <input aria-label={label} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} />
+      <input aria-label={label} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur} />
       {suffix ? <i>{suffix}</i> : null}
     </span>
   );
@@ -113,6 +113,8 @@ function MoneyInput({ value, onCommit, label }: { value: number; onCommit: (n: n
 export function KostenStep({ kosten, people, onChange }: { kosten: WbKosten; people: string[]; onChange: (k: WbKosten) => void }) {
   const [q, setQ] = useState("");
   const [info, setInfo] = useState(false);
+  // While typing, the Brutto field keeps the raw text (so "1250,50" can be typed); it is formatted again on leaving.
+  const [bruttoText, setBruttoText] = useState<string | null>(null);
   const rows = splitKosten(kosten, people);
   const sum = summe(rows);
   const shown = rows.filter((r) => !q || `${pnOf(r.name)} ${r.name}`.toLocaleLowerCase("de-AT").includes(q.toLocaleLowerCase("de-AT")));
@@ -128,7 +130,17 @@ export function KostenStep({ kosten, people, onChange }: { kosten: WbKosten; peo
         <h3>Ausbildungskosten Gesamt</h3>
         <label className="block">
           <span className="field-label">Gesamtkosten Brutto</span>
-          <Affix label="Gesamtkosten Brutto" prefix="€" value={kosten.brutto ? kosten.brutto.toLocaleString("de-DE") : ""} onChange={(v) => onChange({ ...kosten, brutto: Math.max(0, parse(v)) })} />
+          <Affix
+            label="Gesamtkosten Brutto"
+            prefix="€"
+            value={bruttoText ?? (kosten.brutto ? kosten.brutto.toLocaleString("de-DE", { maximumFractionDigits: 2 }) : "")}
+            onFocus={() => setBruttoText(kosten.brutto ? kosten.brutto.toLocaleString("de-DE", { maximumFractionDigits: 2 }) : "")}
+            onBlur={() => setBruttoText(null)}
+            onChange={(v) => {
+              setBruttoText(v);
+              onChange({ ...kosten, brutto: Math.max(0, Math.round(parse(v) * 100) / 100) });
+            }}
+          />
         </label>
         <label className="block">
           <span className="field-label">Kostenübernahme Winter (AG: Arbeitgeber)</span>
