@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { TableFilterButton, panelCount, panelMatches, sortRows, type PanelSection, type PanelValues, type SortState } from "./TableFilter";
 import { mePhoto } from "../photos";
 import * as a from "../assets/index";
 import { ColumnFilter, FilterSummary, filterInputProps, matchesFilter, type FilterGroup } from "../honorar/ColumnFilter";
@@ -77,6 +78,10 @@ export type DmsColumn<Row> = {
   headExtra?: ReactNode;
   /** Extra class on the header cell (e.g. room for a fold strip). */
   headClass?: string;
+  /** Filter panel (Figma Wino 23581:139685) instead of the plain ColumnFilter: sort, tick boxes, conditions, dates. */
+  panel?: PanelSection<Row>[];
+  /** No filter icon in the header (Figma "Kein Filter"); the text field stays. */
+  noFilter?: boolean;
 };
 
 /**
@@ -111,11 +116,23 @@ export function DmsTable<Row>({
   empty?: ReactNode;
 }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const shown = rows.filter((row) => columns.every((c) => matchesFilter(filters[c.key], c.text(row))));
+  const [panels, setPanels] = useState<Record<string, PanelValues>>({});
+  const [sort, setSort] = useState<SortState>(null);
+  const shown = sortRows(
+    rows.filter((row) => columns.every((c) => matchesFilter(filters[c.key], c.text(row)) && panelMatches(c.panel, panels[c.key], row))),
+    columns,
+    sort,
+  );
+  // FilterSummary counts every set panel filter as one entry next to the text filters.
+  const summary: Record<string, string> = { ...filters };
+  columns.forEach((c) => {
+    const n = panelCount(c.panel, panels[c.key]);
+    for (let i = 0; i < n; i++) summary[`${c.key}#${i}`] = "1";
+  });
   const set = (key: string) => (next: string) => setFilters((f) => ({ ...f, [key]: next }));
   return (
     <>
-      <FilterSummary filters={filters} shown={shown.length} total={rows.length} unit={unit} onReset={() => setFilters({})} />
+      <FilterSummary filters={summary} shown={shown.length} total={rows.length} unit={unit} onReset={() => { setFilters({}); setPanels({}); }} />
       <StickyScroll>
         <div
           className="hn-status-table dms-table"
@@ -129,7 +146,22 @@ export function DmsTable<Row>({
                 <span className="hn-st-label">
                   {c.label}
                   {c.headExtra}
-                  <ColumnFilter label={c.label} value={filters[c.key] ?? ""} samples={rows.map(c.text)} groups={c.groups?.(rows)} onChange={set(c.key)} />
+                  {c.noFilter ? null : c.panel ? (
+                    <TableFilterButton
+                      colKey={c.key}
+                      label={c.label}
+                      sections={c.panel}
+                      values={panels[c.key]}
+                      sort={sort}
+                      baseIndex={columns.find((col) => col.panel?.some((p) => p.kind === "sort"))?.key === c.key ? c.panel.findIndex((p) => p.kind === "sort") : undefined}
+                      onSave={(values, nextSort) => {
+                        setPanels((p) => ({ ...p, [c.key]: values }));
+                        if (nextSort !== "keep") setSort(nextSort);
+                      }}
+                    />
+                  ) : (
+                    <ColumnFilter label={c.label} value={filters[c.key] ?? ""} samples={rows.map(c.text)} groups={c.groups?.(rows)} onChange={set(c.key)} />
+                  )}
                 </span>
                 <input className="col-input" aria-label={`${c.label} filtern`} {...filterInputProps(filters[c.key], set(c.key))} />
               </div>

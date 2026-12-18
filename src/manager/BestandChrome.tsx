@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import * as a from "../assets/index";
 import { getKept, setKept } from "../lib/keptState";
 import type { ManagerNav } from "../routing";
-import { ModuleMenuGroups, ModuleMenuHead } from "./ModuleMenuGroups";
+import { ModuleMenuGroups, ModuleMenuHead, useHoverMenu } from "./ModuleMenuGroups";
 import { LogoButton, ProfileMenu, MeinBereichTab } from "../chrome";
 import { getPartner } from "../person/partners";
 import { useState } from "react";
@@ -260,6 +260,7 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
   const shown = current ?? last;
   const openWf = settings ? undefined : HRM_WORKFLOWS.find((wf) => wf.id === tab);
   const ref = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
+  const moduleHover = useHoverMenu(setMenu);
   const open = (m: HrmModule) => {
     setMenu(false);
     setLast(m);
@@ -279,7 +280,7 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
         Dashboard
       </button>
 
-      <div className="module-pick" ref={ref}>
+      <div className="module-pick" ref={ref} {...moduleHover}>
         <div className={`module-pill module-select${menu ? " open" : ""}${!settings && (current || openWf) ? " active" : ""}`}>
           <button type="button" className="module-select-label" onClick={() => (openWf ? onTab(openWf.id) : open(shown))}>
             Module
@@ -350,6 +351,7 @@ export function BestandModuleNav({ settings = false, notes = false, docs = false
   // The picked module shows in the pill; "Mitarbeiter anlegen" is an action, not a module.
   const [module, setModule] = useState<(typeof MODULE_ITEMS)[number]>("Weiterbildungen");
   const ref = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
+  const moduleHover = useHoverMenu(setMenu);
   return (
     <div className="module-nav">
       <button type="button" className={settings || notes || docs ? "module-pill" : "module-pill active"} onClick={onListen}>
@@ -357,7 +359,7 @@ export function BestandModuleNav({ settings = false, notes = false, docs = false
         Dashboard &amp; Listen
       </button>
 
-      <div className="module-pick" ref={ref}>
+      <div className="module-pick" ref={ref} {...moduleHover}>
         <div className={menu ? "module-pill module-select open" : "module-pill module-select"}>
           <span className="module-select-label">
             Module

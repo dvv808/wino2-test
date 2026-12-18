@@ -1,4 +1,6 @@
 import { isMobileNumber } from "./lib/phone";
+import { recordOpen } from "./home/kundenOpened";
+import { parkVertragTab } from "./home/vertragTabs";
 import {
   createContext,
   useContext,
@@ -1087,6 +1089,7 @@ function useWorkflowState() {
   function openPartner(id: PartnerId) {
     // An open file comes back where it was left; a newly opened one starts on its Dashboard.
     const wasOpen = openFileIds.includes(id);
+    recordOpen(id);
     ensureFileTab(id);
     setFilePartnerId(id);
     setPersonModule(wasOpen ? getKept<PersonModule>(`file.${id}.module`, "dashboard") : "dashboard");
@@ -1341,6 +1344,7 @@ function useWorkflowState() {
 
   /** Profil vs Workflows & To-Dos, still inside the person file. */
   function openPersonModule(module: PersonModule) {
+    parkVertragTab(filePartnerId);
     setPersonModule(module);
     setView("person");
   }

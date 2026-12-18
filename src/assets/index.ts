@@ -569,3 +569,16 @@ export { default as pdGuidedTour } from "./dashboard/guided-tour.svg";
 export { default as pdAvatarRings } from "./dashboard/avatar-rings.svg";
 export { default as pdAvatarDisc } from "./dashboard/avatar-disc.svg";
 export { default as pdAvatarWinter } from "./dashboard/avatar-winter.svg";
+/* Table filter panels (Figma Wino 23581:139685): sort, search, calendar, status, VIP and the Land flags. */
+export { default as tfSortAsc } from "./table-filter/sort-asc.svg";
+export { default as tfSortDesc } from "./table-filter/sort-desc.svg";
+export { default as tfSearch } from "./table-filter/search.svg";
+export { default as tfCalendar } from "./table-filter/calendar.svg";
+export { default as tfStatusAll } from "./table-filter/status-all.svg";
+export { default as tfStatusActive } from "./table-filter/status-active.svg";
+export { default as tfStatusInactive } from "./table-filter/status-inactive.svg";
+export { default as tfVip } from "./table-filter/vip.svg";
+export { default as tfFlagAt } from "./table-filter/flag-at.svg";
+export { default as tfFlagDe } from "./table-filter/flag-de.svg";
+export { default as tfFlagCh } from "./table-filter/flag-ch.svg";
+export { default as tfFlagIt } from "./table-filter/flag-it.svg";

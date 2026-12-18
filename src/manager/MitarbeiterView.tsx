@@ -1,6 +1,6 @@
 import * as a from "../assets/index";
 import { DokumentePage } from "../dms/DokumentePage";
-import { ModuleMenuGroups } from "./ModuleMenuGroups";
+import { ModuleMenuGroups, useHoverMenu } from "./ModuleMenuGroups";
 import { AufloesungWorkflow } from "./AufloesungWorkflow";
 import { BeschaeftigungWorkflow, beschStartOf } from "./BeschaeftigungWorkflow";
 import { OrganigrammWorkflow, isOrgArea } from "./OrganigrammWorkflow";
@@ -147,6 +147,7 @@ export function MitarbeiterView() {
   const [maModule, setMaModule] = useKeptState<MaModule>(`${kept}.module`, "Arbeitszeit & Kalender");
   const [moduleMenu, setModuleMenu] = useState(false);
   const moduleRef = useClickOutside<HTMLDivElement>(moduleMenu, () => setModuleMenu(false));
+  const moduleHover = useHoverMenu(setModuleMenu);
   const openModule = (m: MaModule) => {
     setMaModule(m);
     setModuleMenu(false);
@@ -261,7 +262,7 @@ export function MitarbeiterView() {
             </button>
           ))}
           {bewerber ? null : (
-          <div className="module-pick" ref={moduleRef}>
+          <div className="module-pick" ref={moduleRef} {...moduleHover}>
             <div className={`module-pill module-select${moduleMenu ? " open" : ""}${page === "Module" ? " active" : ""}`}>
               <button type="button" className="module-select-label" onClick={() => openModule(maModule)}>
                 Module

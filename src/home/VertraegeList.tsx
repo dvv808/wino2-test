@@ -8,7 +8,10 @@ import { TEAM } from "../manager/hrmTeam";
 import type { PartnerId } from "../person/partners";
 import { useWorkflow } from "../workflow";
 import { isInactive, isKunde, kuerzel } from "./kundenData";
-import { KundeAvatar, OFTEN } from "./KundenList";
+import { KundeAvatar } from "./KundenList";
+import { openedOf } from "./kundenOpened";
+import { openVertragTab } from "./vertragTabs";
+import { setTerminTabActive } from "../termine/termine";
 import { vertraegeRows, type Annahme, type Vertrag } from "./vertraegeData";
 
 /**
@@ -41,14 +44,22 @@ function Person({ name }: { name: string }) {
 /** `partner`: only that partner's contracts (partner file → Verträge → Vertragsliste), without the hot filters and the
     Versicherungsnehmer column. */
 export function VertraegeList({ partner }: { partner?: PartnerId } = {}) {
-  const { ashleyConverted, openFileIds, openPartner } = useWorkflow();
+  const { ashleyConverted, openPartner } = useWorkflow();
   const [hot, setHot] = useState<Hot | null>(null);
   const all = useMemo(() => vertraegeRows(ashleyConverted).filter((r) => !partner || r.kunde.id === partner), [ashleyConverted, partner]);
   const rows = all.filter((r) => {
     const id = r.kunde.id;
-    return hot === "zuletzt" ? !!id && openFileIds.includes(id) : hot === "haeufig" ? !!id && OFTEN.includes(id) : true;
+    // Same opening history as Kunden (kundenOpened.ts): opened at all / opened 8 times or more.
+    return hot === "zuletzt" ? !!openedOf(id) : hot === "haeufig" ? (openedOf(id)?.count ?? 0) >= 8 : true;
   });
   const open = (r: Vertrag) => r.kunde.id && openPartner(r.kunde.id);
+  // The open icon: the Vertrag as its own tab in the Versicherungsnehmer's file (Figma Wino 8940:68764).
+  const openVertrag = (r: Vertrag) => {
+    if (!r.kunde.id) return;
+    openPartner(r.kunde.id);
+    setTerminTabActive(r.kunde.id, false);
+    openVertragTab(r.kunde.id, r.key);
+  };
 
   const allColumns: DmsColumn<Vertrag>[] = [
     {
@@ -64,7 +75,7 @@ export function VertraegeList({ partner }: { partner?: PartnerId } = {}) {
             <br />
             {r.polizze}
           </span>
-          <button type="button" className="cell-open" aria-label={`Vertrag ${r.id} öffnen`} onClick={() => open(r)}>
+          <button type="button" className="cell-open" aria-label={`Vertrag ${r.id} öffnen`} onClick={() => openVertrag(r)}>
             <img src={a.openTab} alt="" width={16} height={16} />
           </button>
         </div>

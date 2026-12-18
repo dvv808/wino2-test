@@ -1,5 +1,5 @@
 import * as a from "../assets/index";
-import { ModuleMenuGroups } from "../manager/ModuleMenuGroups";
+import { ModuleMenuGroups, useHoverMenu } from "../manager/ModuleMenuGroups";
 import { AdminTab, FileTabs, LogoButton, ProfileMenu } from "../chrome";
 import { Icon, useClickOutside } from "../ui";
 import { useWorkflow } from "../workflow";
@@ -96,6 +96,7 @@ export function MeinBereichView() {
   const [lastModule, setLastModule] = useKeptState<MbModule>("meinBereich.module", mbModule ?? "Beantragungen");
   const [moduleMenu, setModuleMenu] = useState(false);
   const moduleRef = useClickOutside<HTMLDivElement>(moduleMenu, () => setModuleMenu(false));
+  const moduleHover = useHoverMenu(setModuleMenu);
   const openModule = (m: MbModule) => {
     setLastModule(m);
     setModuleMenu(false);
@@ -202,7 +203,7 @@ export function MeinBereichView() {
             <Fragment key={item.label}>
               {/* Module ▾ sits before Dokumente, as in the Mitarbeiter tab. */}
               {area === "Mein Bereich" && item.label === "Dokumente" ? (
-                <div className="module-pick" ref={moduleRef}>
+                <div className="module-pick" ref={moduleRef} {...moduleHover}>
                   <div className={`module-pill module-select${moduleMenu ? " open" : ""}${mbModule ? " active" : ""}`}>
                     <button type="button" className="module-select-label" onClick={() => openModule(shownModule)}>
                       Module

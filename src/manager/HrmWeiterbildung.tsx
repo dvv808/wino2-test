@@ -287,6 +287,19 @@ export function HrmWeiterbildung({ own, onReisen }: { own?: TeamMember; onReisen
           </button>
         </div>
       ) : null}
+      {/* One button opens / closes every Mitarbeiter at once instead of clicking each chevron. */}
+      <div className="hz-expand-bar">
+        {(() => {
+          const keys = rows.map((p) => p.m.name);
+          const allOpen = keys.length > 0 && keys.every((k) => open.has(k));
+          return (
+            <button type="button" className="mb-ant-reset" onClick={() => setOpen(allOpen ? new Set() : new Set(keys))}>
+              <img src={a.shelveToggle} alt="" width={16} height={16} className={allOpen ? "hz-shelve flip" : "hz-shelve"} />
+              {allOpen ? "Alle zuklappen" : "Alle aufklappen"}
+            </button>
+          );
+        })()}
+      </div>
       <FilterSummary filters={filters} shown={rows.length} total={all.length} unit="Mitarbeiter" onReset={() => setFilters({})} />
       <div className="hz-table wb-table">
         <StickyScroll>

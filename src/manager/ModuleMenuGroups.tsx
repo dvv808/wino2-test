@@ -1,8 +1,28 @@
 import type React from "react";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import * as a from "../assets/index";
 import { Icon, useClickOutside } from "../ui";
 import { MODULE_GROUPS, MODULE_ICON, moduleMenuLabel, type HrmModule } from "./hrmModules";
+
+/**
+ * Every Module ▾ menu opens on hover (no click needed) and closes shortly after the pointer leaves pill and menu,
+ * so lists can be switched with one click. Spread the result on the `.module-pick` wrapper. Touch / click on the
+ * chevron still toggles it.
+ */
+export function useHoverMenu(setOpen: (open: boolean) => void) {
+  const timer = useRef<number | undefined>(undefined);
+  const clear = () => window.clearTimeout(timer.current);
+  return {
+    onMouseEnter: () => {
+      clear();
+      setOpen(true);
+    },
+    onMouseLeave: () => {
+      clear();
+      timer.current = window.setTimeout(() => setOpen(false), 180);
+    },
+  };
+}
 
 /** A Module ▾ section caption: 11px uppercase text (Figma Wino 23264:260523). */
 export function ModuleMenuHead({ label, i = 0 }: { label: string; icon?: string; i?: number }) {
@@ -44,13 +64,14 @@ export function ModulePick<T extends string>({ title, items, active, onPick }: {
   const [last, setLast] = useState<T>(active ?? items[0].id);
   const shown = items.find((t) => t.id === (active ?? last)) ?? items[0];
   const ref = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
+  const hover = useHoverMenu(setMenu);
   const open = (id: T) => {
     setMenu(false);
     setLast(id);
     onPick(id);
   };
   return (
-    <div className="module-pick" ref={ref}>
+    <div className="module-pick" ref={ref} {...hover}>
       <div className={`module-pill module-select${menu ? " open" : ""}${active ? " active" : ""}`}>
         <button type="button" className="module-select-label" onClick={() => open(shown.id)}>
           Module

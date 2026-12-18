@@ -1,6 +1,8 @@
 import { questMonsters } from "./questMonsters";
 import { StyleTrial } from "./person/StyleTrial";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { closeVertragTab, openVertragTab, parkVertragTab, useVertragTabs, vertragTabsOf } from "./home/vertragTabs";
+import { vertraegeRows } from "./home/vertraegeData";
 import { closeTerminTab, findTermin, openTerminTab, setTerminTabActive, terminTabOf, useTermine } from "./termine/termine";
 import { iso as isoDay } from "./home/calendar/calendarData";
 import { mePhoto } from "./photos";
@@ -788,12 +790,15 @@ export function WorkflowDockTab({
   kicker,
   name,
   icon = a.workflow,
+  logo,
   active = false,
   onActivate,
   onClose,
 }: {
   kicker: string;
   name: string;
+  /** Vertrag tabs: the Versicherer logo in a small white box before the Sparte (Figma Wino 8940:68764). */
+  logo?: string;
   /** Tab glyph (default the workflow icon; a Termin tab shows the calendar). */
   icon?: string;
   active?: boolean;
@@ -808,7 +813,14 @@ export function WorkflowDockTab({
         <span className="workflow-main">
           <Icon src={icon} size={24} />
           <span className="workflow-copy">
-            <small>{kicker}</small>
+            <small>
+              {logo ? (
+                <span className="workflow-logo">
+                  <img src={logo} alt="" width={15} height={15} />
+                </span>
+              ) : null}
+              {kicker}
+            </small>
             <strong>{name}</strong>
           </span>
         </span>
@@ -845,6 +857,7 @@ export function WorkflowDock() {
     closePruefung,
     openPersonModule,
     personModule,
+    ashleyConverted,
   } = useWorkflow();
   const pruefList = usePruefungen();
   const pruefDraft = draftFor(pruefList, filePartnerId);
@@ -855,14 +868,20 @@ export function WorkflowDock() {
   const terminActive = !!terminTab?.active && view === "person";
   const leaveTermin = (go: () => void) => () => {
     setTerminTabActive(filePartnerId, false);
+    parkVertragTab(filePartnerId);
     go();
   };
+  // Verträge opened from the Vertragsliste (Figma Wino 8940:68764): one tab each.
+  useVertragTabs();
+  const vertragTabs = vertragTabsOf(filePartnerId);
+  const vertragRows = vertragTabs.keys.length ? vertraegeRows(ashleyConverted) : [];
 
   const tabs: {
     id: string;
     kicker: string;
     icon?: string;
     name?: string;
+    logo?: string;
     active: boolean;
     onActivate: () => void;
     onClose: () => void;
@@ -915,10 +934,29 @@ export function WorkflowDock() {
       icon: a.calendar,
       active: terminActive,
       onActivate: () => {
-        if (terminTab) openTerminTab(filePartnerId, terminTab.id);
         openPersonModule(personModule);
+        if (terminTab) openTerminTab(filePartnerId, terminTab.id);
       },
       onClose: () => closeTerminTab(filePartnerId),
+    });
+  }
+
+  for (const key of vertragTabs.keys) {
+    const v = vertragRows.find((r) => r.key === key);
+    if (!v) continue;
+    tabs.push({
+      id: `vertrag-${key}`,
+      kicker: v.sparte,
+      name: v.polizze,
+      icon: a.bestandFiles,
+      logo: v.logo,
+      active: vertragTabs.active === key && view === "person" && !terminActive,
+      onActivate: () => {
+        openPersonModule(personModule);
+        setTerminTabActive(filePartnerId, false);
+        openVertragTab(filePartnerId, key);
+      },
+      onClose: () => closeVertragTab(filePartnerId, key),
     });
   }
 
@@ -931,6 +969,7 @@ export function WorkflowDock() {
           key={tab.id}
           kicker={tab.kicker}
           icon={tab.icon}
+          logo={tab.logo}
           name={tab.name ?? personName}
           active={tab.active}
           onActivate={tab.active ? undefined : tab.onActivate}

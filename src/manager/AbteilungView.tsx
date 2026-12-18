@@ -3,7 +3,7 @@ import { NotizenPage } from "../notes/NotizenPage";
 import { useKeptState } from "../lib/keptState";
 import { TerminView, useTerminDock } from "../termine/TerminView";
 import { DokumentePage } from "../dms/DokumentePage";
-import { ModuleMenuGroups } from "./ModuleMenuGroups";
+import { ModuleMenuGroups, useHoverMenu } from "./ModuleMenuGroups";
 import * as a from "../assets/index";
 import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
 import { HonorarSideContext } from "../honorar/ui";
@@ -45,6 +45,7 @@ export function AbteilungView() {
   const [mod, setMod] = useKeptState<HrmModule>(`abt.${abteilungId}.module`, "Beantragungen");
   const [menu, setMenu] = useState(false);
   const moduleRef = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
+  const moduleHover = useHoverMenu(setMenu);
   const openModule = (m: HrmModule) => {
     setMod(m);
     setMenu(false);
@@ -97,7 +98,7 @@ export function AbteilungView() {
               {item.label}
             </button>
           ))}
-          <div className="module-pick" ref={moduleRef}>
+          <div className="module-pick" ref={moduleRef} {...moduleHover}>
             <div className={`module-pill module-select${menu ? " open" : ""}${page === "Module" ? " active" : ""}`}>
               <button type="button" className="module-select-label" onClick={() => openModule(mod)}>
                 Module

@@ -50,6 +50,8 @@ import { GlobalSearch } from "../search/GlobalSearch";
 import { NotizenPage } from "../notes/NotizenPage";
 import { DokumentePage } from "../dms/DokumentePage";
 import { VertraegeList } from "../home/VertraegeList";
+import { VertragPage } from "../home/VertragPage";
+import { parkVertragTab, useVertragTabs, vertragTabsOf } from "../home/vertragTabs";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
 import { ModulePick } from "../manager/ModuleMenuGroups";
 import type { PersonModule } from "../routing";
@@ -152,8 +154,9 @@ const SIDE_AREAS = [
 function PersonAreaNav() {
   const { personModule, openPersonModule, filePartnerId } = useWorkflow();
   useTermine();
-  // While the Termin dock tab is in front, no app tab is active.
-  const terminOn = !!terminTabOf(filePartnerId)?.active;
+  // While the Termin or a Vertrag dock tab is in front, no app tab is active.
+  useVertragTabs();
+  const terminOn = !!terminTabOf(filePartnerId)?.active || !!vertragTabsOf(filePartnerId).active;
   const app = terminOn ? null : appOf(personModule, filePartnerId);
   const target: Partial<Record<PartnerApp, PersonModule>> = { Person: "profil", "Verträge": "vertragsliste" };
   return (
@@ -175,7 +178,10 @@ function PersonAreaNav() {
                       openPersonModule(getKept<PersonModule>(`file.${filePartnerId}.app.${area}`, target[area]!));
                     }
                   : terminOn && area === appOf(personModule, filePartnerId)
-                    ? () => setTerminTabActive(filePartnerId, false)
+                    ? () => {
+                        setTerminTabActive(filePartnerId, false);
+                        parkVertragTab(filePartnerId);
+                      }
                     : undefined
               }
             >
@@ -495,6 +501,8 @@ export function PersonPage() {
   } = useWorkflow();
   useTermine();
   const terminTab = terminTabOf(filePartnerId);
+  useVertragTabs();
+  const vertragOpen = terminTab?.active ? null : vertragTabsOf(filePartnerId).active;
   // Dokumente · Notizen · Mail · Workflows opened from an app other than Person show only that app's content
   // (filter bubble "Verträge ×"); the bubble comes back on whenever another app or file is opened.
   const scopeApp = appOf(personModule, filePartnerId);
@@ -594,10 +602,12 @@ export function PersonPage() {
         {personName === "Julia Atkinson" ? <span className="pt-new-look" hidden /> : null}
         {personName === "Julia Atkinson" ? <StyleTrial /> : null}
         <PersonAreaNav />
-        {terminTab?.active ? null : <PersonModuleNav />}
+        {terminTab?.active || vertragOpen ? null : <PersonModuleNav />}
 
         {terminTab?.active ? (
           <TerminView key={`termin-${filePartnerId}`} tabKey={filePartnerId} partnerId={filePartnerId} />
+        ) : vertragOpen ? (
+          <VertragPage key={`vertrag-${vertragOpen}`} vertragKey={vertragOpen} />
         ) : personModule === "dashboard" ? (
           <PartnerDashboard key={filePartnerId} familyCards={familyCards} holdingName={holdingName} />
         ) : personModule === "kommunikation" ? (

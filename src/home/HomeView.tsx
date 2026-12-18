@@ -6,9 +6,11 @@ import * as a from "../assets/index";
 import { KalenderPage } from "./calendar/KalenderPage";
 import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
 import { ConstructionArt } from "../mein-bereich/MeinBereichView";
-import { Icon } from "../ui";
+import { Icon, useClickOutside } from "../ui";
+import { ModuleMenuHead, useHoverMenu } from "../manager/ModuleMenuGroups";
 import { useWorkflow } from "../workflow";
 import { HomeWorkflows } from "./HomeWorkflows";
+import { AngeboteList } from "./AngeboteList";
 import { KundenList } from "./KundenList";
 import { VersichererList } from "./VersichererList";
 import { VertraegeList } from "./VertraegeList";
@@ -20,7 +22,7 @@ import { ME, unreadOf, useChat } from "../chat/chatStore";
 import { member, slugOf } from "../manager/hrmTeam";
 import { contactOf } from "../manager/MitarbeiterCard";
 import { KommunikationPage } from "../person/KommunikationPage";
-import { useEffect } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { getKept, setKept } from "../lib/keptState";
 import { ringCall } from "../call/callStore";
 
@@ -84,6 +86,7 @@ export function HomeView() {
   const kunden = area === "Bestand" && page === "Kunden";
   const vertraege = area === "Bestand" && page === "Verträge";
   const versicherer = area === "Bestand" && page === "Versicherer";
+  const angebote = area === "Bestand" && page === "Angebote";
   const workflows = area === "Planner" && page === "Workflows";
   const kalender = area === "Planner" && page === "Kalender";
   const chat = area === "Kommunikation" && page === "Chat";
@@ -164,7 +167,16 @@ export function HomeView() {
 
         <>
         <div className="module-nav">
-          {PAGES[area].filter((item) => !GROUPED.includes(item.label)).map((item) => (
+          {area === "Bestand" ? (
+            <>
+              <span className="module-pill-wrap">
+                {pill(PAGES.Bestand[0])}
+                <span className="module-divider" aria-hidden />
+              </span>
+              <BestandModules page={page} onPick={(label) => setHomeNav({ area, page: label })} />
+            </>
+          ) : null}
+          {(area === "Bestand" ? [] : PAGES[area]).filter((item) => !GROUPED.includes(item.label)).map((item) => (
             <span className="module-pill-wrap" key={item.label}>
             {pill(item)}
             {/* Figma: a divider between Schnellsuche and the Bestand lists. */}
@@ -199,6 +211,10 @@ export function HomeView() {
         ) : versicherer ? (
           <div className="content-shell kd-shell">
             <VersichererList />
+          </div>
+        ) : angebote ? (
+          <div className="content-shell kd-shell">
+            <AngeboteList />
           </div>
         ) : kalender ? (
           <KalenderPage />
@@ -238,6 +254,79 @@ export function HomeView() {
         )}
         </>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Bestand third nav: Schnellsuche, then Module ▾ like HRM (two columns): the lists Kunden … Objekte on the left,
+ * Workflows on the right (Partner anlegen starts the create flow; it used to be a button on the Kunden page).
+ */
+function BestandModules({ page, onPick }: { page: string; onPick: (label: string) => void }) {
+  const { openPartnerCreate } = useWorkflow();
+  const [menu, setMenu] = useState(false);
+  const lists = PAGES.Bestand.slice(1);
+  const current = lists.find((p) => p.label === page);
+  const [last, setLast] = useState(current?.label ?? "Kunden");
+  const shown = current ?? lists.find((p) => p.label === last) ?? lists[0];
+  const ref = useClickOutside<HTMLDivElement>(menu, () => setMenu(false));
+  const moduleHover = useHoverMenu(setMenu);
+  const open = (label: string) => {
+    setMenu(false);
+    setLast(label);
+    onPick(label);
+  };
+  // ‹ › on hover: step through the lists with single clicks (wraps around); the menu stays open and follows.
+  const step = (by: number) => {
+    const i = lists.findIndex((p) => p.label === shown.label);
+    const next = lists[(i + by + lists.length) % lists.length].label;
+    setLast(next);
+    onPick(next);
+  };
+  return (
+    <div className="module-pick" ref={ref} {...moduleHover}>
+      <div className={`module-pill module-select${menu ? " open" : ""}${current ? " active" : ""}`}>
+        <button type="button" className="module-select-label" onClick={() => open(shown.label)}>
+          Module
+        </button>
+        <div className="module-select-value">
+          <button type="button" className="module-step prev" aria-label="Vorherige Liste" onClick={() => step(-1)}>
+            <Icon src={a.chevronDown} size={14} />
+          </button>
+          <button type="button" className="module-select-open" onClick={() => open(shown.label)}>
+            <Icon src={shown.icon} size={24} />
+            <span className="module-select-text" title={shown.label}>{shown.label}</span>
+          </button>
+          <button type="button" className="module-step next" aria-label="Nächste Liste" onClick={() => step(1)}>
+            <Icon src={a.chevronDown} size={14} />
+          </button>
+          <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            <Icon src={a.chevronDown} size={16} />
+          </button>
+        </div>
+      </div>
+      {menu ? (
+        <div className="module-menu two-col" role="menu">
+          <div className="module-menu-col">
+            <ModuleMenuHead label="Listen" i={0} />
+            {lists.map((item, i) => (
+              <button type="button" role="menuitem" key={item.label} className={item.label === page ? "module-menu-item active" : "module-menu-item"} style={{ "--i": i + 1 } as CSSProperties} onClick={() => open(item.label)}>
+                <Icon src={item.icon} size={24} />
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <span className="module-menu-vline" aria-hidden />
+          <div className="module-menu-col">
+            <ModuleMenuHead label="Workflows" i={1} />
+            <button type="button" role="menuitem" style={{ "--i": 2 } as CSSProperties} className="module-menu-wf" onClick={() => { setMenu(false); openPartnerCreate(); }}>
+              <Icon src={a.mmPartnerAdd} size={24} />
+              Partner anlegen
+              <Icon src={a.mmArrowLink} size={24} className="module-menu-wf-go" />
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

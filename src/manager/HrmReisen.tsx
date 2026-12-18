@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import * as a from "../assets/index";
 import audiLogo from "../assets/reisen/audi.svg";
 import dotInfo from "../assets/reisen/dot-info.svg";
@@ -121,6 +121,21 @@ function StopLine({ stop }: { stop: Stop }) {
 
 /** `own`: the user's own trips (Mein Bereich → Listen → Reisen): only that person, open on the current year, no
  *  "open in the Mitarbeiter tab" (the prototype user is not in the HRM team). */
+/** Renders its rows once they come within a screen of the viewport (a placeholder of about their height before);
+    once drawn they stay. Keeps "Alle aufklappen" fast with thousands of trips. */
+function LazyRows({ estimate, children }: { estimate: number; children: () => ReactNode }) {
+  const [shown, setShown] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (shown || !el) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setShown(true), { rootMargin: "800px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown]);
+  return shown ? <>{children()}</> : <div ref={ref} style={{ height: estimate }} aria-hidden />;
+}
+
 export function HrmReisen({ own }: { own?: TeamMember } = {}) {
   const { openMitarbeiter } = useWorkflow();
   const [hot, setHot] = useState<HotId | null>(null);
@@ -250,6 +265,20 @@ export function HrmReisen({ own }: { own?: TeamMember } = {}) {
           </button>
         </div>
       ) : null}
+      {/* One button opens / closes every Mitarbeiter, Jahr and Monat at once instead of clicking each chevron (the trips of a month
+          are drawn once it scrolls near the screen, LazyRows, so thousands of rows open without a hang). */}
+      <div className="hz-expand-bar">
+        {(() => {
+          const keys = rows.flatMap((p) => [p.m.name, ...p.years.flatMap((y) => [`${p.m.name}|${y.year}`, ...y.months.map((mo) => `${p.m.name}|${y.year}|${mo.month}`)])]);
+          const allOpen = keys.length > 0 && keys.every((k) => open.has(k));
+          return (
+            <button type="button" className="mb-ant-reset" onClick={() => setOpen(allOpen ? new Set() : new Set(keys))}>
+              <img src={a.shelveToggle} alt="" width={16} height={16} className={allOpen ? "hz-shelve flip" : "hz-shelve"} />
+              {allOpen ? "Alle zuklappen" : "Alle aufklappen"}
+            </button>
+          );
+        })()}
+      </div>
       <FilterSummary filters={filters} shown={rows.length} total={all.length} unit="Mitarbeiter" onReset={() => setFilters({})} />
       <div className="hz-table hr-table">
         <StickyScroll>
@@ -298,8 +327,9 @@ export function HrmReisen({ own }: { own?: TeamMember } = {}) {
                       summe: <span className="hr-strong">{euro(p.jahr?.summe ?? 0)}</span>,
                     }, PERSON_SPANS)}
                   </div>
-                  {pOpen
-                    ? p.years.map((y) => {
+                  {pOpen ? (
+                    <LazyRows estimate={p.years.reduce((h, y) => h + 56 + (open.has(`${p.m.name}|${y.year}`) ? y.months.length * 56 : 0), 0)}>
+                    {() => p.years.map((y) => {
                         const yKey = `${p.m.name}|${y.year}`;
                         const yOpen = open.has(yKey);
                         return (
@@ -346,8 +376,9 @@ export function HrmReisen({ own }: { own?: TeamMember } = {}) {
                                           summe: euro(mo.summe),
                                         }, GROUP_SPANS)}
                                       </div>
-                                      {mOpen
-                                        ? shown.map((r, i) => (
+                                      {mOpen ? (
+                                        <LazyRows estimate={shown.length * 72 + 48}>
+                                        {() => (<>{shown.map((r, i) => (
                                             <div key={r.id} className={`hn-st-row hr-row trip${i === 0 ? " first" : ""}${i === shown.length - 1 ? " last" : ""}`} role="row">
                                               {cells({
                                                 // One tall Jahr/Monat cell for the whole month (Figma): the label only on the first trip.
@@ -411,9 +442,8 @@ export function HrmReisen({ own }: { own?: TeamMember } = {}) {
                                                 ),
                                               })}
                                             </div>
-                                          ))
-                                        : null}
-                                      {mOpen && shown.length ? (
+                                          ))}
+                                      {shown.length ? (
                                         // Sum of the month (Figma: gradient cards under the number columns).
                                         <div className="hn-st-row hr-row total" role="row">
                                           {cells({
@@ -430,6 +460,8 @@ export function HrmReisen({ own }: { own?: TeamMember } = {}) {
                                             summe: euro(shown.reduce((sum, r) => sum + r.summe, 0)),
                                           })}
                                         </div>
+                                      ) : null}</>)}
+                                        </LazyRows>
                                       ) : null}
                                     </div>
                                   );
@@ -437,8 +469,9 @@ export function HrmReisen({ own }: { own?: TeamMember } = {}) {
                               : null}
                           </div>
                         );
-                      })
-                    : null}
+                      })}
+                    </LazyRows>
+                  ) : null}
                 </div>
               );
             })}
