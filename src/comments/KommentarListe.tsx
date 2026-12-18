@@ -78,7 +78,7 @@ export function KommentarListe() {
         <header className="rn-head">
           <h1>Kommentare</h1>
           <p>
-            Alles, was im Kommentar-Modus gesetzt wurde (Taste C oder „Kommentieren“ unten links). „Seite öffnen“ führt direkt zur Stelle.
+            Alles, was im Kommentar-Modus gesetzt wurde (Taste C oder das Sprechblasen-Symbol unten links). „Seite öffnen“ führt direkt zur Stelle.
           </p>
           <p className={`cm-admin-sync ${sync}`}>
             {!remote

@@ -8,6 +8,13 @@ export type Release = { datum: string; titel: string; punkte: ReleasePunkt[] };
 
 export const RELEASES: Release[] = [
   {
+    datum: "18.12.2026",
+    titel: "Kommentar-Modus",
+    punkte: [
+      "Kommentar-Modus: Der Knopf unten links ist jetzt nur noch ein rundes Symbol (Sprechblase). Ein Klick darauf oder die Taste C startet den Modus wie bisher.",
+    ],
+  },
+  {
     datum: "17.12.2026",
     titel: "Kommentar-Modus",
     punkte: [

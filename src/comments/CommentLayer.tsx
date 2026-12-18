@@ -321,9 +321,9 @@ export function CommentLayer() {
         onClick={() => (on ? stop() : start())}
         title={on ? "Kommentar-Modus beenden (C oder Esc)" : "Kommentar-Modus (C)"}
         aria-pressed={on}
+        aria-label={on ? "Kommentar-Modus beenden" : "Kommentar-Modus"}
       >
         <img src={a.comment} alt="" width={18} height={18} />
-        {on ? "Kommentieren beenden" : "Kommentieren"}
         {here.length ? <span className="cm-count">{here.length}</span> : null}
       </button>
 

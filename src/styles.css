@@ -35404,16 +35404,16 @@ html.cm-on .cm-root, html.cm-on .cm-root * { cursor: auto !important; }
 html.cm-on .cm-root :is(button, a), html.cm-on .cm-root :is(button, a) * { cursor: pointer !important; }
 html.cm-on .cm-root :is(textarea, input) { cursor: text !important; }
 .cm-toggle {
-  position: fixed; z-index: 1200; left: 20px; bottom: 20px; display: flex; align-items: center; gap: 8px; height: 40px;
-  padding: 0 16px 0 12px; border: 1px solid #baccd5; border-radius: 32px; background: #fff; color: #313537;
+  position: fixed; z-index: 1200; left: 20px; bottom: 20px; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  padding: 0; border: 1px solid #baccd5; border-radius: 32px; background: #fff; color: #313537;
   font: inherit; font-size: 13px; font-weight: 500; box-shadow: 0 7px 24px rgba(175, 192, 204, 0.7); cursor: pointer;
 }
 .cm-toggle:hover { background: #ebf1f5; }
 .cm-toggle.on { background: linear-gradient(180deg, #313537 0%, #444f56 100%); border-color: #313537; color: #fff; }
 .cm-toggle.on img { filter: brightness(0) invert(1); }
-.cm-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #2b7396; color: #fff; font-size: 11px; line-height: 20px; text-align: center; }
+.cm-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #2b7396; color: #fff; font-size: 11px; line-height: 20px; text-align: center; }
 .cm-hint {
-  position: fixed; z-index: 1200; bottom: 20px; left: 232px; display: flex; align-items: center; gap: 10px; height: 40px; box-sizing: border-box;
+  position: fixed; z-index: 1200; bottom: 20px; left: 72px; display: flex; align-items: center; gap: 10px; height: 40px; box-sizing: border-box;
   padding: 0 7px 0 16px; border-radius: 32px; background: #313537; color: #fff; font-size: 13px;
   box-shadow: 0 7px 24px rgba(49, 53, 55, 0.35); white-space: nowrap;
 }
