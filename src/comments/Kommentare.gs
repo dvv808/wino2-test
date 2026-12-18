@@ -41,10 +41,15 @@ function handle_(req) {
     if (action === "add") {
       if (!c.id || !c.text) return out_({ ok: false, error: "leer" });
       if (findRow_(sh, c.id) < 0) {
-        sh.appendRow([
-          c.id, c.erstellt || now, c.autor || "", c.seite || "", c.text, "offen", "[]",
-          c.element || "", c.fx || 0, c.fy || 0, c.x || 0, c.y || 0, c.kontext || "", now,
-        ]);
+        // The new row is formatted as plain text first, so text starting with =, +, - or @ never becomes a formula.
+        const next = sh.getLastRow() + 1;
+        if (next > sh.getMaxRows()) sh.insertRowAfter(sh.getMaxRows());
+        const rng = sh.getRange(next, 1, 1, COLS.length);
+        rng.setNumberFormat("@");
+        rng.setValues([[
+          str_(c.id), str_(c.erstellt || now), str_(c.autor), str_(c.seite), str_(c.text), "offen", "[]",
+          str_(c.element), Number(c.fx) || 0, Number(c.fy) || 0, Number(c.x) || 0, Number(c.y) || 0, str_(c.kontext), now,
+        ]]);
       }
     } else {
       const row = findRow_(sh, req.id);
@@ -58,7 +63,7 @@ function handle_(req) {
       } else if (action === "status") {
         sh.getRange(row, COLS.indexOf("status") + 1).setValue(req.status === "erledigt" ? "erledigt" : "offen");
       } else if (action === "edit") {
-        sh.getRange(row, COLS.indexOf("text") + 1).setValue(String(req.text || ""));
+        sh.getRange(row, COLS.indexOf("text") + 1).setNumberFormat("@").setValue(str_(req.text));
       } else if (action === "delete") {
         sh.deleteRow(row);
         return out_({ ok: true, comments: readAll_(sh) });
@@ -101,6 +106,10 @@ function findRow_(sh, id) {
   const ids = sh.getRange(2, 1, last - 1, 1).getValues();
   for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
   return -1;
+}
+
+function str_(v) {
+  return v == null ? "" : String(v);
 }
 
 function parse_(v) {

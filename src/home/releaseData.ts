@@ -11,6 +11,8 @@ export const RELEASES: Release[] = [
     datum: "18.12.2026",
     titel: "Kommentar-Modus",
     punkte: [
+      "Kommentar-Modus: Kommentare gehen nicht mehr verloren, wenn die Verbindung kurz weg ist. Sie werden gesendet, sobald sie wieder steht; bis dahin zeigt die Leiste unten „Änderungen nicht gesendet“.",
+      "Kommentar-Modus: Rückgängig nach dem Löschen stellt jetzt auch die Antworten wieder her, und nach Esc im Kommentarfeld lassen sich sofort neue Kommentare setzen.",
       "Kommentar-Modus: Der Knopf unten links ist jetzt nur noch ein rundes Symbol (Sprechblase). Ein Klick darauf oder die Taste C startet den Modus wie bisher.",
     ],
   },

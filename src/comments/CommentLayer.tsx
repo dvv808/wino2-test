@@ -101,7 +101,7 @@ function place(card: HTMLElement, x: number, y: number) {
 }
 
 export function CommentLayer() {
-  const { comments, sync } = useComments();
+  const { comments, sync, unsent } = useComments();
   const [on, setOn] = useState(false);
   const [route, setRoute] = useState(() => window.location.hash || "#/");
   const [askWho, setAskWho] = useState(false);
@@ -139,6 +139,7 @@ export function CommentLayer() {
     const onHash = () => {
       setRoute(window.location.hash || "#/");
       setDraft(null);
+      setDraftText("");
       setOpenId((id) => (pendingRef.current === id ? id : null));
     };
     window.addEventListener("hashchange", onHash);
@@ -163,7 +164,8 @@ export function CommentLayer() {
     if (!pending) return;
     const k = comments.find((c) => c.id === pending);
     if (!k) {
-      if (sync !== "laden" && comments.length) {
+      // Only once the list is really loaded (connected or local); without a valid code the dialog asks first.
+      if (sync === "verbunden" || sync === "lokal") {
         setSnack({ message: "Dieser Kommentar wurde inzwischen gelöscht." });
         setPending(null);
       }
@@ -185,6 +187,7 @@ export function CommentLayer() {
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) {
         if (e.key === "Escape" && inLayer(e.target)) {
           setDraft(null);
+          setDraftText("");
           setOpenId(null);
         }
         return;
@@ -196,6 +199,7 @@ export function CommentLayer() {
       } else if (e.key === "Escape" && on) {
         if (state.current.draft || state.current.openId) {
           setDraft(null);
+          setDraftText("");
           setOpenId(null);
         } else stop();
       }
@@ -338,6 +342,11 @@ export function CommentLayer() {
             ) : (
               <span className="cm-sync lokal">Nur in diesem Browser</span>
             )}
+            {remote && unsent ? (
+              <span className="cm-sync fehler" title="Wird automatisch gesendet, sobald die Verbindung wieder steht.">
+                {unsent === 1 ? "1 Änderung nicht gesendet" : `${unsent} Änderungen nicht gesendet`}
+              </span>
+            ) : null}
             {who ? (
               <button type="button" className="cm-who" onClick={() => setAskWho(true)}>
                 {who.name}
