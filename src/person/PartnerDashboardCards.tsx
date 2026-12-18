@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import * as a from "../assets/index";
 import { quarter, taperedArc } from "../manager/IddCard";
+import { CountUp, useTween } from "../countUp";
 import { hhmm } from "../home/calendar/calendarData";
 import { kundenRows } from "../home/kundenData";
 import { vertraegeRows } from "../home/vertraegeData";
@@ -39,7 +40,7 @@ function Trend({ value, wide }: { value: string; wide?: boolean }) {
   return (
     <span className={wide ? "pd-trend wide" : "pd-trend"}>
       <img src={a.pdTrendUp} alt="" width={12} height={6} />
-      {value}
+      <CountUp value={value} delay={750} />
     </span>
   );
 }
@@ -86,7 +87,9 @@ export function Ueberblick({
         <button type="button" className="pd-stat left" onClick={onVertraege}>
           <img className="pd-stat-lines" src={a.pdLinesLeft} alt="" />
           <img className="pd-stat-icon" src={a.pdFiles} alt="" width={39} height={39} />
-          <strong className="pd-big">{count}</strong>
+          <strong className="pd-big">
+            <CountUp value={count} />
+          </strong>
           <span>Verträge</span>
           {newCount ? <Trend value={String(newCount)} /> : <span className="pd-trend-gap" />}
           <small>seit 01.01.2023</small>
@@ -95,7 +98,7 @@ export function Ueberblick({
           <img className="pd-stat-lines" src={a.pdLinesRight} alt="" />
           <img className="pd-stat-icon" src={a.pdAssets} alt="" width={49} height={49} />
           <strong className="pd-big">
-            {money.value}
+            <CountUp value={money.value} delay={450} />
             <span>{money.unit}</span>
           </strong>
           <span>Prämie</span>
@@ -152,7 +155,9 @@ export function Ueberblick({
  * clockwise, thin at the start and swelling to a round end, white → light blue with a soft glow.
  */
 function ProzessRing({ step, of }: { step: number; of: number }) {
-  const share = Math.max(0.04, Math.min(1, step / of));
+  // Entry: the arc draws from the bottom and the step counts up with it.
+  const grow = useTween(1, 500, 1300);
+  const share = Math.max(0.04, Math.min(1, step / of)) * grow;
   const C = 100;
   const R = 70;
   return (
@@ -176,10 +181,10 @@ function ProzessRing({ step, of }: { step: number; of: number }) {
         <path className="wbm-ring-dash" d={quarter(0, 92, C)} />
         <circle cx={C} cy={C} r={R} fill="none" strokeWidth={22} stroke="url(#pd-ring-track)" />
         <circle cx={C} cy={C} r={R - 11} fill="url(#pd-ring-core)" />
-        <path className="wbm-ring-bar pd-ring-arc" d={taperedArc(share, 5, 12 + 14 * share, C, R)} fill="url(#pd-ring-bar)" />
+        {share > 0.005 ? <path className="wbm-ring-bar pd-ring-arc" d={taperedArc(share, 5, 12 + 14 * share, C, R)} fill="url(#pd-ring-bar)" /> : null}
       </svg>
       <strong className="pd-ring-text">
-        {step}/{of}
+        {Math.max(grow > 0.02 ? 1 : 0, Math.round(step * grow))}/{of}
       </strong>
     </div>
   );

@@ -35914,3 +35914,35 @@ html.cm-on .cm-root :is(textarea, input) { cursor: text !important; }
 .mitarbeiter-select.open .ms-select-chevron .icon, .mitarbeiter-select[aria-expanded="true"] > .icon:last-child { transform: rotate(180deg); }
 .mitarbeiter-select { cursor: pointer; }
 .mitarbeiter-select.open, .mitarbeiter-select[aria-expanded="true"], .mitarbeiter-select.open:hover, .mitarbeiter-select[aria-expanded="true"]:hover { border-color: var(--wino-black-dark); }
+
+/* Partner dashboard entry, part 2: figures count up (CountUp in PartnerDashboardCards.tsx), the Begleiteter Prozess
+   ring draws in, the Plausi checks and Workflow / To-Do / Termin rows slide in one after another, the green check
+   badges and trend pills pop. */
+@media (prefers-reduced-motion: no-preference) {
+  .pd-checks > li, .pd-wf-row:not(.head) { animation: pd-slide 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .pd-checks > li:nth-child(1) { animation-delay: 0.45s; }
+  .pd-checks > li:nth-child(2) { animation-delay: 0.53s; }
+  .pd-checks > li:nth-child(3) { animation-delay: 0.61s; }
+  .pd-checks > li:nth-child(n + 4) { animation-delay: 0.69s; }
+  .pd-check-badge { animation: hd-pop 0.45s cubic-bezier(0.34, 1.6, 0.5, 1) backwards; }
+  .pd-checks > li:nth-child(1) .pd-check-badge { animation-delay: 0.75s; }
+  .pd-checks > li:nth-child(2) .pd-check-badge { animation-delay: 0.83s; }
+  .pd-checks > li:nth-child(3) .pd-check-badge { animation-delay: 0.91s; }
+  .pd-checks > li:nth-child(n + 4) .pd-check-badge { animation-delay: 0.99s; }
+  .pd-wf-row:nth-child(2) { animation-delay: 0.5s; }
+  .pd-wf-row:nth-child(3) { animation-delay: 0.57s; }
+  .pd-wf-row:nth-child(4) { animation-delay: 0.64s; }
+  .pd-wf-row:nth-child(5) { animation-delay: 0.71s; }
+  .pd-wf-row:nth-child(n + 6) { animation-delay: 0.78s; }
+  .pd-trend { animation: hd-pop 0.5s cubic-bezier(0.34, 1.5, 0.5, 1) 0.65s backwards; }
+  .pd-ring .wbm-ring-dash { animation: pd-rings-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards; transform-origin: 100px 100px; }
+  .pd-dark-step, .pd-dark-lead { animation: hd-rise 0.5s ease 0.35s backwards; }
+}
+
+/* IDD Stunden Gesamt (IddCard): dashed arcs turn in with the drawn ring, the head and labels rise, a reached ring's
+   check pops in once the ring is full. */
+@media (prefers-reduced-motion: no-preference) {
+  .wbm-ring .wbm-ring-dash { animation: pd-rings-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards; transform-origin: 40px 40px; }
+  .wbm-ring-copy, .wbm-idd-head, .wbm-ohne { animation: hd-rise 0.5s ease 0.3s backwards; }
+  .wbm-ring-check { animation: hd-pop 0.45s cubic-bezier(0.34, 1.6, 0.5, 1) backwards; }
+}

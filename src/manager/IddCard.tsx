@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import * as a from "../assets/index";
 import { Icon } from "../ui";
+import { CountUp, useTween } from "../countUp";
 import type { TeamMember } from "./hrmTeam";
 import { IDD_M1, IDD_M2, hasIdd, iddOf, weiterbildungenOf, type Weiterbildung } from "./weiterbildung";
 
@@ -54,9 +55,11 @@ export function quarter(from: number, r = 46, RING_C = 40) {
   return `M ${p(from)} A ${r} ${r} 0 0 1 ${p(from + 90)}`;
 }
 
-function Ring({ value, goal, label }: { value: number; goal: number; label: string }) {
-  const share = Math.min(1, value / goal);
-  const done = value >= goal;
+function Ring({ value, goal, label, delay = 400 }: { value: number; goal: number; label: string; delay?: number }) {
+  // Entry: the arc draws from the bottom while the hours count up; a reached ring turns green once it is full.
+  const grow = useTween(1, delay, 1300);
+  const share = Math.min(1, value / goal) * grow;
+  const done = value >= goal && grow > 0.98;
   const id = label.replace(/\W/g, "");
   return (
     <div className={`wbm-ring${done ? " done" : ""}`}>
@@ -79,13 +82,13 @@ function Ring({ value, goal, label }: { value: number; goal: number; label: stri
         <path className="wbm-ring-dash" d={quarter(0)} />
         <circle cx={RING_C} cy={RING_C} r={RING_R} fill="none" strokeWidth={10} stroke={`url(#${id}-track)`} />
         <circle cx={RING_C} cy={RING_C} r={RING_R - 5} fill={`url(#${id}-core)`} />
-        {share > 0 ? <path className="wbm-ring-bar" d={taperedArc(share, 2.5, 6 + 7 * share)} fill={`url(#${id}-bar)`} /> : null}
+        {share > 0.005 ? <path className="wbm-ring-bar" d={taperedArc(share, 2.5, 6 + 7 * share)} fill={`url(#${id}-bar)`} /> : null}
       </svg>
       {done ? <img className="wbm-ring-check" src={a.wbmIddConfirm} alt="Erreicht" width={19} height={19} /> : null}
       <span className="wbm-ring-copy">
         <small>{label}</small>
         <strong>
-          {String(value).replace(".", ",")}
+          <CountUp value={value} delay={delay} />
           <i>/{goal}h</i>
         </strong>
       </span>
@@ -161,11 +164,11 @@ export function IddCard({ person, year }: { person: TeamMember; year: number }) 
         <div className="wbm-rings">
           <Ring value={m1} goal={5} label="IDD Modul 1" />
           <i className="wbm-ring-div" />
-          <Ring value={m2} goal={10} label="IDD Modul 2" />
+          <Ring value={m2} goal={10} label="IDD Modul 2" delay={550} />
         </div>
       </div>
       <p className="wbm-ohne">
-        Weiterbildung ohne IDD Gesamt <b>{String(ohne).replace(".", ",")}h</b>
+        Weiterbildung ohne IDD Gesamt <b><CountUp value={ohne} delay={700} />h</b>
       </p>
       {modulInfo ? <ModulInfoModal onClose={() => setModulInfo(false)} /> : null}
     </div>
