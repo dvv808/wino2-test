@@ -35,6 +35,13 @@
         pointer-events: none;
       }
       .beam { position: absolute; top: 0; left: 50%; pointer-events: none; }
+      /* Particles running along the top grid lines (Strokes.svg of dvv808/Wino2 with its lines hidden, since the grid
+         is already in the background image). */
+      .grid-particles { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 748px; height: 350px; pointer-events: none; }
+      .beam { animation: beamShimmer 6s ease-in-out infinite; }
+      .beam2 { animation-delay: -2s; }
+      .beam3 { animation-delay: -4s; }
+      @keyframes beamShimmer { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
       .beam1 { margin-left: -147.4px; top: -171.4px; }
       .beam2 { margin-left: -65px; top: -124px; }
       .beam3 { margin-left: -54px; top: -64px; }
@@ -135,13 +142,16 @@
         padding: 12px 32px;
         border: 1px solid #62717b;
         border-radius: 52px;
-        background: linear-gradient(180deg, #313537 0%, #444f56 88.095%);
+        background: linear-gradient(120deg, #313537 0%, #444f56 45%, #6c7a84 100%);
+        background-size: 200% 200%;
+        background-position: 0% 50%;
         color: #fff;
         font: 400 15px "Fira Sans", sans-serif;
         letter-spacing: 0.01em;
         cursor: pointer;
+        transition: background-position 320ms ease;
       }
-      .submit:hover { background: linear-gradient(180deg, #3a4043 0%, #56636b 88.095%); }
+      .submit:hover { background-position: 100% 50%; }
       .submit:disabled { opacity: 0.6; cursor: wait; }
       .row {
         display: flex;
@@ -173,8 +183,8 @@
         background: linear-gradient(180deg, #313537 0%, #444f56 100%);
         transition: transform 0.18s, background 0.18s;
       }
-      .remember input:checked + .toggle { background: linear-gradient(180deg, #313537 0%, #444f56 100%); }
-      .remember input:checked + .toggle::after { transform: translateX(22px); background: linear-gradient(180deg, #fff 0%, #d3e7f1 100%); }
+      .remember input:checked + .toggle { background: linear-gradient(180deg, #348d2c 0%, #69ba61 100%); }
+      .remember input:checked + .toggle::after { transform: translateX(22.83px); }
       .remember input:focus-visible + .toggle { box-shadow: 0 0 0 3px rgba(43, 115, 150, 0.3); }
       .forgot {
         padding: 0;
@@ -225,14 +235,112 @@
         .forgot { align-self: center; margin-top: 56px; }
         footer { width: 100%; max-width: 316px; padding-top: 46px; padding-bottom: 14px; }
       }
+      /* Entry animations (dvv808/Wino2 login page): logo slides in, card and footer fade in, glows shimmer. */
+      .logo { opacity: 0; animation: pageLogoIntro 1200ms ease-in-out forwards; }
+      .card { opacity: 0; animation: pageElementFadeIn 1250ms ease-in-out 120ms forwards; }
+      footer { opacity: 0; animation: pageElementFadeIn 1400ms ease-in-out 220ms forwards; }
+      @keyframes pageLogoIntro { from { opacity: 0; transform: translateY(8%); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes pageElementFadeIn { from { opacity: 0; } to { opacity: 1; } }
+      .page { z-index: 2; }
+      body::before,
+      body::after { content: ""; position: fixed; left: 50%; transform: translateX(-50%); pointer-events: none; z-index: 1; }
+      body::before {
+        top: -150px;
+        width: min(41.6vw, 560px);
+        height: 448px;
+        background:
+          radial-gradient(circle at 50% 6%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.38) 14%, rgba(255, 255, 255, 0.08) 34%, rgba(255, 255, 255, 0) 58%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.16) 16%, rgba(255, 255, 255, 0.08) 40%, rgba(255, 255, 255, 0) 88%);
+        -webkit-mask-image: radial-gradient(ellipse at center, #000 18%, rgba(0, 0, 0, 0.78) 46%, rgba(0, 0, 0, 0) 88%), linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.85) 44%, rgba(0, 0, 0, 0) 100%);
+        -webkit-mask-composite: source-in;
+        mask-image: radial-gradient(ellipse at center, #000 18%, rgba(0, 0, 0, 0.78) 46%, rgba(0, 0, 0, 0) 88%), linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.85) 44%, rgba(0, 0, 0, 0) 100%);
+        mask-composite: intersect;
+        mix-blend-mode: screen;
+        filter: blur(44px);
+        animation: topGlowShimmer 6s ease-in-out infinite;
+      }
+      body::after {
+        bottom: -88px;
+        width: min(28vw, 360px);
+        height: 250px;
+        background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.16) 34%, rgba(255, 255, 255, 0) 72%);
+        filter: blur(28px);
+        animation: bottomGlowShimmer 7.2s ease-in-out infinite alternate;
+      }
+      @keyframes topGlowShimmer { 0% { opacity: 0; filter: blur(52px); } 50% { opacity: 1; filter: blur(38px); } 100% { opacity: 0; filter: blur(56px); } }
+      @keyframes bottomGlowShimmer { 0% { opacity: 0.06; filter: blur(30px); } 50% { opacity: 0.66; filter: blur(24px); } 100% { opacity: 0.08; filter: blur(34px); } }
+
+      /* Loading screen after a successful login (dvv808/Wino2 loading.html): the login fades out, the big Wino logo
+         fades in and turns 90° / shrinks in a loop, white "Wino wird geladen…" at the bottom, strokes top and bottom. */
+      /* The login fades out (an animation, since the entry animations hold the opacity). */
+      body.loading .page > :not(.beam):not(.glow-bottom):not(.grid-particles) { animation: pageElementFadeOut 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards; pointer-events: none; }
+      @keyframes pageElementFadeOut { from { opacity: 1; } to { opacity: 0; } }
+      .loading-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+      }
+      .loading-screen[hidden] { display: none; }
+      /* The top grid is already in the background image, so only the bottom strokes are added. */
+      .loading-strokes-bottom { position: fixed; left: 50%; transform: translateX(-50%); height: 350px; opacity: 0; }
+      .loading-strokes-bottom { bottom: 0; width: 1546px; animation: loadingFadeTo50 1400ms ease-in-out 220ms forwards; }
+      .loading-logo {
+        position: relative;
+        width: 128px;
+        height: auto;
+        display: block;
+        opacity: 0;
+        transform-origin: center center;
+        animation: loadingFadeIn 900ms ease-in-out forwards, loadingLogoLoop 7.2s ease-in-out 1s infinite;
+      }
+      .loading-text {
+        position: fixed;
+        left: 50%;
+        bottom: 0;
+        transform: translate(-50%, calc(-20% - 50px));
+        margin: 0;
+        font-size: 13px;
+        color: #fff;
+        opacity: 0;
+        animation: loadingFadeIn 1100ms ease-in-out 120ms forwards;
+      }
+      .loading-dots::after {
+        content: "...";
+        display: inline-block;
+        width: 0;
+        overflow: hidden;
+        position: relative;
+        top: 4px;
+        text-align: left;
+        animation: loadingDots 2.8s ease-in-out infinite;
+      }
+      @keyframes loadingFadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes loadingFadeTo50 { from { opacity: 0; } to { opacity: 0.5; } }
+      @keyframes loadingLogoLoop {
+        0% { transform: rotate(0deg) scale(1); }
+        20% { transform: rotate(90deg) scale(0.64); }
+        50% { transform: rotate(90deg) scale(0.64); }
+        70% { transform: rotate(0deg) scale(1); }
+        100% { transform: rotate(0deg) scale(1); }
+      }
+      @keyframes loadingDots { 0% { width: 0; } 50% { width: 1.2em; } 100% { width: 0; } }
       @media (prefers-reduced-motion: reduce) {
         .toggle, .toggle::after { transition: none; }
+        .loading-logo, .loading-text, .loading-strokes-bottom { animation: loadingFadeIn 1ms forwards; }
+        .loading-dots::after { animation: none; width: auto; }
+        .logo, .card, footer { animation: pageElementFadeIn 1ms forwards; }
+        body::before, body::after { animation: none; opacity: 0.4; }
+        .beam { animation: none; }
       }
     </style>
   </head>
   <body>
     <div class="bg" aria-hidden="true"></div>
     <div class="page">
+      <img class="grid-particles" src="/login/grid-particles.svg" alt="" width="748" height="350" />
       <img class="beam beam1" src="/login/beam1.svg" alt="" width="268.8" height="459.8" />
       <img class="beam beam2" src="/login/beam2.svg" alt="" width="104" height="354" />
       <img class="beam beam3" src="/login/beam3.svg" alt="" width="82" height="227" />
@@ -285,6 +393,13 @@
       </footer>
     </div>
 
+    <div class="loading-screen" id="loading" role="status" hidden>
+      <img class="grid-particles" src="/login/grid-particles.svg" alt="" width="748" height="350" />
+      <img class="loading-strokes-bottom" src="/login/loading-strokes-bottom.svg" alt="" width="1546" height="350" />
+      <img class="loading-logo" src="/login/loading-logo.svg" alt="Wino" width="157" height="166" />
+      <p class="loading-text">Wino wird geladen<span class="loading-dots" aria-hidden="true"></span></p>
+    </div>
+
     <script>
       (function () {
         var form = document.getElementById("login");
@@ -319,8 +434,29 @@
           show("Bitte wende dich an Studio Valentino, um das Passwort zu erhalten.", false);
         });
 
+        // Local dev (npm run dev): there is no login server, so Login always goes through — to test the animations.
+        var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+        function enter() {
+          // Signed in: the loading screen for a moment (fake, the app is fast) while the app loads in the background.
+          document.body.classList.add("loading");
+          document.getElementById("loading").hidden = false;
+          var link = document.createElement("link");
+          link.rel = "prefetch";
+          link.href = "/";
+          document.head.appendChild(link);
+          setTimeout(function () {
+            location.replace(target());
+          }, 3600);
+        }
+
         form.addEventListener("submit", function (event) {
           event.preventDefault();
+          if (LOCAL) {
+            submit.disabled = true;
+            enter();
+            return;
+          }
           document.getElementById("f-user").classList.toggle("bad", !user.value.trim());
           document.getElementById("f-pw").classList.toggle("bad", !pw.value);
           if (!user.value.trim() || !pw.value) {
@@ -338,7 +474,7 @@
           })
             .then(function (res) {
               if (res.ok) {
-                location.replace(target());
+                enter();
                 return;
               }
               submit.disabled = false;
