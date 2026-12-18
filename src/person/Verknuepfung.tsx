@@ -25,7 +25,7 @@ import {
   type KonzernLink,
   type PartyKind,
 } from "./konzernLinks";
-import { FILE_PARTNERS } from "./partners";
+import { FILE_PARTNERS, getPartner } from "./partners";
 import { useCompanyGroups } from "./companyGroups";
 import { isComplete, linksFor, otherSide, useSonstigeLinks } from "./sonstigeLinks";
 
@@ -1011,7 +1011,7 @@ export function VerknuepfungPanel({
   memberId: FamilyMemberId;
   initialId?: string | null;
 }) {
-  const isCompany = FILE_PARTNERS[memberId].fileKind === "company";
+  const isCompany = getPartner(memberId).fileKind === "company";
   const { links: konzernLinks, groups: konzernGroups } = useKonzernLinks();
   const { links } = useFamilyLinks();
   const familyCount = confirmedLinksFor(links, memberId).length;

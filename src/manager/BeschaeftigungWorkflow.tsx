@@ -136,7 +136,13 @@ export function BeschaeftigungWorkflow({
     { id: "signaturen", label: "Signaturen", icon: a.docList, done: sign === "granted", n: "5" },
   ];
 
+  const orgBlocked = orgProblems(zs).blocked;
   const save = (close: boolean) => {
+    // Overlapping Mitgliedschaften or a reversed Zeitraum: nothing is saved, the Organigramm step shows why.
+    if (orgBlocked) {
+      go("organigramm");
+      return;
+    }
     saveBeschaeftigung(person, draft);
     // Profil, Dienstvertrag and Kooperation read the Anstellung: keep it in step.
     const [tag = "", monat = "", jahr = ""] = draft.eintritt.split(".");
@@ -285,6 +291,7 @@ export function BeschaeftigungWorkflow({
         onDraft={() => save(false)}
         onNext={next}
         last={at === STEP_ORDER.length - 1}
+        blocked={orgBlocked ? "Organigramm: Mitgliedschaften überschneiden sich oder ein Zeitraum ist ungültig." : undefined}
         saved={note}
         actions={actions}
       />
@@ -916,7 +923,24 @@ function GroupSelect({ groups, value, onChange }: { groups: OrgGroup[]; value: s
  * Saves the Zuordnungen of a person (Beschäftigung workflow and Organigramm workflow): only complete ones (Abteilung +
  * at least one Rolle) reach the Organigramm; the Abteilung of the side nav follows today's Mitgliedschaft (H2).
  */
+/** Von after Bis on a card. */
+const badRange = (z: Zuordnung) => Boolean(isoDate(z.von) && isoDate(z.bis) && isoDate(z.von) > isoDate(z.bis));
+/**
+ * What blocks saving the Zuordnungen: two Mitgliedschaften that overlap in time (Mitglied is one only ever in one
+ * group, at any time) and cards whose Gültig von lies after Gültig bis.
+ */
+export function orgProblems(zs: Zuordnung[]) {
+  const members = zs.filter((z) => z.member && z.gruppe && !badRange(z));
+  const from = (z: Zuordnung) => isoDate(z.von) || "0000-00-00";
+  const to = (z: Zuordnung) => isoDate(z.bis) || "9999-99-99";
+  const overlap = members.some((x, i) => members.slice(i + 1).some((y) => from(x) <= to(y) && from(y) <= to(x)));
+  const bad = zs.filter(badRange).map((z) => z.id);
+  return { overlap, bad, blocked: overlap || bad.length > 0 };
+}
+
 export function saveOrg(person: TeamMember, zs: Zuordnung[], groups: OrgGroup[]): Zuordnung[] {
+  // Never write a double Mitgliedschaft or a reversed Zeitraum into the Organigramm (the form shows why).
+  if (orgProblems(zs).blocked) return zs;
   const done = zs.filter((z) => z.gruppe && (z.member || z.fns.length));
   saveZuordnungen(person.name, done);
   const home = groups.find((g) => g.id === done.find((z) => z.member && zStatus(z) === "aktiv")?.gruppe);
@@ -932,7 +956,7 @@ export function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamM
   // New Zuordnungen stay on top (in the order added) until saved; the rest newest first.
   const [fresh, setFresh] = useState<string[]>([]);
   const update = (id: string, fields: Partial<Zuordnung>) => setZs((list) => list.map((z) => (z.id === id ? { ...z, ...fields } : z)));
-  const overlap = zs.filter((z) => z.member && z.gruppe && zStatus(z) === "aktiv").length > 1;
+  const { overlap, bad } = orgProblems(zs);
   const sorted = [...zs.filter((z) => fresh.includes(z.id)).reverse(), ...zs.filter((z) => !fresh.includes(z.id)).sort((x, y) => (isoDate(y.von) || "9").localeCompare(isoDate(x.von) || "9"))];
   const add = () => {
     const id = newId();
@@ -952,7 +976,12 @@ export function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamM
       </div>
       {overlap ? (
         <Notice tone="error" title="Mitglied in zwei Gruppen gleichzeitig">
-          Bitte bei einer der Mitgliedschaften ein Enddatum setzen.
+          Bitte bei einer der Mitgliedschaften ein Enddatum setzen. Erst dann kann gespeichert werden.
+        </Notice>
+      ) : null}
+      {bad.length ? (
+        <Notice tone="error" title="Gültig von liegt nach Gültig bis">
+          Bitte den Zeitraum der markierten Zuordnung korrigieren. Erst dann kann gespeichert werden.
         </Notice>
       ) : null}
 
@@ -972,7 +1001,7 @@ export function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamM
           const rollen = rollenOf(z);
           const setRollen = (list: Rolle[]) => update(z.id, fromRollen(list));
           return (
-            <li key={z.id} className={`sw-entry ma-org-row ${status}`}>
+            <li key={z.id} className={`sw-entry ma-org-row ${status}${bad.includes(z.id) ? " error" : ""}`}>
               <button type="button" className="sw-entry-close" aria-label="Zuordnung entfernen" title="Zuordnung entfernen" onClick={() => setZs((list) => list.filter((x) => x.id !== z.id))}>
                 <img src={a.iconCloseDark} alt="" width={18} height={18} />
               </button>
@@ -1027,6 +1056,11 @@ export function OrgForm({ person, groups, zs, setZs, eintritt }: { person: TeamM
               </div>
               <DateInput label="Gültig von" value={z.von} onChange={(v) => update(z.id, { von: v })} />
               <DateInput label="Gültig bis (leer = offen)" value={z.bis} onChange={(v) => update(z.id, { bis: v })} />
+              {bad.includes(z.id) ? (
+                <Notice tone="error" title="Zeitraum ungültig">
+                  Gültig von liegt nach Gültig bis.
+                </Notice>
+              ) : null}
             </li>
           );
         })}

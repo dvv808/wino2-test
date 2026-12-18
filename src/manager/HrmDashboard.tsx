@@ -5,6 +5,7 @@ import { loadAntraege, onAntraegeChange } from "../home/calendar/homeoffice";
 import { Icon } from "../ui";
 import { homeofficeRows, useHrDemo, type Art, type HrAntrag } from "./hrmAntraege";
 import { HOHER_RESTURLAUB, HOMEOFFICE_GRENZE, TEAM as ALL_TEAM, isEmployee, TERMINARTEN, teamTermine, todayIso, type TeamMember } from "./hrmTeam";
+import { currentGespraech, onGespraecheChange } from "./gespraeche";
 import { inAuswahl, inZeitpunkt, useAuswahl } from "./mitarbeiterAuswahl";
 
 /**
@@ -173,6 +174,8 @@ export function HrmDashboard({ onTab, exportSlot }: { onTab: (tab: string) => vo
   const today = useMemo(todayIso, []);
   const [homeoffice, setHomeoffice] = useState(loadAntraege);
   useEffect(() => onAntraegeChange(setHomeoffice), []);
+  const [, setGVersion] = useState(0);
+  useEffect(() => onGespraecheChange(() => setGVersion((v) => v + 1)), []);
   const [demo] = useHrDemo();
   const [range, setRange] = useState<"woche" | "jahr">("woche");
   const [side, setSide] = useState<"gespraeche" | "workflows">("gespraeche");
@@ -210,8 +213,11 @@ export function HrmDashboard({ onTab, exportSlot }: { onTab: (tab: string) => vo
   ];
 
   /* Gespräche */
-  const gespraeche = TEAM.filter((m) => m.gespraech)
-    .map((m) => ({ person: m, ...m.gespraech!, day: addDays(today, -m.gespraech!.vorTagen) }))
+  // From the Gespräche store, so a Gespräch closed in MA Gespräche shows here too.
+  const gespraeche = TEAM.flatMap((m) => {
+    const g = currentGespraech(m);
+    return g ? [{ person: m, art: g.typ, status: g.status, day: g.datum }] : [];
+  })
     .sort((x, y) => y.day.localeCompare(x.day));
   const gOffen = gespraeche.filter((g) => g.status === "offen").length;
   const gFehlt = TEAM.length - gespraeche.length;

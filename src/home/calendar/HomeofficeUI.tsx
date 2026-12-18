@@ -308,16 +308,20 @@ export function HomeofficeModal({
   const active = (x: HomeofficeAntrag | undefined) => Boolean(x && x.status !== "zurueckgesetzt");
   const isLocked = (b: HomeofficeBlock) => {
     const x = status(b);
-    return Boolean(x && !(x.status === "offen" && x.id === editId));
+    return Boolean(x && !((x.status === "offen" || x.status === "zurueckgesetzt") && x.id === editId));
   };
+  // A reset request opened with "neu beantragen" is asked for again on save.
+  const reapply = (b: HomeofficeBlock) => Boolean(editId && b.id === editId && status(b)?.status === "zurueckgesetzt");
   const hoText = (x: HomeofficeAntrag) => `Homeoffice: ${hhmm(x.start)}–${hhmm(x.end)} (${STATUS_TEXT[x.status]}).`;
   const changed = (b: HomeofficeBlock) => {
     const x = status(b);
     return Boolean(x && x.status === "offen" && (x.start !== b.start || x.end !== b.end || (x.kommentar ?? "") !== b.kommentar.trim()));
   };
-  const removed = antraege.some((x) => x.day === day && x.status === "offen" && !blocks.some((b) => b.id === x.id));
+  const removed = antraege.some(
+    (x) => x.day === day && (x.status === "offen" || (x.status === "zurueckgesetzt" && x.id === editId)) && !blocks.some((b) => b.id === x.id),
+  );
   const added = blocks.some((b) => !status(b));
-  const canApply = added || removed || blocks.some(changed);
+  const canApply = added || removed || blocks.some(changed) || blocks.some(reapply);
   const weekday = WEEKDAYS[parseIso(day).getDay()];
   // Errors show only once both times are in or after a save attempt (as before), listed in the bar above the footer.
   const shownBlocks = blocks.filter((b) => !blocked || status(b));
@@ -333,7 +337,7 @@ export function HomeofficeModal({
     arbeitszeiten,
     day,
     blocks
-      .filter((b) => !status(b) && b.start !== null && b.end !== null && b.end > b.start)
+      .filter((b) => (!status(b) || reapply(b)) && b.start !== null && b.end !== null && b.end > b.start)
       .map((b) => ({ start: b.start!, end: b.end! })),
   );
 
@@ -521,7 +525,8 @@ export function HomeofficeModal({
             disabled={(!!blocked && added) || !canApply}
             onClick={() => {
               setTried(true);
-              if (valid) onSave(day, blocks);
+              // Other reset requests stay locked and are not asked for again.
+              if (valid) onSave(day, blocks.filter((b) => status(b)?.status !== "zurueckgesetzt" || reapply(b)));
             }}
           >
             Speichern & Beantragen

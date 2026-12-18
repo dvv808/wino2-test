@@ -11,6 +11,7 @@ import {
   patchOf,
   restorePatch,
   setAngebote,
+  syncBookings,
   teilnehmerOf,
   type Angebot,
   type Weiterbildung,
@@ -361,7 +362,7 @@ export function missingLk(d: WbDraft): string[] {
 
 /** Speichern / Als Entwurf speichern: writes the Angebot, the Eingeladenen, books / unbooks the Teilnehmer. */
 export function saveDraft(d: WbDraft, entwurf: boolean): Angebot {
-  const id = d.id ?? `wbm-${Date.now().toString(36)}`;
+  const id = d.id ?? `wbm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const seeded = SEED_ANGEBOTE.find((c) => c.id === id);
   const before = seeded ? { ...seeded, ...store.edits[id] } : store.created.find((c) => c.id === id);
   const webinar = d.format === "Webinar";
@@ -423,6 +424,8 @@ export function saveDraft(d: WbDraft, entwurf: boolean): Angebot {
 
   // Teilnehmer are booked only once the Weiterbildung is saved for real (an Entwurf is nobody's yet).
   if (!entwurf) {
+    // Existing bookings follow the edit (new year / dates, Titel, IDD, Ort …) instead of a second booking in the new year.
+    if (before) syncBookings(id, yearOf(before));
     const now = teilnehmerFor(fields).map((m) => m.name);
     d.teilnehmer.filter((name) => !now.includes(name)).forEach((name) => anmelden(name, id));
     now.filter((name) => !d.teilnehmer.includes(name)).forEach((name) => {

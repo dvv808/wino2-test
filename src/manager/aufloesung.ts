@@ -118,8 +118,12 @@ function apply(person: TeamMember, r: Aufloesung) {
   const an = person.anstellung;
   const eintritt = an?.eintrittJahr ? `${an.eintrittTag}.${an.eintrittMonat}.${an.eintrittJahr}` : "";
   const zs = zuordnungenOf(person.name, eintritt);
-  const cut = zs.map((z) => (!z.bis || (isoDate(z.bis) ?? "") > (isoDate(r.ende) ?? "") ? { ...z, bis: r.ende } : z));
-  if (cut.some((z, i) => z.bis !== zs[i].bis)) saveZuordnungen(person.name, cut);
+  // Zuordnungen that would only start after the Ende are dropped (never a bis before the von).
+  const ende = isoDate(r.ende);
+  const cut = zs
+    .filter((z) => !isoDate(z.von) || isoDate(z.von) <= ende)
+    .map((z) => (!isoDate(z.bis) || isoDate(z.bis) > ende ? { ...z, bis: r.ende } : z));
+  if (cut.length !== zs.length || cut.some((z, i) => z.bis !== zs[i].bis)) saveZuordnungen(person.name, cut);
   // Past the Ende: out of the Abteilung, into "Ehemalige Mitarbeiter" in the side nav.
   if (isEhemalig(person)) {
     for (const dept of ABTEILUNGEN) dept.people = dept.people.filter((n) => n !== person.name);

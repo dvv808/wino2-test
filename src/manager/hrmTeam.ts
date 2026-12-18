@@ -267,10 +267,10 @@ const ROLLE: Record<string, string> = {
   "Alexandra Eder": "Schaden & Leistung"
 };
 
-/** The Abteilungen you can assign someone to (everything but the Bewerber group). */
 /** A real Abteilung (not the Bewerber / Ohne Abteilung / Ehemalige group of the tree). */
 export const isAbteilung = (d: Abteilung) => !d.bewerber && !d.ohne && !d.ehemalig;
-export const ABTEILUNG_NAMEN = ABTEILUNGEN.filter(isAbteilung).map((d) => d.name);
+/** The pickable Abteilungen right now (HRM Settings renames / adds / deletes them at runtime, so always read live). */
+export const abteilungNamen = () => ABTEILUNGEN.filter(isAbteilung).map((d) => d.name);
 /** The side-nav group a Mitarbeiter belongs in: their Abteilung, or "Ohne Abteilung" when none is picked (yet). */
 export const deptFor = (abteilung: string) => ABTEILUNGEN.find((d) => d.name === abteilung && isAbteilung(d)) ?? ABTEILUNGEN.find((d) => d.ohne);
 

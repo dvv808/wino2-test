@@ -1,6 +1,9 @@
 import * as a from "../assets/index";
 import { createdFileVersions, type PersonVersion } from "./versions";
 import {
+  FILE_PARTNERS,
+  extraPartnerList,
+  getPartner,
   listedPartners,
   partnerKindText,
   type FilePartner,
@@ -192,8 +195,8 @@ const WICO_COMPANIES: CheckHit[] = [
     party: "company",
     fn: "232312",
     phone: "+43 3810 393 112 3",
-    mail: "office@lunixo.com",
-    website: "www.lunixo.com",
+    mail: "office@lunixo.demo",
+    website: "www.lunixo.demo",
     born: "12.09.1988",
     strasse: "Mondseestrasse",
     nummer: "32",
@@ -234,7 +237,7 @@ const WICO_COMPANIES: CheckHit[] = [
     address: "Getreidegasse 18,\nA-5020 Salzburg",
     party: "company",
     fn: "781204",
-    phone: "+43 662 210 440",
+    phone: "+43 3699 121 04 40",
     mail: "office@lunixo-consulting.at",
     website: "www.lunixo-consulting.at",
     strasse: "Getreidegasse",
@@ -290,9 +293,18 @@ function matches(name: string, query: string, min = 3) {
   return words.length > 1 && words.every((word) => n.includes(word));
 }
 
+/** Every partner file in Wino (seeded files, demo Kunden, partners created in Partner anlegen), each once. */
+function allPartners(): FilePartner[] {
+  const byId = new Map<string, FilePartner>();
+  for (const partner of [...listedPartners(), ...Object.values(FILE_PARTNERS), ...extraPartnerList()]) {
+    if (!byId.has(partner.id)) byId.set(partner.id, getPartner(partner.id));
+  }
+  return [...byId.values()];
+}
+
 function existingPartner(name: string) {
   const needle = name.trim().toLowerCase();
-  return listedPartners().find((partner) => partner.name.trim().toLowerCase() === needle);
+  return allPartners().find((partner) => partner.name.trim().toLowerCase() === needle);
 }
 
 const WICO_SURNAMES = ["Berger", "Huber", "Wagner", "Steiner", "Moser", "Hofer", "Leitner", "Pichler", "Gruber", "Eder"];
@@ -376,7 +388,7 @@ export function searchHits(draft: PartnerDraft): CheckHit[] {
     });
   }
   const taken = new Set(wico.map((hit) => hit.name.trim().toLowerCase()));
-  const wino = listedPartners()
+  const wino = allPartners()
     .filter((partner) => (company ? partner.fileKind === "company" : partner.fileKind !== "company"))
     .filter((partner) => matches(partner.name, query, min))
     .filter((partner) => !taken.has(partner.name.trim().toLowerCase()))
@@ -566,7 +578,7 @@ export function selectedWicoNames(draft: PartnerDraft) {
 function knownPartnerName(name: string, skip: string) {
   const needle = name.trim().toLowerCase();
   if (needle === skip.trim().toLowerCase()) return true;
-  return listedPartners().some((partner) => partner.name.trim().toLowerCase() === needle);
+  return allPartners().some((partner) => partner.name.trim().toLowerCase() === needle);
 }
 
 export function relatedPartnersFromDraft(draft: PartnerDraft, startSeq: number) {

@@ -74,7 +74,16 @@ function levelsBelow(node: Knoten, nodes: Map<string, Knoten>): string[] {
   return out;
 }
 
-/** The rules uploads use: one per link (priority 10), plus the configured ones (DMS drag & drop). */
+/**
+ * Upload points where the user picks the Ablageort in a dialog (Chat, E-Mail "Datei anfügen" / "Ablegen"): like DMS
+ * drag & drop, the file goes into the picked folder ("{Ordner}"). Built in, so stored states get them too.
+ */
+const PICKED_FOLDER_RULES: Ablageregel[] = [
+  { id: "r-chat-ordner", name: sourceLabel("kommunikation.chat", "chat"), source: "kommunikation.chat", entityType: null, slot: "chat", requires: [], dokumenttyp: null, targetPath: "{Ordner}", priority: 0 },
+  { id: "r-email-ordner", name: sourceLabel("kommunikation.email", "email"), source: "kommunikation.email", entityType: null, slot: "email", requires: [], dokumenttyp: null, targetPath: "{Ordner}", priority: 0 },
+];
+
+/** The rules uploads use: one per link (priority 10), plus the configured ones (DMS drag & drop) and the picked-folder ones. */
 export function effectiveRules(state: Pick<DmsState, "vorlagen" | "regeln">): Ablageregel[] {
   const nodes = nodeIndex(state.vorlagen);
   const derived = linkPlaces(state).map(
@@ -91,7 +100,7 @@ export function effectiveRules(state: Pick<DmsState, "vorlagen" | "regeln">): Ab
       priority: 10,
     }),
   );
-  return [...derived, ...state.regeln];
+  return [...derived, ...state.regeln, ...PICKED_FOLDER_RULES.filter((rule) => !state.regeln.some((r) => r.id === rule.id))];
 }
 
 function hasEntityLevel(vorlage: Ordnervorlage, nodeId: string, entityType: EntityType) {

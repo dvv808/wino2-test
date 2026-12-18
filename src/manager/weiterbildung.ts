@@ -378,7 +378,11 @@ function demoUser(m: TeamMember): Weiterbildung[] {
 /* ---------- store: seed + decisions + own entries (localStorage) ---------- */
 
 const KEY = "wino.weiterbildung.v2";
-type Patch = Partial<Pick<Weiterbildung, "status" | "idd1" | "idd2" | "zertifikate" | "abgelehnt" | "genehmigt" | "termine" | "versuche" | "abgemeldet" | "entwurf" | "day" | "von" | "bis" | "ort">>;
+type Patch = Partial<Pick<Weiterbildung, "status" | "idd1" | "idd2" | "zertifikate" | "abgelehnt" | "genehmigt" | "termine" | "versuche" | "abgemeldet" | "entwurf" | "day" | "bisDay" | "von" | "bis" | "ort" | "titel" | "soll1" | "soll2" | "lernerfolg" | "art">>;
+
+/** Unique ids even for several entries made in the same millisecond (e.g. booking many Teilnehmer at once). */
+let idSeq = 0;
+const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(idSeq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** What reaches the employee in the widget (and the Kalender Weiterbildung panel). */
 export type WbNotice = {
@@ -482,7 +486,7 @@ export function dropNotice(wbId: string) {
   save();
 }
 function notify(w: Weiterbildung, kind: WbNotice["kind"], by?: string) {
-  const n: WbNotice = { id: `wbn-${Date.now().toString(36)}`, person: w.person, wbId: w.id, titel: w.titel, kind, by, at: new Date().toISOString() };
+  const n: WbNotice = { id: uid("wbn"), person: w.person, wbId: w.id, titel: w.titel, kind, by, at: new Date().toISOString() };
   store = { ...store, notices: [...store.notices, n] };
 }
 
@@ -529,7 +533,7 @@ export function abmelden(w: Weiterbildung) {
 export function terminEintragen(person: string, angebotId: string, termin: Omit<WbTermin, "id">, entwurf: boolean): Weiterbildung {
   const m = TEAM.find((x) => x.name === person)!;
   const c = angebotOf(angebotId)!;
-  const tid = `wbt-${Date.now().toString(36)}`;
+  const tid = uid("wbt");
   const existing = allOf(m).find((w) => w.angebot === angebotId && !w.abgemeldet && w.day.slice(0, 4) === termin.day.slice(0, 4));
   if (existing) {
     const termine = [...existing.termine, { ...termin, id: tid }].sort((x, y) => x.day.localeCompare(y.day));
@@ -537,7 +541,7 @@ export function terminEintragen(person: string, angebotId: string, termin: Omit<
     return { ...existing, termine };
   }
   const w: Weiterbildung = {
-    id: `wb-${Date.now().toString(36)}`,
+    id: uid("wb"),
     person,
     titel: c.titel,
     status: "angemeldet",
@@ -596,7 +600,7 @@ export function anmelden(person: string, angebotId: string): Weiterbildung {
   }
   const day = `${year}-${c.fix ?? c.von}`;
   const w: Weiterbildung = {
-    id: `wb-${Date.now().toString(36)}`,
+    id: uid("wb"),
     person,
     titel: c.titel,
     status: "angemeldet",
@@ -618,6 +622,36 @@ export function anmelden(person: string, angebotId: string): Weiterbildung {
   store = { ...store, created: [...store.created, w] };
   save();
   return w;
+}
+/**
+ * WB-Manager Speichern on an existing Angebot: every booking of it in `oldYear` (abgemeldete too, so a re-anmelden
+ * finds them) follows the Angebot – moved to its new year / dates and with the copied fields (Titel, IDD, Art, Ort,
+ * Lernerfolg) updated, so Mein Bereich and HRM Listen show the edit. No re-booking.
+ */
+export function syncBookings(angebotId: string, oldYear: number) {
+  const c = angebotOf(angebotId);
+  if (!c) return;
+  const year = c.jahr ?? new Date().getFullYear();
+  const patches = { ...store.patches };
+  TEAM.forEach((m) => {
+    allOf(m)
+      .filter((w) => w.angebot === angebotId && w.day.startsWith(String(oldYear)))
+      .forEach((w) => {
+        const p: Patch = { titel: c.titel, soll1: c.soll1, soll2: c.soll2, lernerfolg: c.lernerfolg, art: c.art, ort: c.ort };
+        if (!w.termine.length) {
+          p.day = `${year}-${c.fix ?? c.von}`;
+          p.bisDay = c.fix ? undefined : `${year}-${c.bis}`;
+        } else if (year !== oldYear) {
+          const shift = (d: string) => `${year}${d.slice(4)}`;
+          p.termine = w.termine.map((t) => ({ ...t, day: shift(t.day) }));
+          p.day = shift(w.day);
+          p.bisDay = w.bisDay ? shift(w.bisDay) : undefined;
+        }
+        patches[w.id] = { ...patches[w.id], ...p };
+      });
+  });
+  store = { ...store, patches };
+  save();
 }
 /** Wissen → Teilnehmer: every employee booked on the Bildungsangebot this year. */
 export function teilnehmerOf(angebotId: string, year = angebotOf(angebotId)?.jahr ?? new Date().getFullYear()) {

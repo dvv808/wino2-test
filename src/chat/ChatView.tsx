@@ -351,6 +351,7 @@ function preview(conv: ChatConv, viewer: string) {
   const last = lastOf(conv);
   if (!last) return conv.kind === "group" ? groupMembers(conv, viewer) : STATUS_LABEL[statusOf(otherOf(conv, viewer))];
   const who = last.from === viewer ? "Du: " : conv.kind === "group" ? `${last.from.split(" ")[0]}: ` : "";
+  if (last.deleted) return `${who}Nachricht wurde gelöscht`;
   const body = displayText(last.text).split("\n")[0] || (last.files?.length ? `📎 ${last.files[0].name}` : "");
   return `${who}${body}`;
 }

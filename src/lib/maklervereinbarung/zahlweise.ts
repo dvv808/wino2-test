@@ -58,7 +58,9 @@ export type Zahlweise = {
   betrag: number;
 };
 
-export function zahlweise(ab: Date, jahresbetrag: number, dueMonth: number, frequency: Frequency): Zahlweise {
+export function zahlweise(ab: Date, jahresbetrag: number, dueMonth: number, frequency: Frequency): Zahlweise | null {
+  // Empty / invalid Hauptfälligkeit month: no cycle to compute (and the search below would never end).
+  if (!Number.isInteger(dueMonth) || dueMonth < 1 || dueMonth > 12) return null;
   const n = PER_YEAR[frequency];
   const step = 12 / n;
   const months = Array.from({ length: n }, (_, k) => (dueMonth - 1 + k * step) % 12).sort((x, y) => x - y);
@@ -67,7 +69,7 @@ export function zahlweise(ab: Date, jahresbetrag: number, dueMonth: number, freq
   // The next due date of the cycle on or after ab (a due date is always the 1st of a month).
   const onFirst = ab.getDate() === 1;
   let monate = onFirst ? 0 : 1;
-  while (!months.includes(new Date(ab.getFullYear(), ab.getMonth() + monate, 1).getMonth())) monate += 1;
+  while (monate < 12 && !months.includes(new Date(ab.getFullYear(), ab.getMonth() + monate, 1).getMonth())) monate += 1;
   const next = new Date(ab.getFullYear(), ab.getMonth() + monate, 1);
   const bis = new Date(next.getFullYear(), next.getMonth(), 0);
   // From a 1st: per month (01.08. → 30.09. = 2/12). From another day: per day over the year.

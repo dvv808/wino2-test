@@ -806,7 +806,13 @@ function Mailbox({
             <img src={a.kmNewMail} alt="" width={26} height={19} />
             Neue Email
           </button>
-          <button type="button" title="Aktualisieren" onClick={() => setBox(key, seedThreads(partner, filePartnerId, mailTime, reisepass))}>
+          <button type="button" title="Aktualisieren" onClick={() =>
+              // Only adds seed mails that are missing; sent, scheduled, archived and deleted state stays.
+              setThreads((list) => {
+                const have = new Set(list.map((t) => t.id));
+                return [...list, ...seedThreads(partner, filePartnerId, mailTime, reisepass).filter((t) => !have.has(t.id))];
+              })
+            }>
             <span className="km-refresh">
               <img src={a.kmRefreshA} alt="" width={25} height={15} />
               <img src={a.kmRefreshB} alt="" width={15} height={15} />

@@ -8,7 +8,7 @@ import type { ContactChannel } from "../person/stammdaten";
 import { PlausiState } from "../person/PlausiState";
 import { LeaveConfirm } from "../person/LeaveConfirm";
 import { FRESH } from "./kompetenzen";
-import { ABTEILUNG_NAMEN, TEAM, registerMember, slugOf, type MaStamm, type MitarbeiterTyp, type TeamMember } from "./hrmTeam";
+import { abteilungNamen, TEAM, registerMember, slugOf, type MaStamm, type MitarbeiterTyp, type TeamMember } from "./hrmTeam";
 import { PhotoUpload, areasOf, setNextView, type AreaId } from "./MitarbeiterProfil";
 
 /**
@@ -344,7 +344,7 @@ export function MitarbeiterCreate({ onClose, bewerber = false }: { onClose: () =
               <HrBeraterPick value={draft.verantwortlich} onPick={(v) => patch({ verantwortlich: v })} />
               <Field label="Abteilung">
                 {/* The Abteilung applied for; the person stays in the Bewerber group until they become Mitarbeiter. */}
-                <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={ABTEILUNG_NAMEN} placeholder={LATER} />
+                <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={abteilungNamen()} placeholder={LATER} />
               </Field>
             </section>
           ) : step === "typ" ? (
@@ -360,7 +360,7 @@ export function MitarbeiterCreate({ onClose, bewerber = false }: { onClose: () =
               {draft.typ === "Mitarbeiter" ? (
                 <Field label="Abteilung">
                   {/* "Später auswählen" (the default): the person lands under "Ohne Abteilung" until Kooperation → Organigramm sets one. */}
-                  <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={ABTEILUNG_NAMEN} placeholder={LATER} />
+                  <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={abteilungNamen()} placeholder={LATER} />
                 </Field>
               ) : null}
             </section>

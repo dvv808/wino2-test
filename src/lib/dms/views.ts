@@ -83,6 +83,8 @@ export function matches(doc: Dokument, cond: Bedingung, entity: EntityLink | nul
 }
 
 export function quelleMatches(doc: Dokument, q: QuellenLink) {
+  // A file whose folder the user picked (Chat / E-Mail upload dialog) stays there; the upload point's link does not move it.
+  if (doc.upload_context.folderPath?.length) return false;
   return doc.upload_context.source === q.source && (q.slot === null || doc.upload_context.slot === q.slot);
 }
 

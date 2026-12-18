@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import * as a from "../assets/index";
 import { DmsTable, type DmsColumn } from "../dms/ui";
@@ -6,6 +6,7 @@ import { Icon } from "../ui";
 import { useWorkflow } from "../workflow";
 import { StatCard } from "./FreigabenPanel";
 import { ABTEILUNGEN, HOMEOFFICE_GRENZE, TEAM, isEmployee, seeded, slugOf, todayIso, type TeamMember } from "./hrmTeam";
+import { currentGespraech, onGespraecheChange } from "./gespraeche";
 import { IddSum, ModulSum } from "./IddCard";
 import { iddStand, iddTone, weiterbildungenOf } from "./weiterbildung";
 import { AbteilungScope, inAuswahl, setSelected, useAuswahl, useAuswahlRaw } from "./mitarbeiterAuswahl";
@@ -55,11 +56,6 @@ type ZeitRow = {
 
 const hash = (text: string) => [...text].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7);
 const dmy = (iso: string) => iso.split("-").reverse().join(".");
-const addDays = (iso: string, days: number) => {
-  const d = new Date(`${iso}T12:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-};
 const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 /** The Monatsabschluss is for last month. */
 const lastMonth = (iso: string) => {
@@ -86,7 +82,8 @@ export function zeitRowOf(m: TeamMember, today: string): ZeitRow {
   between(50, 240);
   random();
   const vorjahr = random() < 0.6 ? between(0, 6) : 0;
-  const g = m.gespraech;
+  // The Gespräche store (MA Gespräche): marking one abgeschlossen there shows here too.
+  const g = currentGespraech(m);
   return {
     m,
     rest: m.urlaubAnspruch + vorjahr - m.urlaubVerbraucht,
@@ -110,7 +107,7 @@ export function zeitRowOf(m: TeamMember, today: string): ZeitRow {
     hoPct: m.soll ? Math.round((m.homeoffice / m.soll) * 100) : 0,
     abschluss: m.abschluss,
     fehler: m.fehler,
-    gespraech: g ? { status: g.status, datum: dmy(addDays(today, -g.vorTagen)) } : { status: "fehlt", datum: "" },
+    gespraech: g ? { status: g.status, datum: dmy(g.datum) } : { status: "fehlt", datum: "" },
   };
 }
 
@@ -197,6 +194,8 @@ export function HrmZeit() {
   /** Open groups: their sub-columns are in the grid and fade in (as in the Weiterbildung IDD fold). */
   const [open, setOpen] = useState<Fold[]>([]);
   const [tableKey, setTableKey] = useState(0);
+  const [, setGVersion] = useState(0);
+  useEffect(() => onGespraecheChange(() => setGVersion((v) => v + 1)), []);
   const { selected } = useAuswahl();
   const raw = useAuswahlRaw().selected;
   const scope = useContext(AbteilungScope);

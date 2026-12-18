@@ -1253,7 +1253,11 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
           start={azModal}
           holidays={holidays}
           blocksFor={(d) => {
-            if (arbeitszeiten[d]) return arbeitszeiten[d];
+            // Saved Arbeitszeit the Homeoffice modal kept ("bleibt erfasst") counts as Homeoffice there: leave it out, as for the demo times.
+            if (arbeitszeiten[d]) {
+              const ho = inCalendar(antraege, d);
+              return arbeitszeiten[d].flatMap((w) => subtract(w, ho).map((piece) => ({ ...w, start: piece.start, end: piece.end })));
+            }
             const demo = ownWorked(d, today).flatMap((w) => subtract(w, inCalendar(antraege, d)));
             if (demo.length) return demo.map((w) => ({ start: w.start, end: w.end }));
             return defaultBlocks(d);
@@ -1286,7 +1290,7 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
           onSave={(d, blocks) => {
             setHoExact(false);
             setHoEdit(undefined);
-            const next = saveDay(antraege, d, blocks, new Date().toISOString());
+            const next = saveDay(antraege, d, blocks, new Date().toISOString(), hoEdit);
             setAntraege(next);
             setHoModal(null);
             setDay(d);

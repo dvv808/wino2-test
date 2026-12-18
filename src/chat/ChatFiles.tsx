@@ -99,15 +99,26 @@ export function UploadWizard({ file, onDone, onClose, context = CHAT_UPLOAD }: {
   const [name, setName] = useState(baseName(file.name));
   const [folder, setFolder] = useState<FolderNode | null>(null);
   const [preview, setPreview] = useState(false);
-  const { upload, dialog } = useDmsUpload(context, folder?.defaults);
+  // The picked folder travels with the upload, so the file stays where the user put it (see `quelleMatches`).
+  const { upload, dialog, outcome } = useDmsUpload(folder ? { ...context, folderPath: folder.path } : context, folder?.defaults);
   const finalName = `${name.trim() || baseName(file.name)}${/\.[^.]+$/.exec(file.name)?.[0] ?? ""}`;
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<ChatFile | null>(null);
+
+  // Hand the file to the message only once the DMS really committed it (a "Fehlende Angaben" dialog may come first);
+  // the path is where it actually landed (none = Eingang).
+  useEffect(() => {
+    if (!pending || !outcome.length) return;
+    const placed = outcome.find((o) => o.fileName === pending.name);
+    onDone({ ...pending, path: placed?.path ?? undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outcome]);
 
   const finish = async () => {
     setBusy(true);
     const renamed = new File([file], finalName, { type: file.type });
+    setPending({ name: finalName, mime: file.type || "application/octet-stream", size: file.size, preview: await imagePreview(file) });
     upload([renamed]);
-    onDone({ name: finalName, mime: file.type || "application/octet-stream", size: file.size, path: folder?.path, preview: await imagePreview(file) });
   };
 
   return (

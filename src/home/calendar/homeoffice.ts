@@ -158,9 +158,10 @@ export const total = (blocks: HomeofficeBlock[]) =>
 
 /**
  * Saves a day: its open and approved requests are replaced by the blocks. A block whose time did not change
- * keeps its status (an approved block stays approved); everything else is a new open request.
+ * keeps its status (an approved block stays approved); everything else is a new open request. `reapply` = the reset
+ * request opened with "neu beantragen": it is removed (its block, if still there, is the new request).
  */
-export function saveDay(antraege: HomeofficeAntrag[], day: string, blocks: HomeofficeBlock[], now: string): HomeofficeAntrag[] {
+export function saveDay(antraege: HomeofficeAntrag[], day: string, blocks: HomeofficeBlock[], now: string, reapply?: string): HomeofficeAntrag[] {
   const before = antraege.filter((x) => x.day === day && x.status !== "zurueckgesetzt");
   const others = antraege.filter((x) => !(x.day === day && x.status !== "zurueckgesetzt"));
   const saved = blocks
@@ -174,8 +175,8 @@ export function saveDay(antraege: HomeofficeAntrag[], day: string, blocks: Homeo
       const vorher = old?.status === "offen" ? old.vorher ?? { start: old.start, end: old.end } : undefined;
       return { id: `ho-${day}-${b.start}-${Date.parse(now) || 0}-${i}`, day, start: b.start!, end: b.end!, kommentar, status: "offen", beantragt: now, ...(vorher ? { vorher } : {}) };
     });
-  // A request that was reset is replaced once its time is asked for again.
-  const kept = others.filter((x) => !(x.day === day && saved.some((s) => s.start < x.end && x.start < s.end)));
+  // A request that was reset is replaced once its time is asked for again (or once the one opened for it is saved / removed).
+  const kept = others.filter((x) => !(x.day === day && (x.id === reapply || saved.some((s) => s.start < x.end && x.start < s.end))));
   return [...kept, ...saved];
 }
 

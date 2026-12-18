@@ -475,6 +475,9 @@ export function PersonPage() {
     displaySections,
     openStammdaten,
     deleteStammdatenCard,
+    saveStammdaten,
+    closeStammdaten,
+    stammdatenOpen,
     isHistorical,
     versions,
     viewingVersion,
@@ -530,6 +533,14 @@ export function PersonPage() {
     card: Card;
     unlink?: "family" | "konzern";
   } | null>(null);
+  // A Löschen on the Profil is final: once the card is gone from the sections, publish it like Speichern in the
+  // workflow (baseline + published snapshot move on, Verlauf entry), so a later Abbrechen cannot bring it back.
+  const [publishDelete, setPublishDelete] = useState(false);
+  useEffect(() => {
+    if (!publishDelete) return;
+    setPublishDelete(false);
+    if (saveStammdaten(true)) closeStammdaten(false);
+  }, [publishDelete, displaySections, saveStammdaten, closeStammdaten]);
 
   const appClass = [
     "app",
@@ -748,7 +759,11 @@ export function PersonPage() {
             if (pendingDelete.unlink === "konzern") konzern.unlink(pendingDelete.card.id, filePartnerId, partyKind);
             else if (pendingDelete.unlink === "family" || pendingDelete.area === "verknuepfung") {
               unlinkLink(pendingDelete.card.id, filePartnerId);
-            } else deleteStammdatenCard(pendingDelete.area, pendingDelete.card.id);
+            } else {
+              deleteStammdatenCard(pendingDelete.area, pendingDelete.card.id);
+              // With the Stammdaten workflow open (unsaved entries there) the delete stays part of that draft.
+              if (!stammdatenOpen) setPublishDelete(true);
+            }
             setPendingDelete(null);
           }}
         />

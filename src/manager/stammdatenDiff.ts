@@ -52,8 +52,8 @@ export const JULIA_STAMMDATEN_DIFF: StammdatenDiff = {
             {
               label: "Mail Privat",
               icon: "mail",
-              left: "julia.atkinson@mail.at",
-              right: "julia123@hotmail.at",
+              left: "julia.atkinson@mail-beispiel.demo",
+              right: "julia123@mail-beispiel.demo",
             },
           ],
         },

@@ -1,5 +1,5 @@
 import { austrianCityLine } from "./company";
-import { FILE_PARTNERS, partnerKind, type PartnerId, type PartnerKind } from "./partners";
+import { FILE_PARTNERS, getPartner, partnerKind, type PartnerId, type PartnerKind } from "./partners";
 
 /**
  * Verknüpfung links Privatperson files together to form a family. Companies are not
@@ -16,7 +16,7 @@ export const FAMILY_CANDIDATES: FamilyInfo[] = Object.values(FILE_PARTNERS)
   .map((partner) => familyMember(partner.id));
 
 export function familyMember(id: FamilyMemberId): FamilyInfo {
-  const partner = FILE_PARTNERS[id];
+  const partner = getPartner(id);
   return {
     id,
     name: partner.name,

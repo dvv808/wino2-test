@@ -5,6 +5,7 @@ import { commsOptions, type CommsGroup, type CommsType } from "../person/stammda
 import { EditLink, EntityIcon, Icon } from "../ui";
 import { useWorkflow, type CommsPick } from "../workflow";
 import { useFilePerson } from "../chrome";
+import { isMobileNumber } from "../lib/phone";
 
 export const FIELDS: { id: CommsType; label: string; icon: string; empty: string; area: "kontakte" | "adressen" }[] = [
   { id: "phone", label: "Telefonnummer Mobil", icon: a.commsPhone, empty: "Keine Telefonnummer in den Stammdaten.", area: "kontakte" },
@@ -158,10 +159,10 @@ function groupTitle(group: CommsGroup, fileName: string, company: boolean) {
   return owner ? `${group.title} von ${owner}` : group.title;
 }
 
-/** Austrian mobile numbers (+43 6…) get the mobile phone, every other number the handset (Figma Icon_Phone). */
+/** Mobile numbers get the mobile phone, every other number the handset (Figma Icon_Phone). */
 function optionIcon(field: (typeof FIELDS)[number], value: string) {
   if (field.id !== "phone") return field.icon;
-  return /^\+?43\s*6|^06/.test(value.replace(/[()]/g, "").trim()) ? a.commsPhone : a.phoneLandline;
+  return isMobileNumber(value) ? a.commsPhone : a.phoneLandline;
 }
 
 /** Vertretungsbefugte Person: one of the company's person contacts (Figma 21095:72728). */

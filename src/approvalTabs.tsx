@@ -580,14 +580,14 @@ export const VERLAUF: Entry[] = [
     person: ADVISOR,
     change: "added",
     field: "Telefonnummer Mobil",
-    to: "+43 1711 313 22",
+    to: "+43 3699 171 13 22",
     at: { date: "12.03.2027", time: "09:14" },
   },
   {
     person: ADVISOR,
     change: "added",
     field: "E-Mail",
-    to: "julia.atkinson@mail.at",
+    to: "julia.atkinson@mail-beispiel.demo",
     at: { date: "12.03.2027", time: "09:16" },
   },
   {

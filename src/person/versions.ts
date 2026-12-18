@@ -87,7 +87,7 @@ export const INITIAL_VERSIONS: PersonVersion[] = [
     date: "18.06.2019",
     time: "09:16",
     field: "E-Mail",
-    to: "julia.atkinson@mail.at",
+    to: "julia.atkinson@mail-beispiel.demo",
     placeLabel: "Stammdaten · Kontakte",
     place: { app: "stammdaten", area: "kontakte", cardId: "kontakt-julia" },
     vorname: "Julia",
@@ -390,11 +390,11 @@ export function thomasVersions(): PersonVersion[] {
   return [
     { ...base, id: "t01", legal: true, kind: "added", date: "14.03.2018", time: "10:02", field: "Partner erstellt", to: "Mag. Thomas Debrezina", placeLabel: "Stammdaten · Partnerdaten", place: { app: "stammdaten", area: "personendaten", cardId: "partner-thomas" } },
     { ...base, id: "t02", kind: "added", date: "14.03.2018", time: "10:06", field: "Hauptwohnsitz", to: "Linzer Gasse 21, A-5020 Salzburg", placeLabel: "Stammdaten · Adressen", place: { app: "stammdaten", area: "adressen", cardId: "adresse-thomas-haupt" } },
-    { ...base, id: "t03", kind: "added", date: "14.03.2018", time: "10:09", field: "Kontakt", to: "+43 664 31 07 479 · thomas.debrezina@gmx.at", placeLabel: "Stammdaten · Kontakte", place: { app: "stammdaten", area: "kontakte", cardId: "kontakt-thomas" } },
+    { ...base, id: "t03", kind: "added", date: "14.03.2018", time: "10:09", field: "Kontakt", to: "+43 3699 231 07 47 · thomas.debrezina@mail-beispiel.demo", placeLabel: "Stammdaten · Kontakte", place: { app: "stammdaten", area: "kontakte", cardId: "kontakt-thomas" } },
     { ...base, id: "t04", kind: "added", date: "20.03.2018", time: "14:30", field: "Bankverbindung", to: "Raiffeisenverband Salzburg · AT 3535 00000 0123 4567 8901", placeLabel: "Stammdaten · Bankverbindung", place: { app: "stammdaten", area: "bankverbindungen", cardId: "bank-thomas-raiffeisen" } },
     { ...base, id: "t05", kind: "added", date: "02.05.2018", time: "09:15", field: "Signatur", to: "Maklervereinbarung von Kunde und Makler Winter unterschrieben", placeLabel: "Maklervereinbarung · Signaturen", place: { app: "makler", step: "sign" } },
     { ...base, id: "t06", kind: "added", date: "11.06.2021", time: "16:40", field: "Nebenwohnsitz", to: "Seestraße 4, A-5350 Strobl", placeLabel: "Stammdaten · Adressen", place: { app: "stammdaten", area: "adressen", cardId: "adresse-thomas-neben" }, editor: EDITOR_MANAGER },
-    { ...base, id: "t07", kind: "changed", date: "03.02.2025", time: "11:20", field: "Telefon", from: "+43 662 87 12 39", to: "+43 662 87 12 40", placeLabel: "Stammdaten · Kontakte", place: { app: "stammdaten", area: "kontakte", cardId: "kontakt-thomas" } },
+    { ...base, id: "t07", kind: "changed", date: "03.02.2025", time: "11:20", field: "Telefon", from: "+43 3699 187 12 39", to: "+43 3699 187 12 40", placeLabel: "Stammdaten · Kontakte", place: { app: "stammdaten", area: "kontakte", cardId: "kontakt-thomas" } },
     { ...base, id: "t08", kind: "added", date: "09.09.2026", time: "08:55", field: "Kontakt", to: "Büro Debrezina Steuerberatung", placeLabel: "Stammdaten · Kontakte", place: { app: "stammdaten", area: "kontakte", cardId: "kontakt-thomas-buero" }, editor: EDITOR_MANAGER },
   ];
 }
@@ -827,7 +827,7 @@ export function ashVersions(): PersonVersion[] {
     { ...base, id: "ash-v3", kind: "added", date: "03.06.2019", time: "09:38", field: "Verknüpfung Familie", to: "Julia Atkinson · Mutter", placeLabel: "Stammdaten · Verknüpfung", place: { app: "stammdaten", area: "verknuepfung" } },
     { ...base, id: "ash-v4", kind: "added", date: "03.06.2019", time: "09:41", field: "Systemdaten", to: "Mandat Makler Winter · Vermittler Winter · Kundenberater Julia Atkinson", placeLabel: "Stammdaten · Systemdaten", place: { app: "stammdaten", area: "systemdaten" } },
     { ...base, id: "ash-v5", kind: "added", date: "14.03.2024", time: "11:12", field: "Bankverbindung", to: "Sparkasse Mondsee · AT 2120 2050 0000 3311 45", placeLabel: "Stammdaten · Bankverbindung", place: { app: "stammdaten", area: "bankverbindungen" }, editor: EDITOR_LEAD },
-    { ...base, id: "ash-v6", kind: "added", date: "08.09.2025", time: "15:20", field: "Kontakt", to: "Mobil +43 664 1305423 · ash.atkinson@mail.at", placeLabel: "Stammdaten · Kontakte", place: { app: "stammdaten", area: "kontakte" }, editor: EDITOR_LEAD },
+    { ...base, id: "ash-v6", kind: "added", date: "08.09.2025", time: "15:20", field: "Kontakt", to: "Mobil +43 3699 2130542 · ash.atkinson@mail-beispiel.demo", placeLabel: "Stammdaten · Kontakte", place: { app: "stammdaten", area: "kontakte" }, editor: EDITOR_LEAD },
     // Kommunikation: Ash mails the Reisepass to Lucy (the one mail in Ash's E-Mail page).
     { ...base, id: "ash-v7", kind: "added", date: "19.11.2026", time: "10:15", field: "E-Mail empfangen", to: "Mein Reisepass · Anhang Reisepass_Ash_Atkinson.jpg", placeLabel: "Kommunikation · E-Mail", place: { app: "kommunikation", channel: "email" }, editor: EDITOR_LEAD },
   ];

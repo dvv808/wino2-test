@@ -169,6 +169,7 @@ function Footer() {
     grantApproval,
     requestApproval,
     hasSignature,
+    signReady,
     signMode,
     consent,
   } = useWorkflow();
@@ -181,7 +182,7 @@ function Footer() {
   /** A rejected request can be sent again; a pending or granted one cannot. */
   const canAct =
     (approval === "idle" || approval === "rejected") &&
-    !(activeStep === "sign" && !hasSignature);
+    !(activeStep === "sign" && (!hasSignature || !signReady));
   /** The consent switch only exists on the digital path, so only warn there. */
   const needsConsentWarning = activeStep === "sign" && signMode === "digital" && !consent;
 

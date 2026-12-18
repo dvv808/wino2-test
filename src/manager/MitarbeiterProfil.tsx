@@ -28,7 +28,7 @@ import { KOOP_AREAS, WINO_USER, koopAreaDone, koopCards, vertragOf, vertragSigne
 import {
   ABTEILUNGEN,
   WEB,
-  ABTEILUNG_NAMEN,
+  abteilungNamen,
   TEAM,
   isEmployee,
   nameParts,
@@ -139,8 +139,9 @@ export function stammOf(person: TeamMember): MaStamm {
     land: "Österreich",
     addressNotiz: h % 3 === 0 ? "Zieht Ende des Jahres um. Neue Adresse folgt, sobald der Mietvertrag unterschrieben ist." : "",
     contactNotiz: "",
-    phones: [{ value: `+43 664 ${String(1000000 + (h % 8999999)).replace(/(\d{3})(\d{4})/, "$1 $2")}`, note: "", extra: "Mobil" }],
-    mails: [{ value: `${local}@gmx.at`, note: "" }],
+    // Made up on purpose (public prototype): fake domain and a fake range, apart from the PHONE_BASE Durchwahlen.
+    phones: [{ value: `+43 3699 2${String(h % 100).padStart(2, "0")} ${1000 + ((h >>> 9) % 9000)}`, note: "", extra: "Mobil" }],
+    mails: [{ value: `${local}@privat-mail.demo`, note: "" }],
     websites: [],
     bank: employee
       ? { inhaber: `${vorname} ${nachname}`.trim(), iban: `${iban}${String(100000 + (h % 899999))}`.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 "), bic, institut: bank }
@@ -1272,13 +1273,19 @@ function applyDraft(person: TeamMember, draft: WorkDraft) {
   person.photo = draft.photo;
   const name = [draft.stamm.vorname, draft.stamm.nachname].filter(Boolean).join(" ");
   const nowEmployee = draft.typ === "Mitarbeiter";
-  for (const dept of ABTEILUNGEN) dept.people = dept.people.filter((p) => p !== person.name);
+  const wasEmployee = (person.typ ?? "Mitarbeiter") === "Mitarbeiter";
+  // Only a Partnertyp change (Bewerber ↔ Mitarbeiter) or a picked Abteilung moves the person between groups; an
+  // ehemaliger Mitarbeiter stays in "Ehemalige Mitarbeiter", a plain Stammdaten edit leaves "Ohne Abteilung" alone.
+  const move = !isEhemalig(person) && (nowEmployee !== wasEmployee || (nowEmployee && draft.abteilung !== (person.abteilung ?? "")));
+  if (move) for (const dept of ABTEILUNGEN) dept.people = dept.people.filter((p) => p !== person.name);
   if (nowEmployee) {
     person.anstellung = draft.anstellung;
-    person.abteilung = draft.abteilung;
-    deptFor(draft.abteilung)?.people.push(person.name);
-    if (!person.typ || person.typ !== "Mitarbeiter") person.role = draft.anstellung.position || "Mitarbeiter/in";
-  } else {
+    if (move) {
+      person.abteilung = draft.abteilung;
+      deptFor(draft.abteilung)?.people.push(person.name);
+    }
+    if (!wasEmployee) person.role = draft.anstellung.position || "Mitarbeiter/in";
+  } else if (move) {
     person.abteilung = "";
     ABTEILUNGEN.find((d) => d.bewerber)?.people.push(person.name);
   }
@@ -1311,7 +1318,7 @@ export function MitarbeiterStammdatenWorkflow({
   const [draft, setDraft] = useState<WorkDraft>(() => ({
     stamm: structuredClone(stammOf(person)),
     anstellung: { ...anstellungOf(person) },
-    abteilung: person.abteilung || ABTEILUNG_NAMEN[0],
+    abteilung: person.abteilung ?? "",
     typ: person.typ ?? "Mitarbeiter",
     photo: person.photo,
   }));
@@ -1491,7 +1498,7 @@ export function MitarbeiterStammdatenWorkflow({
                   ) : null}
                   <fieldset className="sw-fieldset" disabled={draft.typ !== "Mitarbeiter"}>
                     <Field label="Abteilung">
-                      <Select value={draft.abteilung} onChange={(v) => setDraft((d) => ({ ...d, abteilung: v }))} options={ABTEILUNG_NAMEN} />
+                      <Select value={draft.abteilung} onChange={(v) => setDraft((d) => ({ ...d, abteilung: v }))} options={abteilungNamen()} />
                     </Field>
                     <Field label="Position">
                       <Select

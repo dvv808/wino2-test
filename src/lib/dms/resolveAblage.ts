@@ -1,5 +1,6 @@
 import type { Ablageregel, DmsEntity, DocMeta, Dokumenttyp, EntityLink, MetaField, UploadContext } from "../../types/dms";
 import { entityValues, fillPath, metaValues } from "./placeholders";
+import { sourceItem } from "./sources";
 
 /** What a DMS folder implies for a file dropped on it (computed by the view engine). */
 export type FolderDefaults = { path: string[]; typen: string[]; meta: DocMeta; links: EntityLink[] };
@@ -59,6 +60,16 @@ export function pickRule(context: UploadContext, rules: Ablageregel[]): Ablagere
 }
 
 /**
+ * The Dokumenttyp a folder gives a file. DMS drag & drop needs a unique one; an upload point whose user picked the
+ * folder in a dialog (Chat, E-Mail) takes the folder's first one, or its own default when the folder sets none.
+ */
+function folderTyp(rule: Ablageregel, folder: FolderDefaults): string | null {
+  if (folder.typen.length === 1) return folder.typen[0];
+  if (rule.source === "dms.dragdrop") return null;
+  return folder.typen[0] ?? sourceItem(rule.source, rule.slot)?.dokumenttyp ?? null;
+}
+
+/**
  * Upload routing. Pure: no store, no UI. Decides the Dokumenttyp and the folder for an upload, and which
  * metadata the dialog still has to ask. Anything it cannot place goes to "Eingang / Nicht zugeordnet".
  */
@@ -68,7 +79,7 @@ export function resolveAblage(context: UploadContext, rules: Ablageregel[], env:
 
   const fromFolder = rule.dokumenttyp === null;
   if (fromFolder && !env.folder) return { unmatched: true, reason: "Kein Zielordner." };
-  const typId = rule.dokumenttyp ?? (env.folder!.typen.length === 1 ? env.folder!.typen[0] : null);
+  const typId = rule.dokumenttyp ?? folderTyp(rule, env.folder!);
   if (!typId) return { unmatched: true, reason: "Der Ordner legt keinen eindeutigen Dokumenttyp fest." };
   const typ = env.dokumenttypen.find((t) => t.id === typId);
   if (!typ) return { unmatched: true, reason: `Dokumenttyp „${typId}“ existiert nicht.` };

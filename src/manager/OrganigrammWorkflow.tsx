@@ -8,7 +8,7 @@ import type { TeamMember } from "./hrmTeam";
 import { MaBizCard, anstellungOf } from "./MitarbeiterProfil";
 import { beschaeftigungOf, organigrammCard } from "./beschaeftigung";
 import { useOrganigramm, zStatus, zuordnungenOf, type Zuordnung } from "./organigramm";
-import { OrgForm, saveOrg } from "./BeschaeftigungWorkflow";
+import { OrgForm, orgProblems, saveOrg } from "./BeschaeftigungWorkflow";
 import { KompetenzenForm, saveKompetenzen } from "./KompetenzenEditor";
 import { bioOf, defaultBio, isFemaleRole, kompetenzenOf } from "./kompetenzen";
 
@@ -54,6 +54,8 @@ export function OrganigrammWorkflow({
   };
 
   const save = (close: boolean) => {
+    // Overlapping memberships or a reversed Zeitraum: nothing is saved, the form shows why.
+    if (orgProblems(zs).blocked) return;
     setZs(() => saveOrg(person, zs, groups));
     saveKompetenzen(person.name, text, fallback, picked);
     if (close) onClose();

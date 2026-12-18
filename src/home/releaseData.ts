@@ -9,8 +9,15 @@ export type Release = { datum: string; titel: string; punkte: ReleasePunkt[] };
 export const RELEASES: Release[] = [
   {
     datum: "18.12.2026",
-    titel: "Kommentar-Modus",
+    titel: "Kommentar-Modus und Fehlerbehebungen",
     punkte: [
+      "Maklervereinbarung: Jeder Partner hat jetzt seinen eigenen Entwurf, und die Signaturen lassen sich erst nach der Dokumentenfreigabe freigeben. Ein leerer Fälligkeitsmonat lässt die Seite nicht mehr hängen, und Beträge wie „1200.50“ werden richtig gelesen.",
+      ["Stammdaten Workflow: Der Schritt Verknüpfung öffnet jetzt auch bei neu angelegten Partnern und den Demo-Kunden.", "#/person/claudio-winmakler-80025/stammdaten-workflow/verknuepfung"],
+      ["Weiterbildungs-Manager: Gemeinsam angemeldete Teilnehmer werden einzeln geführt, und eine Verschiebung ins nächste Jahr meldet niemanden doppelt an.", "#/management/hrm/weiterbildungs-manager"],
+      ["Kalender: „Homeoffice neu beantragen“ funktioniert wieder, und gespeicherte Arbeitszeit blockiert das Speichern nicht mehr.", "#/home/planner/kalender"],
+      "Mitarbeiter: Speichern in den Stammdaten verschiebt niemanden mehr in eine andere Abteilung, das Organigramm erlaubt keine doppelte Mitgliedschaft, und umbenannte Abteilungen erscheinen sofort in allen Auswahllisten.",
+      "Chat und E-Mail: Hochgeladene Dateien landen im gewählten Ordner, und gelöschte Nachrichten sind in der Übersicht nicht mehr lesbar. „Aktualisieren“ im Postfach löscht keine gesendeten Mails mehr.",
+      "Alle Demo-Kontaktdaten sind jetzt erfundene Adressen und Nummern.",
       "Kommentar-Modus: Kommentare gehen nicht mehr verloren, wenn die Verbindung kurz weg ist. Sie werden gesendet, sobald sie wieder steht; bis dahin zeigt die Leiste unten „Änderungen nicht gesendet“.",
       "Kommentar-Modus: Rückgängig nach dem Löschen stellt jetzt auch die Antworten wieder her, und nach Esc im Kommentarfeld lassen sich sofort neue Kommentare setzen.",
       "Kommentar-Modus: Der Knopf unten links ist jetzt nur noch ein rundes Symbol (Sprechblase). Ein Klick darauf oder die Taste C startet den Modus wie bisher.",

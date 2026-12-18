@@ -3,7 +3,7 @@ import * as a from "../assets/index";
 import { loadAntraege, onAntraegeChange } from "../home/calendar/homeoffice";
 import { Icon } from "../ui";
 import { homeofficeRows, useHrDemo } from "./hrmAntraege";
-import { ABTEILUNGEN, ABTEILUNG_NAMEN, FIRMA, TEAM, isEmployee, member, slugOf, type Abteilung, type TeamMember } from "./hrmTeam";
+import { ABTEILUNGEN, abteilungNamen, FIRMA, TEAM, isEmployee, member, slugOf, type Abteilung, type TeamMember } from "./hrmTeam";
 import { useWorkflow } from "../workflow";
 import { AbteilungScope, setSelected, setZeitpunkt, useAuswahlRaw, type Zeitpunkt } from "./mitarbeiterAuswahl";
 
@@ -135,7 +135,7 @@ function FilterBox({ selected, onSave, onClose }: { selected: string[]; onSave: 
         ) : null}
       </label>
       <p className="ms-filter-sum">
-        {TEAM.filter(isEmployee).length} Mitarbeiter in {ABTEILUNG_NAMEN.length} Abteilungen
+        {TEAM.filter(isEmployee).length} Mitarbeiter in {abteilungNamen().length} Abteilungen
       </p>
       <div className="ms-tree">
         <div className="ms-tree-row firma">

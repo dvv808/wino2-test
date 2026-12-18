@@ -49,7 +49,6 @@ function DayColumn({
   onHo: Map<string, string>;
 }) {
   const [comment, setComment] = useState<string | null>(null);
-  const counter = useRef(0);
   const d = parseIso(day);
   // Arbeitszeit also checks the 30-minute break after 6 hours (§ 11 AZG).
   const errors = fieldErrors(blocks, { pause: true });
@@ -121,10 +120,8 @@ function DayColumn({
           <button
             type="button"
             className="kal-hom-add kal-az-add"
-            onClick={() => {
-              counter.current += 1;
-              onChange([...blocks, nextBlock(blocks, `${day}-n${counter.current}`)]);
-            }}
+            // A unique key: the column remounts on week / mode changes while the edits keep their keys.
+            onClick={() => onChange([...blocks, nextBlock(blocks, `${day}-n${crypto.randomUUID()}`)])}
           >
             <span aria-hidden>+</span> Zeit hinzufügen
           </button>

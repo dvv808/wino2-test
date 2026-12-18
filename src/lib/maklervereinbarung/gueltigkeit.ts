@@ -68,8 +68,12 @@ export const ddmmyyyy = (d: Date) => `${pad(d.getDate())}.${pad(d.getMonth() + 1
 // de-DE: thousands with "." (EUR 1.200,00) as in Figma; de-AT would print a narrow space.
 export const euro = (n: number) => `€ ${n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** "EUR 120,00" → 120 */
+/** "EUR 120,00" → 120, "1.200,50" → 1200.5, "1200.50" → 1200.5 (a lone dot before 1–2 final digits is the decimal point). */
 export function amountOf(text: string) {
-  const n = Number(text.replace(/[^\d,]/g, "").replace(",", "."));
+  const t = text.trim();
+  const dotDecimal = !t.includes(",") && /^[^.]*\.\d{1,2}\D*$/.test(t);
+  const n = dotDecimal
+    ? Number(t.replace(/[^\d.]/g, ""))
+    : Number(t.replace(/[^\d,]/g, "").replace(",", "."));
   return Number.isFinite(n) ? n : 0;
 }

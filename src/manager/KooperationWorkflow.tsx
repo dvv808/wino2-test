@@ -6,7 +6,7 @@ import { Area, Field, Select, Text } from "../person/forms";
 import { DmsUpload } from "../dms/upload";
 import { SignaturePad } from "../steps/SignStep";
 import { StepFade, WaveStepper } from "../stepperOverflow";
-import { ABTEILUNG_NAMEN, type TeamMember } from "./hrmTeam";
+import { abteilungNamen, type TeamMember } from "./hrmTeam";
 import { MaBizCard, anstellungOf } from "./MitarbeiterProfil";
 import {
   ARTEN,
@@ -61,6 +61,7 @@ export function Shell({
   actions,
   className,
   page,
+  blocked,
 }: {
   person: TeamMember;
   steps: Step[];
@@ -78,6 +79,8 @@ export function Shell({
   className?: string;
   /** Maklervereinbarung layout: no business card strip, `left` / `right` sit straight in `<main className={page}>`. */
   page?: string;
+  /** Why saving is not possible right now: disables Entwurf speichern and Speichern (reason as tooltip). */
+  blocked?: string;
 }) {
   const index = steps.findIndex((entry) => entry.id === step);
   return (
@@ -152,11 +155,11 @@ export function Shell({
             {saved ? <span className="ma-wf-saved">{saved}</span> : null}
           </div>
           <div className="footer-actions">
-            <button type="button" className="btn-secondary" onClick={onDraft}>
+            <button type="button" className="btn-secondary" disabled={Boolean(blocked)} title={blocked} onClick={onDraft}>
               Entwurf speichern
             </button>
             {actions ?? (
-              <button type="button" className="btn-primary" onClick={onNext}>
+              <button type="button" className="btn-primary" disabled={Boolean(blocked) && last} title={last ? blocked : undefined} onClick={onNext}>
                 {last ? (
                   <>
                     <Icon src={a.save} size={24} />
@@ -181,11 +184,11 @@ export function Shell({
               Zurück
             </button>
           ) : null}
-          <button type="button" className="btn-secondary" onClick={onDraft}>
+          <button type="button" className="btn-secondary" disabled={Boolean(blocked)} title={blocked} onClick={onDraft}>
             Entwurf speichern
           </button>
           {actions ?? (
-          <button type="button" className="btn-primary" onClick={onNext}>
+          <button type="button" className="btn-primary" disabled={Boolean(blocked) && last} title={last ? blocked : undefined} onClick={onNext}>
             {last ? (
               <>
                 <Icon src={a.save} size={24} />
@@ -233,9 +236,11 @@ const split = (date: string) => {
 
 export function DateInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   const { d, m, y } = split(value);
+  // Cleared completely = "" (not ".."), so an empty date never counts as set.
+  const join = (dd: string, mm: string, yy: string) => (dd || mm || yy ? [dd, mm, yy].join(".") : "");
   return (
     <Field label={label}>
-      <DateField prefix="Am" day={d} month={m} year={y} onDay={(v) => onChange([v, m, y].join("."))} onMonth={(v) => onChange([d, v, y].join("."))} onYear={(v) => onChange([d, m, v].join("."))} />
+      <DateField prefix="Am" day={d} month={m} year={y} onDay={(v) => onChange(join(v, m, y))} onMonth={(v) => onChange(join(d, v, y))} onYear={(v) => onChange(join(d, m, v))} />
     </Field>
   );
 }
@@ -283,7 +288,7 @@ function ZugangWorkflow({ person, onClose }: { person: TeamMember; onClose: () =
           <Select value={draft.rolle} onChange={(v) => patch({ rolle: v })} options={ROLLEN} />
         </Field>
         <Field label="Abteilung">
-          <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={ABTEILUNG_NAMEN} />
+          <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={abteilungNamen()} />
         </Field>
         <DateInput label="Gültig ab" value={draft.gueltigAb} onChange={(v) => patch({ gueltigAb: v })} />
       </form>
@@ -402,7 +407,7 @@ function VertragWorkflow({ person, onClose }: { person: TeamMember; onClose: () 
           <Text value={draft.position} onChange={(v) => patch({ position: v })} />
         </Field>
         <Field label="Abteilung">
-          <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={ABTEILUNG_NAMEN} />
+          <Select value={draft.abteilung} onChange={(v) => patch({ abteilung: v })} options={abteilungNamen()} />
         </Field>
         <Field label="Beschäftigungsart">
           <Select value={draft.art} onChange={(v) => patch({ art: v })} options={ARTEN} />

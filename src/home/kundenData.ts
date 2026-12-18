@@ -137,8 +137,8 @@ function companyContact(r: Kunde) {
   return {
     name,
     role: "Geschäftsführung",
-    phone: `+43 664 ${String(2000000 + (((r.seq ?? 0) * 3571) % 7999999))}`,
-    mail: `${ascii(plain)}@${ascii(r.name).split(".")[0]}.at`,
+    phone: `+43 3699 2${String(100000 + (((r.seq ?? 0) * 3571) % 899999))}`,
+    mail: `${ascii(plain)}@${ascii(r.name).split(".")[0]}.demo`,
   };
 }
 
@@ -154,8 +154,8 @@ function fileInput(r: Kunde): Parameters<typeof buildKundePartner>[0] {
     street: r.street,
     city: r.city,
     typ: typOf(r),
-    phone: `664 ${String(1000000 + (((r.seq ?? 0) * 7919) % 8999999))}`,
-    mail: r.company ? `office@${local.split(".")[0]}.at` : `${local}@mail.at`,
+    phone: `3699 2${String(100000 + (((r.seq ?? 0) * 7919) % 899999))}`,
+    mail: r.company ? `office@${local.split(".")[0]}.demo` : `${local}@mail-beispiel.demo`,
     notiz: r.unpaid ? "Abonnement nicht bezahlt." : undefined,
     fn: r.company ? r.sub.replace(/^FN\s*/, "") : undefined,
     contact: r.company ? companyContact(r) : undefined,

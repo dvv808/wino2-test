@@ -483,13 +483,13 @@ const KONTAKT_JULIA: Card = {
     {
       kind: "rows",
       rows: [
-        { label: "Telefon", value: "+43 664 22 22 15 2", icon: a.phone, action: true },
+        { label: "Telefon", value: "+43 3699 222 22 15 2", icon: a.phone, action: true },
         { label: "Telefon", value: "+43 3810 393 112 3", icon: a.phone, action: true },
-        { label: "Mail", value: "julia.atkinson@mail.at", icon: a.mail, action: true },
-        { label: "Mail", value: "ja@kabsi.at", icon: a.mail, action: true },
+        { label: "Mail", value: "julia.atkinson@mail-beispiel.demo", icon: a.mail, action: true },
+        { label: "Mail", value: "ja@post-beispiel.demo", icon: a.mail, action: true },
         {
           label: "Webseite",
-          value: { kind: "link", text: "www.lunixo.com" },
+          value: { kind: "link", text: "www.lunixo.demo" },
           icon: a.globe,
         },
       ],
@@ -511,7 +511,7 @@ const KONTAKT_EHEMANN: Card = {
       kind: "rows",
       rows: [
         { label: "Telefon", value: "+43 3810 393 112 3", icon: a.phone },
-        { label: "Mail", value: "udo ladreiter@mail.at", icon: a.mail },
+        { label: "Mail", value: "udo ladreiter@mail-beispiel.demo", icon: a.mail },
       ],
     },
   ],
@@ -1284,9 +1284,9 @@ export function contactForm(card: Card): ContactForm {
         return {
           value,
           note:
-            value === "julia.atkinson@mail.at"
+            value === "julia.atkinson@mail-beispiel.demo"
               ? "Julia wird eventuell ihre Mail bald ändern."
-              : value === "ja@kabsi.at"
+              : value === "ja@post-beispiel.demo"
                 ? "Bitte nur für Werbematerial benutzen"
                 : "",
         };
@@ -1804,14 +1804,14 @@ function lunixoKontakte(): Card[] {
         bezeichnung: "Office",
         notiz: "Zentrale – Mo bis Fr 08:00 bis 17:00 erreichbar.",
         phones: [
-          { value: "+43 662 21 33 40", note: "", extra: "Festnetz" },
-          { value: "+43 664 21 33 40 1", note: "", extra: "Mobil" },
+          { value: "+43 3699 121 33 40", note: "", extra: "Festnetz" },
+          { value: "+43 3699 221 33 40 1", note: "", extra: "Mobil" },
         ],
         mails: [
-          { value: "office@lunixo.com", note: "" },
-          { value: "buchhaltung@lunixo.com", note: "" },
+          { value: "office@lunixo.demo", note: "" },
+          { value: "buchhaltung@lunixo.demo", note: "" },
         ],
-        websites: [{ value: "www.lunixo.com", extra: "Webseite", note: "" }],
+        websites: [{ value: "www.lunixo.demo", extra: "Webseite", note: "" }],
       },
     ),
     applyContact(
@@ -1821,8 +1821,8 @@ function lunixoKontakte(): Card[] {
         partner: "Julia Atkinson",
         bezeichnung: "Geschäftsführung",
         notiz: "Geschäftsführerin der Lunixo AG – bitte nur geschäftlich über diese Nummern kontaktieren.",
-        phones: [{ value: "+43 664 80 12 34 5", note: "", extra: "Mobil" }],
-        mails: [{ value: "julia.atkinson@lunixo.com", note: "" }],
+        phones: [{ value: "+43 3699 280 12 34 5", note: "", extra: "Mobil" }],
+        mails: [{ value: "julia.atkinson@lunixo.demo", note: "" }],
         websites: [],
       },
     ),
@@ -1845,7 +1845,7 @@ export function cloneUdoSections(): Section[] {
                 bezeichnung: "Kontaktdaten von Udo",
                 notiz: "",
                 phones: [{ value: "+43 3810 393 112 3", note: "", extra: "Mobil" }],
-                mails: [{ value: "udo ladreiter@mail.at", note: "" }],
+                mails: [{ value: "udo ladreiter@mail-beispiel.demo", note: "" }],
                 websites: [],
               },
             ),
@@ -1887,10 +1887,10 @@ export function cloneThomasSections(): Section[] {
         bezeichnung: "Kontaktdaten von Thomas",
         notiz: "Am besten mobil erreichbar, Mails werden abends gelesen.",
         phones: [
-          { value: "+43 664 31 07 479", note: "", extra: "Mobil" },
-          { value: "+43 662 87 12 40", note: "", extra: "Festnetz" },
+          { value: "+43 3699 231 07 47", note: "", extra: "Mobil" },
+          { value: "+43 3699 187 12 40", note: "", extra: "Festnetz" },
         ],
-        mails: [{ value: "thomas.debrezina@gmx.at", note: "" }],
+        mails: [{ value: "thomas.debrezina@mail-beispiel.demo", note: "" }],
         websites: [],
       },
     ),
@@ -1901,9 +1901,9 @@ export function cloneThomasSections(): Section[] {
         partner: "",
         bezeichnung: "Büro Debrezina Steuerberatung",
         notiz: "Kanzlei – Mo bis Do 08:00 bis 16:00.",
-        phones: [{ value: "+43 662 87 12 41 0", note: "", extra: "Festnetz" }],
-        mails: [{ value: "office@debrezina-stb.at", note: "" }],
-        websites: [{ value: "www.debrezina-stb.at", extra: "Webseite", note: "" }],
+        phones: [{ value: "+43 3699 187 12 41 0", note: "", extra: "Festnetz" }],
+        mails: [{ value: "office@debrezina-stb.demo", note: "" }],
+        websites: [{ value: "www.debrezina-stb.demo", extra: "Webseite", note: "" }],
       },
     ),
   ];

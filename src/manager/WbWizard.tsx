@@ -5,7 +5,7 @@ import { DmsUpload } from "../dms/upload";
 import { LeaveConfirm } from "../person/LeaveConfirm";
 import { Field, Select, Text } from "../person/forms";
 import { Icon } from "../ui";
-import { ABTEILUNG_NAMEN } from "./hrmTeam";
+import { abteilungNamen } from "./hrmTeam";
 import { angebotOf, type Angebot } from "./weiterbildung";
 import { DOCS_ROOT, employees, missingLk, missingOf, saveDraft, type WbDoc, type WbDraft, type WbFolder } from "./wbStore";
 import { KostenCard, KostenStep } from "./WbKosten";
@@ -325,11 +325,11 @@ function StepMitarbeiter({ draft, patch }: { draft: WbDraft; patch: (f: Partial<
   const people = employees();
   const groups = useMemo(
     () =>
-      [...ABTEILUNG_NAMEN, "Ohne Abteilung"]
+      [...abteilungNamen(), "Ohne Abteilung"]
         .filter((name) => !abt || name === abt)
         .map((name) => ({
           name,
-          people: people.filter((m) => (m.abteilung && ABTEILUNG_NAMEN.includes(m.abteilung) ? m.abteilung : "Ohne Abteilung") === name).filter((m) => !q || `${m.name} ${m.role}`.toLocaleLowerCase("de-AT").includes(q.toLocaleLowerCase("de-AT"))),
+          people: people.filter((m) => (m.abteilung && abteilungNamen().includes(m.abteilung) ? m.abteilung : "Ohne Abteilung") === name).filter((m) => !q || `${m.name} ${m.role}`.toLocaleLowerCase("de-AT").includes(q.toLocaleLowerCase("de-AT"))),
         }))
         .filter((g) => g.people.length),
     [abt, q, people],
@@ -369,7 +369,7 @@ function StepMitarbeiter({ draft, patch }: { draft: WbDraft; patch: (f: Partial<
         <span className="sw-select wbw-abt">
           <select className="text-field" value={abt} onChange={(e) => setAbt(e.target.value)} aria-label="Abteilung">
             <option value="">Alle Mitarbeiter & Abteilungen</option>
-            {ABTEILUNG_NAMEN.map((n) => (
+            {abteilungNamen().map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>

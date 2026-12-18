@@ -1,3 +1,4 @@
+import { isMobileNumber } from "./lib/phone";
 import {
   createContext,
   useContext,
@@ -282,9 +283,9 @@ const mailName = (text: string) =>
 function withContactData(file: FilePartner, sections: Section[]): Section[] {
   const company = file.fileKind === "company";
   const seed = [...file.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const phone = file.phone ?? `+43 664 ${String(1000000 + (seed % 8999999))}`;
+  const phone = file.phone ?? `+43 3699 2${String(100000 + (seed % 899999))}`;
   const host = mailName(file.name).split(".")[0];
-  const mail = file.email ?? (company ? `office@${host}.at` : `${mailName(file.name)}@mail.at`);
+  const mail = file.email ?? (company ? `office@${host}.demo` : `${mailName(file.name)}@mail-beispiel.demo`);
   const add: { area: string; card: Card }[] = [];
   const phones = commsOptions(sections, "phone");
   const mails = commsOptions(sections, "mail");
@@ -370,8 +371,8 @@ export function withOfficeCard(file: FilePartner, sections: Section[]): Section[
             partner: "",
             bezeichnung: "Office",
             notiz: "Für alle Fragen rundum die Firma.",
-            phones: [{ value: file.phone && !file.phone.startsWith("+43 664") ? file.phone : `+43 662 ${String(100000 + (seed % 899999))}`, note: "", extra: "Festnetz" }],
-            mails: [{ value: `office@${host}.at`, note: "" }],
+            phones: [{ value: file.phone && !isMobileNumber(file.phone) ? file.phone : `+43 3699 1${String(100000 + (seed % 899999))}`, note: "", extra: "Festnetz" }],
+            mails: [{ value: `office@${host}.demo`, note: "" }],
             websites: [],
           },
           false,
@@ -797,6 +798,7 @@ function useWorkflowState() {
     meinBereichNav,
     managerNav,
     mitarbeiterId,
+    abteilungId,
   ]);
 
   useEffect(() => {
@@ -916,6 +918,11 @@ function useWorkflowState() {
    * Missing consent does not block the Freigabe — it only triggers a warning first.
    */
   const hasSignature = signMode === "upload" ? Boolean(signFile) : Boolean(signature);
+  /** Signaturen can only be released once steps 1–4 are done and the Dokumentenfreigabe is granted. */
+  const signReady =
+    docsApproval === "granted" && (["comms", "fee", "terms", "scope"] as StepId[]).every((id) => done[id]);
+  /** The partner whose Signatur-Freigabe was requested: deciding it later finishes that partner's agreement. */
+  const signRequestFor = useRef<PartnerId | null>(null);
 
   const approvalOf = (step: ApprovalStep) => (step === "docs" ? docsApproval : signApproval);
 
@@ -929,6 +936,10 @@ function useWorkflowState() {
 
   /** Hand the step off to the Bestandsmanager and switch into their workspace. */
   function requestApproval(step: ApprovalStep, note = "") {
+    if (step === "sign") {
+      if (!signReady) return;
+      signRequestFor.current = filePartnerId;
+    }
     setApprovalOf(step, "requested");
     setRequestedAt((current) => ({ ...current, [step]: stamp() }));
     setRequestNote((current) => ({ ...current, [step]: note }));
@@ -942,6 +953,7 @@ function useWorkflowState() {
 
   /** Grant without a handoff ("Freigabe selbst erteilen"). */
   function grantApproval(step: ApprovalStep) {
+    if (step === "sign" && !signReady) return;
     setApprovalOf(step, "granted");
     setGrantedBy((current) => ({ ...current, [step]: "self" }));
     markDone(step);
@@ -975,8 +987,9 @@ function useWorkflowState() {
     if (decision === "granted") {
       setGrantedBy((current) => ({ ...current, [step]: "manager" }));
       markDone(step);
-      if (step === "sign") markMaklerFinished();
+      if (step === "sign") markMaklerFinished(signRequestFor.current ?? filePartnerId);
     }
+    if (step === "sign") signRequestFor.current = null;
     setReviewStep(null);
     leaveManager(step);
   }
@@ -1392,15 +1405,79 @@ function useWorkflowState() {
 
   /** Which partner the workflow was last pre-filled for as a gültige Maklervereinbarung. */
   const filledMaklerFor = useRef<string | null>(null);
+  /** Which partner the Maklervereinbarung draft state (steps, Freigaben, signature, Honorar …) belongs to. */
+  const maklerDraftFor = useRef<PartnerId>(initialRoute.partnerId ?? "julia");
+
+  /** Back to a fresh, empty Maklervereinbarung draft (the initial state values). */
+  function resetMaklerDraft() {
+    setDone({});
+    setModel("privat");
+    setBilling("custom");
+    setPayment("debit");
+    setDelivery("email");
+    setBusinessAmount("EUR 1.200,00");
+    setFrequency("yearly");
+    setDay("01");
+    setMonth(String(((new Date().getMonth() + 1) % 12) + 1).padStart(2, "0"));
+    setYear(String(new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0)));
+    setDueDay("01");
+    setDueMonth("01");
+    setOpenMenu(null);
+    setPartnerId(null);
+    setBankId("julia");
+    setPaymentTerm("14");
+    setInvoiceNote("");
+    setCustomNote("Wurde Aufgrund der privaten Lebensverhältnisse genehmigt, dass kein Honorar fällig ist.");
+    setTextBlock(null);
+    setTermsText("");
+    setTermsOn(true);
+    setActiveDoc(0);
+    setDocsApproval("idle");
+    setDocSigner(null);
+    setSignMode("upload");
+    setSignFile(null);
+    setSignature(null);
+    setConsent(false);
+    setSignDay("24");
+    setSignMonth("11");
+    setSignYear("2027");
+    setWinterSignDay("");
+    setWinterSignMonth("");
+    setWinterSignYear("");
+    setSignApproval("idle");
+    setPreviewTab("signed");
+    setPdfOpen(false);
+    setGrantedBy({});
+    setRequestedAt({});
+    setRequestNote({});
+    setDecisionNote({});
+    setDecidedAt({});
+    setComments({});
+    setReturnStep(null);
+    setReviewStep(null);
+    signRequestFor.current = null;
+    filledMaklerFor.current = null;
+    setActiveStep("tasks");
+  }
 
   /**
    * Opens the Maklervereinbarung workflow. A gültige one (Kunde, or Signaturen approved) opens finished: every
    * step done, both Freigaben granted, the signed PDF in place, the contact picks and the agreement text filled
-   * from the Stammdaten. Opening a draft afterwards starts from a clean workflow again.
+   * from the Stammdaten. Opening a draft afterwards starts from a clean workflow again, and so does opening the
+   * workflow of another partner (the draft state is shared, it belongs to one partner at a time).
    */
   function openMakler() {
+    prepareMakler();
+    setMaklerOpen(true);
+    setView("workflow");
+  }
+
+  function prepareMakler() {
     const state = partnerFiles[filePartnerId];
+    const otherPartner = maklerDraftFor.current !== filePartnerId;
+    maklerDraftFor.current = filePartnerId;
     const valid = getPartner(filePartnerId).kind === "kunde" || Boolean(state?.maklerFinished);
+    if (otherPartner) resetMaklerDraft();
     if (valid) {
       const source = state?.sections ?? sections;
       const pickOf = (type: "phone" | "mail" | "post"): CommsPick | undefined => {
@@ -1469,9 +1546,14 @@ function useWorkflowState() {
       setActiveStep("tasks");
       filledMaklerFor.current = null;
     }
-    setMaklerOpen(true);
-    setView("workflow");
   }
+
+  // Routing (hash links, parked tab, Verlauf) can show the workflow for another partner without openMakler:
+  // the draft state then still belongs to the previous one, so prepare it for this partner.
+  useEffect(() => {
+    if (view === "workflow" && maklerDraftFor.current !== filePartnerId) prepareMakler();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, filePartnerId]);
 
   function markMaklerCreated() {
     setPartnerFiles((all) => ({
@@ -1480,12 +1562,12 @@ function useWorkflowState() {
     }));
   }
 
-  function markMaklerFinished() {
+  function markMaklerFinished(id: PartnerId = filePartnerId) {
     setPartnerFiles((all) => ({
       ...all,
-      [filePartnerId]: { ...all[filePartnerId], maklerCreated: true, maklerFinished: true },
+      [id]: { ...all[id], maklerCreated: true, maklerFinished: true },
     }));
-    markKunde(filePartnerId);
+    markKunde(id);
   }
 
   function closeMakler() {
@@ -2066,6 +2148,7 @@ function useWorkflowState() {
     previewTab,
     setPreviewTab,
     hasSignature,
+    signReady,
     pdfOpen,
     setPdfOpen,
     view,
