@@ -1,5 +1,5 @@
 import * as a from "../assets/index";
-import { ModuleMenuGroups, useHoverMenu } from "../manager/ModuleMenuGroups";
+import { menuOrder, ModuleMenuGroups, ModuleStep, stepIn, useHoverMenu } from "../manager/ModuleMenuGroups";
 import { AdminTab, FileTabs, LogoButton, ProfileMenu } from "../chrome";
 import { Icon, useClickOutside } from "../ui";
 import { useWorkflow } from "../workflow";
@@ -210,10 +210,12 @@ export function MeinBereichView() {
                     </button>
                     <div className="module-select-value">
                       {/* Icon + name open the module page, the chevron opens the menu. */}
+                      <ModuleStep dir="prev" onStep={() => openModule(stepIn(menuOrder(MA_MODULES), shownModule, -1))} />
                       <button type="button" className="module-select-open" onClick={() => { setModuleMenu(false); openModule(shownModule); }}>
                         <Icon src={moduleIcon(shownModule)} size={24} />
                         <span className="module-select-text" title={shownModule}>{moduleShort(shownModule)}</span>
                       </button>
+                      <ModuleStep dir="next" onStep={() => openModule(stepIn(menuOrder(MA_MODULES), shownModule, 1))} />
                       <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
                         <Icon src={a.chevronDown} size={16} />
                       </button>
@@ -267,7 +269,7 @@ export function MeinBereichView() {
               <HrmGespraeche own={ME_MEMBER} />
             </section>
           </div>
-        ) : mbModule === "Arbeitszeit & Kalender" ? (
+        ) : mbModule === "Kalender & Arbeitszeit" ? (
           <KalenderPage />
         ) : mbModule === "Zeitübersichten" ? (
           <AbteilungScope.Provider value={ownScope}>

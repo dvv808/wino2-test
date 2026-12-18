@@ -1,6 +1,6 @@
 import * as a from "../assets/index";
 import { DokumentePage } from "../dms/DokumentePage";
-import { ModuleMenuGroups, useHoverMenu } from "./ModuleMenuGroups";
+import { menuOrder, ModuleMenuGroups, ModuleStep, stepIn, useHoverMenu } from "./ModuleMenuGroups";
 import { AufloesungWorkflow } from "./AufloesungWorkflow";
 import { BeschaeftigungWorkflow, beschStartOf } from "./BeschaeftigungWorkflow";
 import { OrganigrammWorkflow, isOrgArea } from "./OrganigrammWorkflow";
@@ -144,7 +144,7 @@ export function MitarbeiterView() {
     setEditing(next);
   };
   const [, setVersion] = useState(0);
-  const [maModule, setMaModule] = useKeptState<MaModule>(`${kept}.module`, "Arbeitszeit & Kalender");
+  const [maModule, setMaModule] = useKeptState<MaModule>(`${kept}.module`, "Kalender & Arbeitszeit");
   const [moduleMenu, setModuleMenu] = useState(false);
   const moduleRef = useClickOutside<HTMLDivElement>(moduleMenu, () => setModuleMenu(false));
   const moduleHover = useHoverMenu(setModuleMenu);
@@ -269,10 +269,12 @@ export function MitarbeiterView() {
               </button>
               <div className="module-select-value">
                 {/* Icon + name open the module page, the chevron opens the menu. */}
+                <ModuleStep dir="prev" onStep={() => openModule(stepIn(menuOrder(MA_MODULES), maModule, -1))} />
                 <button type="button" className="module-select-open" onClick={() => { setModuleMenu(false); openModule(maModule); }}>
                   <Icon src={moduleIcon(maModule)} size={24} />
                   <span className="module-select-text" title={maModule}>{moduleShort(maModule)}</span>
                 </button>
+                <ModuleStep dir="next" onStep={() => openModule(stepIn(menuOrder(MA_MODULES), maModule, 1))} />
                 <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={moduleMenu} onClick={() => setModuleMenu(!moduleMenu)}>
                   <Icon src={a.chevronDown} size={16} />
                 </button>
@@ -426,7 +428,7 @@ export function MitarbeiterView() {
                   <HrmDashboard onTab={(next) => (next === "dashboard" ? undefined : openModule(TAB_MODULE[next] ?? "Beantragungen"))} />
                 </div>
               </div>
-            ) : page === "Module" && maModule === "Arbeitszeit & Kalender" ? (
+            ) : page === "Module" && maModule === "Kalender & Arbeitszeit" ? (
               <KalenderPage owner={{ id: slugOf(person.name), name: person.name, photo: person.photo }} />
             ) : page === "Module" && maModule === "Beantragungen" ? (
               <div className="content-shell bestand-body ma-hrm">

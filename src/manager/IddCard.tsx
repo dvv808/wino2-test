@@ -19,8 +19,8 @@ export const ohneHours = (w: Weiterbildung) => Math.round((w.termine.reduce((n, 
  */
 const RING_C = 40;
 const RING_R = 30.4;
-/** Filled outline of the tapered arc: centreline radius RING_R, width growing from `w0` to `w1`, round end cap. */
-function taperedArc(share: number, w0: number, w1: number) {
+/** Filled outline of the tapered arc: centreline radius `r` round `c`, width growing from `w0` to `w1`, round end cap. */
+export function taperedArc(share: number, w0: number, w1: number, RING_C = 40, RING_R = 30.4) {
   const steps = Math.max(8, Math.round(share * 96));
   const outer: string[] = [];
   const inner: string[] = [];
@@ -46,8 +46,7 @@ function taperedArc(share: number, w0: number, w1: number) {
   ].join(" ");
 }
 /** A dashed quarter arc outside the ring, from angle `from` (degrees, 0 = right, clockwise) over 90°. */
-function quarter(from: number) {
-  const r = 46;
+export function quarter(from: number, r = 46, RING_C = 40) {
   const p = (deg: number) => {
     const rad = (deg * Math.PI) / 180;
     return `${(RING_C + r * Math.cos(rad)).toFixed(2)} ${(RING_C + r * Math.sin(rad)).toFixed(2)}`;

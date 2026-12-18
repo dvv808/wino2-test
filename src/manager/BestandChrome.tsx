@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import * as a from "../assets/index";
 import { getKept, setKept } from "../lib/keptState";
 import type { ManagerNav } from "../routing";
-import { ModuleMenuGroups, ModuleMenuHead, useHoverMenu } from "./ModuleMenuGroups";
+import { menuOrder, ModuleMenuGroups, ModuleMenuHead, ModuleStep, stepIn, useHoverMenu } from "./ModuleMenuGroups";
 import { LogoButton, ProfileMenu, MeinBereichTab } from "../chrome";
 import { getPartner } from "../person/partners";
 import { useState } from "react";
@@ -287,11 +287,13 @@ export function HrmModuleNav({ tab, settings = false, onTab, onSettings }: { tab
           </button>
           <div className="module-select-value">
             {/* Icon + name open the module page, the chevron opens the menu. */}
+            <ModuleStep dir="prev" onStep={() => open(stepIn(menuOrder(HRM_AREA_MODULES), shown, -1))} />
             <button type="button" className="module-select-open" onClick={() => { setMenu(false); (openWf ? onTab(openWf.id) : open(shown)); }}>
               {/* An open workflow page (Weiterbildungs-Manager, Personalverrechnung) shows in the pill like a module. */}
               <Icon src={openWf ? openWf.icon : moduleIcon(shown)} size={24} />
               <span className="module-select-text" title={openWf ? openWf.label : shown}>{moduleShort(openWf ? openWf.label : shown)}</span>
             </button>
+            <ModuleStep dir="next" onStep={() => open(stepIn(menuOrder(HRM_AREA_MODULES), shown, 1))} />
             <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
               <Icon src={a.chevronDown} size={16} />
             </button>

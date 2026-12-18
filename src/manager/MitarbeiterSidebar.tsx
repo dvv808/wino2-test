@@ -82,7 +82,7 @@ function EmployeeCard({ person, requests, selected, onToggle, onOpen }: { person
           onOpen();
         }}
       >
-        <Icon src={a.openTab} size={15} />
+        <OpenTabGlyph />
       </button>
       <span className="emp-chips">
         <CountChip icon={a.requestSmall} value={requests} tone="requests" />
@@ -212,6 +212,22 @@ function FilterBox({ selected, onSave, onClose }: { selected: string[]; onSave: 
 
 const YEARS = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
 
+/**
+ * The open-in-tab icon (assets/icons/open-tab.svg) drawn inline, so its arrow can move on its own: on hover the arrow
+ * flies out at the top right and comes back in from the bottom left, the frame stays still.
+ */
+function OpenTabGlyph() {
+  return (
+    <svg className="emp-open-glyph" width={15} height={15} viewBox="0 0 12.3333 12.3333" fill="none" aria-hidden>
+      <path d="M6.16667 0.5H2.5C1.39543 0.5 0.5 1.39543 0.5 2.5V9.83333C0.5 10.9379 1.39543 11.8333 2.5 11.8333H9.83333C10.9379 11.8333 11.8333 10.9379 11.8333 9.83333V6.16667" stroke="#313537" strokeLinecap="round" />
+      <g className="emp-open-arrow">
+        <path d="M8.29167 0.5H11.8333V4.04167" stroke="#313537" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4.75 7.58333L11.3906 0.942708" stroke="#313537" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </svg>
+  );
+}
+
 export function MitarbeiterSidebar() {
   const { selected, zeitpunkt } = useAuswahlRaw();
   const { openMitarbeiter, openAbteilung } = useWorkflow();
@@ -279,7 +295,15 @@ export function MitarbeiterSidebar() {
                 <span className="ms-xdark small" />
               </button>
             ) : null}
-            <Icon src={a.chevronDown} size={18} />
+            <button
+              type="button"
+              className="ms-select-chevron"
+              aria-label="Filter öffnen"
+              aria-expanded={menu === "filter"}
+              onClick={() => setMenu(menu === "filter" ? null : "filter")}
+            >
+              <Icon src={a.chevronDown} size={18} />
+            </button>
           </div>
           {menu === "filter" ? <FilterBox selected={selected} onSave={setSelected} onClose={() => setMenu(null)} /> : null}
         </div>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import * as a from "../assets/index";
+import { quarter, taperedArc } from "../manager/IddCard";
 import { hhmm } from "../home/calendar/calendarData";
 import { kundenRows } from "../home/kundenData";
 import { vertraegeRows } from "../home/vertraegeData";
@@ -145,40 +146,37 @@ export function Ueberblick({
   );
 }
 
-/** The progress ring of the Begleiteter Prozess, drawn in code (Figma 14997:193800). */
+/**
+ * The progress ring of the Begleiteter Prozess, in the look of the Weiterbildung IDD rings (Mein Bereich →
+ * Weiterbildung, `IddCard`): dark track, two faint dashed quarter arcs outside, the progress arc from the bottom
+ * clockwise, thin at the start and swelling to a round end, white → light blue with a soft glow.
+ */
 function ProzessRing({ step, of }: { step: number; of: number }) {
-  const r = 70;
-  const c = 2 * Math.PI * r;
-  const part = Math.max(0.04, step / of);
+  const share = Math.max(0.04, Math.min(1, step / of));
+  const C = 100;
+  const R = 70;
   return (
     <div className="pd-ring">
       <svg viewBox="0 0 200 200" width={200} height={200} aria-hidden>
         <defs>
-          <linearGradient id="pd-ring-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#ffffff" />
-            <stop offset="1" stopColor="#bacdd5" />
+          <linearGradient id="pd-ring-track" x1="100" y1="175" x2="100" y2="25" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#6C7A84" />
+            <stop offset="1" stopColor="#444F56" />
           </linearGradient>
-          <radialGradient id="pd-ring-core" cx="0.5" cy="0.45" r="0.6">
-            <stop offset="0" stopColor="#4c575e" />
-            <stop offset="1" stopColor="#2c3134" />
+          <linearGradient id="pd-ring-bar" x1="50" y1="20" x2="155" y2="195" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#fff" />
+            <stop offset="1" stopColor="#B3E6FF" />
+          </linearGradient>
+          <radialGradient id="pd-ring-core" cx="100" cy="100" r="62" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#313537" stopOpacity=".55" />
+            <stop offset="1" stopColor="#313537" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,255,255,.08)" strokeDasharray="1 6" />
-        <circle cx="100" cy="100" r="82" fill="none" stroke="rgba(255,255,255,.06)" />
-        <circle cx="100" cy="100" r="62" fill="url(#pd-ring-core)" />
-        <circle cx="100" cy="100" r={r} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="9" />
-        <circle
-          className="pd-ring-arc"
-          cx="100"
-          cy="100"
-          r={r}
-          fill="none"
-          stroke="url(#pd-ring-grad)"
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeDasharray={`${part * c} ${c}`}
-          transform="rotate(-90 100 100)"
-        />
+        <path className="wbm-ring-dash" d={quarter(180, 92, C)} />
+        <path className="wbm-ring-dash" d={quarter(0, 92, C)} />
+        <circle cx={C} cy={C} r={R} fill="none" strokeWidth={22} stroke="url(#pd-ring-track)" />
+        <circle cx={C} cy={C} r={R - 11} fill="url(#pd-ring-core)" />
+        <path className="wbm-ring-bar pd-ring-arc" d={taperedArc(share, 5, 12 + 14 * share, C, R)} fill="url(#pd-ring-bar)" />
       </svg>
       <strong className="pd-ring-text">
         {step}/{of}
@@ -253,8 +251,8 @@ export function ProzessPlausiCard({
                   <img className="pd-check-badge" src={entry.done ? a.checkGreen : a.onhold} alt="" width={16} height={16} />
                 </span>
                 <span className="pd-check-copy">
-                  <strong>{entry.done ? "Geprüft" : "Daten erforderlich"}</strong>
-                  <small>{entry.label}</small>
+                  <strong>{entry.label}</strong>
+                  <small>{entry.done ? "Geprüft" : "Daten erforderlich"}</small>
                 </span>
               </button>
             </li>

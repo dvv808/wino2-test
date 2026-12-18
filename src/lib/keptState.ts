@@ -12,7 +12,8 @@ function read<T>(key: string, initial: T): T {
   if (memory.has(key)) return memory.get(key) as T;
   try {
     const raw = sessionStorage.getItem(PREFIX + key);
-    if (raw !== null) return JSON.parse(raw) as T;
+    // A renamed module ("Arbeitszeit & Kalender" → "Kalender & Arbeitszeit") kept from before.
+    if (raw !== null) return JSON.parse(raw === '"Arbeitszeit & Kalender"' ? '"Kalender & Arbeitszeit"' : raw) as T;
   } catch {
     // Blocked or broken storage: start fresh.
   }

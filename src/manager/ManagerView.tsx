@@ -238,7 +238,7 @@ export function ManagerView() {
               <p>Dieser Workflow wird noch erstellt und wird veröffentlicht sobald er fertig entwickelt wurde.</p>
             </section>
           ) : area === "HRM" && managerNav.tab !== "dashboard" && !HRM_LIST_TABS.includes(managerNav.tab) ? (
-            // Modules without a list yet (Arbeitszeit & Kalender, AZ …, Regiestunden, Personalverrechnung).
+            // Modules without a list yet (Kalender & Arbeitszeit, AZ …, Regiestunden, Personalverrechnung).
             <EmptyPage title={moduleOfTab(managerNav.tab) ?? managerNav.tab} name="allen Mitarbeitern" />
           ) : area === "HRM" ? (
             <HrmListen tab={managerNav.tab} hideTabs onTab={(tab) => setManagerNav({ area: "hrm", tab })} />

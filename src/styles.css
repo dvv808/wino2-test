@@ -34127,7 +34127,7 @@ span.vs-star { cursor: default; }
 .pd-dark .hn-link { color: #fff; }
 .pd-dark-divider { width: 1px; align-self: stretch; margin: 8px 0; background: linear-gradient(180deg, transparent, rgba(186,204,213,.5) 20%, rgba(186,204,213,.5) 80%, transparent); }
 .pd-ring { position: relative; flex: none; width: 180px; height: 180px; margin: 8px 0 0; }
-.pd-ring svg { width: 100%; height: 100%; filter: drop-shadow(0 0 18px rgba(186,205,213,.15)); }
+.pd-ring svg { width: 100%; height: 100%; overflow: visible; }
 .pd-ring-arc { transition: stroke-dasharray .8s cubic-bezier(.2,.8,.2,1); }
 .pd-ring-text {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -35774,3 +35774,143 @@ html.cm-on .cm-root :is(textarea, input) { cursor: text !important; }
 .vt-page-title h1 { margin: 0; font-size: 24px; font-weight: 500; color: var(--wino-black-dark); }
 .vt-page-title h1 span { font-weight: 400; color: #6c7a84; }
 .vt-page-title small { font-size: 13px; color: #6c7a84; }
+.tf-date-row .tf-num { flex: 1; min-width: 0; height: 44px; }
+
+/* Standard table: the outer line on both sides. The rows' ±2px side shadow was cut off by the scroll box and, once
+   shown, stuck out 2px past the header; it is now drawn inside the first and last cell of every row. */
+.hn-st-row { box-shadow: none; }
+.hn-st-row:last-child { box-shadow: 0 2px 0 var(--wino-bg-lighter); }
+/* The outer line sits inside the first and last cell, flush with the header's edges. */
+.hn-st-row > :first-child { box-shadow: inset 2px 0 0 var(--wino-bg-lighter); }
+.hn-st-row > :last-child { box-shadow: inset -2px 0 0 var(--wino-bg-lighter); }
+
+/* Standard table header (Figma Wino 8707:67694): the gradient runs corner to corner in every column (white at the
+   bottom left → #BACCD5 at the top right, Figma -12.8 % … 96.9 %), so wide columns no longer fade to plain white and
+   the white filter fields keep a visible edge against it. */
+.hn-st-th { background: linear-gradient(to top right, #f2f6f8 0%, var(--wino-bg-darker) 97%); }
+.hn-st-th .col-input { border-color: #d3dde4; }
+
+/* Vertrag tab → Vertrag: versions of the Polizze on the left, the picked one as a PDF on the right. */
+.vt-pdf-page { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px; }
+.vt-versions .doc-rail-head .vt-page-logo { width: 40px; height: 40px; }
+.vt-versions .doc-item.vt-version { height: auto; min-height: 52px; padding: 8px 12px; justify-content: flex-start; text-align: left; }
+.vt-version > span { align-items: flex-start; }
+.vt-version > span { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.vt-version strong { font-weight: 500; font-size: 13px; }
+.vt-version small { font-size: 11px; color: var(--wino-black-light); }
+.vt-version em { font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--wino-signal-greenlight, #e8ffe7); border: 1px solid #348d2c; }
+.vt-pdf .pdf-pages { align-items: center; }
+.vt-pdf .pdf-page.vt-pdf-sheet { max-width: 760px; padding: 40px 44px 36px; font-size: 12px; line-height: 1.55; color: var(--wino-black-dark); box-shadow: 0 7px 24px rgba(175, 192, 204, 0.45); }
+.vt-version > .icon { flex: none; }
+
+/* Kalender Tagesansicht (Figma Wino 16702:185567): the week grid with one wide column. The page title names the day,
+   so there is no day header row; all-day entries share the width in equal chips. Termine that start together share
+   the width, a later one during another nests inside it (16702:192660): indented, a little darker, on top. */
+.kal-week.day { --kal-cols: 44px minmax(0, 1fr); }
+.kal-week.day .kal-week-head { display: none; }
+.kal-week.day .kal-allday-cell { gap: 4px; padding: 4px; }
+.kal-week.day .kal-allday-chip { flex: 1 1 0; max-width: none; justify-content: center; }
+.kal-entry.nested { background: #fbeccb; box-shadow: 0 0 0 1px #fff, 0 4px 12px rgba(175, 192, 204, 0.45); }
+.kal-entry.nested.selected { box-shadow: 0 0 0 2px var(--wino-black-dark); }
+
+/* Chat: a white fade under the header and above the message box, so bubbles scrolling under them read as being
+   beneath a layer. */
+.ch-head { position: relative; z-index: 3; }
+.ch-head::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 32px; background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, .85) 35%, rgba(255, 255, 255, 0) 100%); pointer-events: none; }
+.ch-compose { z-index: 3; }
+.ch-compose::before { content: ""; position: absolute; left: -37px; right: -35px; bottom: calc(100% + 2px); height: 36px; background: linear-gradient(0deg, #fff 0%, rgba(255, 255, 255, .85) 35%, rgba(255, 255, 255, 0) 100%); pointer-events: none; }
+.pd-check-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== Kalender Monat (Figma Wino 16702:185746) ===== */
+.kal-month { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px 18px 14px; gap: 6px; overflow: auto; }
+.kal-month-head { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); }
+.kal-month-head span { text-align: center; font-size: 13px; color: #444f56; }
+.kal-month-body { flex: 1; display: grid; grid-template-rows: repeat(6, minmax(102px, 1fr)); gap: 6px; }
+.kal-month-row { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); border: 1px solid #e2e7ec; border-radius: 4px; overflow: hidden; }
+.kal-month-cell { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 20px 3px 12px; border: 0; border-left: 1px solid #e2e7ec; background: #fff; font: inherit; color: #384948; text-align: left; cursor: pointer; }
+.kal-month-cell:first-child { border-left: 0; }
+.kal-month-cell:hover { background: #f5f8fa; }
+.kal-month-cell.off { background: rgba(217, 217, 217, .3); }
+.kal-month-cell.other .kal-month-num { color: #a3afb7; }
+.kal-month-num { position: absolute; top: 1px; right: 4px; font-size: 15px; line-height: 18px; color: #444f56; }
+.kal-month-cell.today .kal-month-num { padding: 0 5px; border-radius: 9px; background: #313537; color: #fff; }
+.kal-month-chips { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.kal-month-chips small { padding: 1px 3px; font-size: 11px; color: #6c7a84; }
+.kal-mchip { display: flex; align-items: center; gap: 4px; height: 21px; padding: 0 4px 0 3px; border-radius: 4px; background: #fcf5e3; font-size: 11px; min-width: 0; }
+.kal-mchip span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kal-mchip strong { flex: none; font-weight: 500; }
+.kal-mchip img { flex: none; }
+.kal-mchip.allday { background: #c6ccda; }
+.kal-mchip.office { background: #cfe6cb; }
+.kal-mchip.reise { background: #d3e7f1; }
+.kal-mchip.weiterbildung { background: #fbeccb; }
+.kal-mbar { position: absolute; left: 2px; right: 2px; bottom: 3px; height: 6px; border-radius: 2px; background: #e0e0e0; overflow: hidden; }
+.kal-mbar i { position: absolute; top: 0; bottom: 0; }
+.kal-mbar i.w { background: #69ba61; }
+.kal-mbar i.ho { background: #ffbc39; }
+.kal-mbar.missing { background: #d23552; }
+.kal-mbar.abw { background: repeating-linear-gradient(135deg, #d23552 0 3px, #e98394 3px 5px); }
+
+/* ===== Kalender Jahr (Figma Wino 16702:194120) ===== */
+.kal-year { flex: 1; min-height: 0; overflow: auto; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 4px; }
+.kal-year-row { display: grid; grid-template-columns: 48px 36px repeat(31, minmax(20px, 1fr)); gap: 2px; align-items: stretch; min-height: 62px; border-radius: 6px; }
+.kal-year-row.head { min-height: 0; align-items: center; padding: 2px 0 4px; }
+.kal-year-row:not(.head):hover { box-shadow: 0 0 0 1px #6c7a84; }
+.kal-year-status { display: grid; place-items: center; border-radius: 6px; background: linear-gradient(135deg, #f5f8fa, #d3dde4); font-size: 13px; }
+.kal-year-row.head .kal-year-status { background: none; }
+.kal-year-month { display: grid; place-items: center; border-radius: 6px; background: #f5f8fa; font-size: 12px; font-weight: 500; color: #313537; }
+.kal-year-row.current .kal-year-month { background: linear-gradient(180deg, #313537, #444f56); color: #fff; }
+.kal-year-col { text-align: center; font-size: 12px; color: #444f56; border-radius: 4px; padding: 2px 0; }
+.kal-year-col.today { background: #313537; color: #fff; }
+.kal-year-cell { display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; min-width: 0; }
+.kal-year-cell.none { cursor: default; }
+.kal-year-cell small { height: 13px; font-size: 10px; line-height: 13px; text-align: center; color: #313537; }
+.kal-year-block { position: relative; flex: 1; min-height: 32px; display: grid; place-items: center; border-radius: 3px; background: #fff; box-shadow: inset 0 0 0 1px #e2e7ec; font-size: 10px; color: #444f56; overflow: hidden; }
+.kal-year-block i { position: absolute; top: 0; bottom: 0; background: #2f8a2f; }
+.kal-year-cell.done .kal-year-block, .kal-year-cell.short .kal-year-block { background: #69ba61; box-shadow: none; }
+.kal-year-cell.short .kal-year-block { background: #d23552; }
+.kal-year-cell.short .kal-year-block i { background: #69ba61; }
+.kal-year-cell.free .kal-year-block { background: #e2e2e2; box-shadow: none; }
+.kal-year-cell.missing .kal-year-block { background: #fff; box-shadow: inset 0 0 0 1px #f2b8c3; color: #d23552; }
+.kal-year-cell.abw .kal-year-block { background: repeating-linear-gradient(135deg, #d23552 0 3px, #e98394 3px 5px); box-shadow: none; }
+.kal-year-cell.today .kal-year-block { outline: 2px solid #313537; outline-offset: 1px; }
+.kal-year-cell:hover .kal-year-block { filter: brightness(.95); }
+.kal-year-ho { position: absolute; left: 50%; bottom: 0; width: 14px; height: 7px; margin-left: -7px; border-radius: 7px 7px 0 0; background: #ffbc39; }
+.kal-year-row { flex: none; }
+/* Kalender header: the date title keeps one width in every view (Tag / Woche / Monat / Jahr), so the arrows and the
+   view toggle never move when switching. */
+.kal-top > .kal-date-wrap { flex: none; width: 262px; }
+
+/* Mitarbeiter side nav cards: hovering the card = outline only (the card keeps its colour). Hovering the notch top right
+   (the open-in-tab button, its hit area = the whole notch) darkens only the notch, no outline. */
+.emp-card:hover { background: linear-gradient(62deg, #ffffff 45%, #e6f2f8 100%); box-shadow: inset 0 0 0 1px #6c7a84; }
+.emp-card:hover:has(.emp-open:hover) { box-shadow: none; }
+.emp-card.selected:hover, .emp-card.selected:hover:has(.emp-open:hover) { box-shadow: inset 0 0 0 2px #489d40; }
+.emp-card::before { transition: opacity .15s ease, filter .15s ease; }
+.emp-card:has(.emp-open:hover)::before { opacity: 1; filter: brightness(.9); }
+/* The open arrow sits centred in the 44 × 25 notch; its hit area is the whole notch. */
+.emp-card > .emp-open { position: absolute; top: 5px; right: 14.5px; width: 15px; height: 15px; margin: 0; display: grid; place-items: center; }
+.emp-card .emp-open::after { content: ""; position: absolute; top: -5px; right: -14.5px; width: 44px; height: 25px; }
+/* Hovering the notch: only the arrow of the open icon moves. It flies out at the top right (clipped by the icon box),
+   comes back in from the bottom left and settles; the frame stays still. */
+.emp-open-glyph { display: block; overflow: hidden; }
+.emp-card > .emp-open:hover .emp-open-arrow { animation: emp-arrow-out-in .6s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes emp-arrow-out-in {
+  0% { transform: translate(0, 0); opacity: 1; }
+  40% { transform: translate(5px, -5px); opacity: 0; }
+  41% { transform: translate(-5px, 5px); opacity: 0; }
+  100% { transform: translate(0, 0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .emp-card > .emp-open:hover .emp-open-arrow { animation: none; } }
+/* Mitarbeiter filter: the chevron opens the filter too. */
+.ms-select-chevron { flex: none; margin-left: auto; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+/* Mitarbeiter side nav head: hover states for search and both dropdowns (lighter fill, darker outline), focus /
+   open = dark outline. */
+.mitarbeiter-search, .mitarbeiter-select { transition: background-color .15s ease, border-color .15s ease; }
+.mitarbeiter-search:hover, .mitarbeiter-select:hover { background: rgba(255, 255, 255, .55); border-color: #6c7a84; }
+.mitarbeiter-search:focus-within { background: rgba(255, 255, 255, .75); border-color: var(--wino-black-dark); }
+.mitarbeiter-select .ms-select-chevron .icon, .mitarbeiter-select > .icon:last-child { transition: transform .2s ease; }
+.mitarbeiter-select:hover .ms-select-chevron .icon, .mitarbeiter-select:hover > .icon:last-child { transform: translateY(1px); }
+.mitarbeiter-select.open .ms-select-chevron .icon, .mitarbeiter-select[aria-expanded="true"] > .icon:last-child { transform: rotate(180deg); }
+.mitarbeiter-select { cursor: pointer; }
+.mitarbeiter-select.open, .mitarbeiter-select[aria-expanded="true"], .mitarbeiter-select.open:hover, .mitarbeiter-select[aria-expanded="true"]:hover { border-color: var(--wino-black-dark); }

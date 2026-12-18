@@ -4,7 +4,7 @@ import * as a from "../assets/index";
  * so routes (`#/management/hrm/<tab>`) and dashboard tiles keep working.
  */
 export const HRM_MODULES = [
-  "Arbeitszeit & Kalender",
+  "Kalender & Arbeitszeit",
   "Zeitübersichten",
   "Reiselisten",
   "AZ Aufzeichnungen / Abschlüsse",
@@ -18,7 +18,7 @@ export const HRM_MODULES = [
 export type HrmModule = (typeof HRM_MODULES)[number];
 
 export const MODULE_TAB: Record<HrmModule, string> = {
-  "Arbeitszeit & Kalender": "arbeitszeit",
+  "Kalender & Arbeitszeit": "arbeitszeit",
   Zeitübersichten: "zeit",
   Reiselisten: "reisen",
   "AZ Aufzeichnungen / Abschlüsse": "az-aufzeichnungen",
@@ -33,8 +33,8 @@ export const MODULE_TAB: Record<HrmModule, string> = {
 /** Modules of one person (Mitarbeiter tab, Mein Bereich): no HRM-wide lists like Bewerber. */
 export const PERSON_MODULES: readonly HrmModule[] = HRM_MODULES.filter((m) => m !== "Bewerber");
 
-/** Modules of the HRM area and Abteilung tabs: without the personal Arbeitszeit & Kalender (Mitarbeiter tab / Mein Bereich only). */
-export const HRM_AREA_MODULES = HRM_MODULES.filter((m) => m !== "Arbeitszeit & Kalender");
+/** Modules of the HRM area and Abteilung tabs: without the personal Kalender & Arbeitszeit (Mitarbeiter tab / Mein Bereich only). */
+export const HRM_AREA_MODULES = HRM_MODULES.filter((m) => m !== "Kalender & Arbeitszeit");
 /** Abteilung tabs: the HRM modules without the Bewerber list (Bewerber belong to no Abteilung yet). */
 export const ABTEILUNG_MODULES: readonly HrmModule[] = HRM_AREA_MODULES.filter((m) => m !== "Bewerber");
 
@@ -46,14 +46,14 @@ export const HRM_LIST_TABS = ["antraege", "zeit", "reisen", "weiterbildungen", "
 
 /** Module ▾ sections (same in HRM, Mitarbeiter tab, Mein Bereich and Abteilung tabs): what the modules are used for. */
 export const MODULE_GROUPS: { label: string; icon: string; items: HrmModule[] }[] = [
-  { label: "Zeiterfassung", icon: a.aktClock, items: ["Arbeitszeit & Kalender", "Zeitübersichten", "AZ Aufzeichnungen / Abschlüsse", "AZ Überträge", "Regiestunden"] },
+  { label: "Zeiterfassung", icon: a.aktClock, items: ["Kalender & Arbeitszeit", "Zeitübersichten", "AZ Aufzeichnungen / Abschlüsse", "AZ Überträge", "Regiestunden"] },
   { label: "Anträge & Reisen", icon: a.aktRequest, items: ["Beantragungen", "Reiselisten"] },
   { label: "Entwicklung", icon: a.mbEducation, items: ["Weiterbildung", "MA Gespräche", "Bewerber"] },
 ];
 
 /** Icon and label of each module in the Module ▾ menu (Figma Wino 23264:260523). */
 export const MODULE_ICON: Record<HrmModule, string> = {
-  "Arbeitszeit & Kalender": a.calendarNav,
+  "Kalender & Arbeitszeit": a.calendarNav,
   Zeitübersichten: a.mmClock,
   "AZ Aufzeichnungen / Abschlüsse": a.mmTodo,
   "AZ Überträge": a.mmOffer,
@@ -76,7 +76,7 @@ export const groupOf = (module: string) => MODULE_GROUPS.find((g) => (g.items as
 
 /** Short name shown in the Module ▾ pill (fixed width, so the nav never jumps); the menu keeps the full names. */
 const SHORT: Partial<Record<string, string>> = {
-  "Arbeitszeit & Kalender": "Arbeitszeit",
+  "Kalender & Arbeitszeit": "Kalender",
   "AZ Aufzeichnungen / Abschlüsse": "AZ Abschlüsse",
   Zeitübersichten: "Zeitübersicht",
   Personalverrechnung: "Personalverr.",

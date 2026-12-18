@@ -135,11 +135,11 @@ export function sortRows<Row>(rows: Row[], columns: { key: string; panel?: Panel
 
 /* ---------- Panel UI ---------- */
 
-function Count({ n }: { n: number }) {
+export function Count({ n }: { n: number }) {
   return n ? <span className="tf-count">{n}</span> : null;
 }
 
-function Radio({ on, label, icon, node, onPick }: { on: boolean; label: string; icon?: string; node?: ReactNode; onPick: () => void }) {
+export function Radio({ on, label, icon, node, onPick }: { on: boolean; label: string; icon?: string; node?: ReactNode; onPick: () => void }) {
   return (
     <button type="button" role="radio" aria-checked={on} className={on ? "tf-opt on" : "tf-opt"} onClick={onPick}>
       <img src={on ? a.radioOn : a.radioOff} alt="" width={24} height={24} />
@@ -150,7 +150,7 @@ function Radio({ on, label, icon, node, onPick }: { on: boolean; label: string; 
   );
 }
 
-function Tick({ on, label, icon, node, onToggle }: { on: boolean; label: string; icon?: string; node?: ReactNode; onToggle: () => void }) {
+export function Tick({ on, label, icon, node, onToggle }: { on: boolean; label: string; icon?: string; node?: ReactNode; onToggle: () => void }) {
   return (
     <button type="button" role="checkbox" aria-checked={on} className={on ? "tf-opt tick on" : "tf-opt tick"} onClick={onToggle}>
       <span className="tf-box">{on ? <img src={a.hnCheckTick} alt="" width={16} height={16} /> : null}</span>
@@ -162,7 +162,7 @@ function Tick({ on, label, icon, node, onToggle }: { on: boolean; label: string;
 }
 
 /** Date as three boxes TT / MM / JJJJ + calendar button (native picker), Figma "Von / Bis". */
-function DateBoxes({ label, value, onChange }: { label: string; value: string; onChange: (iso: string) => void }) {
+export function DateBoxes({ label, value, onChange }: { label: string; value: string; onChange: (iso: string) => void }) {
   const picker = useRef<HTMLInputElement>(null);
   const [y = "", m = "", d = ""] = value ? value.split("-") : [];
   const [parts, setParts] = useState({ d, m, y });
@@ -197,7 +197,7 @@ function DateBoxes({ label, value, onChange }: { label: string; value: string; o
   );
 }
 
-function ChecksList<Row>({ section, picked, onChange }: { section: Extract<PanelSection<Row>, { kind: "checks" }>; picked: string[]; onChange: (next: string[]) => void }) {
+export function ChecksList<Row>({ section, picked, onChange }: { section: Extract<PanelSection<Row>, { kind: "checks" }>; picked: string[]; onChange: (next: string[]) => void }) {
   const [query, setQuery] = useState("");
   const toggle = (value: string) => onChange(picked.includes(value) ? picked.filter((v) => v !== value) : [...picked, value]);
   const byValue = new Map(section.options.map((o) => [o.value, o]));

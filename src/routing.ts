@@ -117,7 +117,7 @@ const NAV_LABELS = [
   "Mein Bereich",
   "Profil",
   "Listen",
-  "Arbeitszeit & Kalender",
+  "Kalender & Arbeitszeit",
   "Zeitübersichten",
   "Reiselisten",
   "AZ Aufzeichnungen / Abschlüsse",
@@ -157,6 +157,8 @@ export function toSlug(label: string) {
 }
 
 const LABEL_BY_SLUG = new Map(NAV_LABELS.map((label) => [toSlug(label), label]));
+// Renamed labels: old links still open the page.
+LABEL_BY_SLUG.set(toSlug("Arbeitszeit & Kalender"), "Kalender & Arbeitszeit");
 // Renamed pages: old links still open them ("Workflows & To-Dos" is now "Workflows").
 LABEL_BY_SLUG.set("workflows-und-to-dos", "Workflows");
 

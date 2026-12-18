@@ -3,7 +3,7 @@ import { NotizenPage } from "../notes/NotizenPage";
 import { useKeptState } from "../lib/keptState";
 import { TerminView, useTerminDock } from "../termine/TerminView";
 import { DokumentePage } from "../dms/DokumentePage";
-import { ModuleMenuGroups, useHoverMenu } from "./ModuleMenuGroups";
+import { menuOrder, ModuleMenuGroups, ModuleStep, stepIn, useHoverMenu } from "./ModuleMenuGroups";
 import * as a from "../assets/index";
 import { FileTabs, LogoButton, MeinBereichTab, ProfileMenu } from "../chrome";
 import { HonorarSideContext } from "../honorar/ui";
@@ -105,10 +105,12 @@ export function AbteilungView() {
               </button>
               <div className="module-select-value">
                 {/* Icon + name open the module page, the chevron opens the menu. */}
+                <ModuleStep dir="prev" onStep={() => openModule(stepIn(menuOrder(ABTEILUNG_MODULES), mod, -1))} />
                 <button type="button" className="module-select-open" onClick={() => { setMenu(false); openModule(mod); }}>
                   <Icon src={moduleIcon(mod)} size={24} />
                   <span className="module-select-text" title={mod}>{moduleShort(mod)}</span>
                 </button>
+                <ModuleStep dir="next" onStep={() => openModule(stepIn(menuOrder(ABTEILUNG_MODULES), mod, 1))} />
                 <button type="button" className="module-select-chevron" aria-label="Module wählen" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
                   <Icon src={a.chevronDown} size={16} />
                 </button>

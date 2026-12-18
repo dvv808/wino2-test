@@ -609,7 +609,7 @@ function useWorkflowState() {
   const [finanzenPartnerId, setFinanzenPartnerId] = useState(initialRoute.finanzenPartnerId ?? "");
   const [finanzenYear, setFinanzenYear] = useState(initialRoute.finanzenYear ?? "");
   const [personModule, setPersonModule] = useState<PersonModule>(
-    () => initialRoute.personModule ?? "profil",
+    () => initialRoute.personModule ?? "dashboard",
   );
   const [personArea, setPersonArea] = useState<PersonArea>(
     () =>
@@ -1171,7 +1171,7 @@ function useWorkflowState() {
       return;
     }
     setFilePartnerId(id);
-    setPersonModule(getKept<PersonModule>(`file.${id}.module`, "profil"));
+    setPersonModule(getKept<PersonModule>(`file.${id}.module`, "dashboard"));
     setPersonArea(id === "ashley" ? "maklermandat" : "stammdaten");
     setView("person");
   }
@@ -1216,7 +1216,7 @@ function useWorkflowState() {
     if (area) openStammdaten(area, undefined, fallback);
     else {
       setFilePartnerId(fallback);
-      setPersonModule(getKept<PersonModule>(`file.${fallback}.module`, "profil"));
+      setPersonModule(getKept<PersonModule>(`file.${fallback}.module`, "dashboard"));
       setPersonArea(fallback === "ashley" ? "maklermandat" : "stammdaten");
       setView("person");
     }

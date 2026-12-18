@@ -72,7 +72,7 @@ const PAGES: Record<Area, { label: string; icon: string }[]> = {
   Admin: [
     { label: "Release Notes", icon: a.navVerlauf },
     // Comments from the Kommentar-Modus (src/comments), with deep links.
-    { label: "Kommentare", icon: a.comment },
+    { label: "Kommentare", icon: a.commentNav },
   ],
 };
 

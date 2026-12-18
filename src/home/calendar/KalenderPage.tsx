@@ -1,5 +1,5 @@
 import { usePendingAction } from "../../search/commands";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { mePhoto } from "../../photos";
 import * as a from "../../assets/index";
 import { Icon, ShelveToggleIcon } from "../../ui";
@@ -8,6 +8,7 @@ import {
   FULL_RANGE,
   HOUR_PX,
   KALENDER,
+  MONTHS,
   WEEKDAYS_SHORT,
   addDays,
   duration,
@@ -16,7 +17,8 @@ import {
   iso,
   isoWeek,
   parseIso,
-  placeInLanes,
+  placeBoxes,
+  placeDay,
   seedWeek,
   type KalenderOwner,
   topOf,
@@ -27,6 +29,7 @@ import {
 import { AktivitaetenPanel, BeantragungenPanel, counts } from "./Aktivitaeten";
 import { HomeofficeModal, HomeofficePopover } from "./HomeofficeUI";
 import { MiniMonth } from "./MiniMonth";
+import { MonthGrid, YearGrid, useDays } from "./MonthYear";
 import { ArbeitszeitModal } from "./ArbeitszeitUI";
 import { defaultBlocks, loadArbeitszeiten, onArbeitszeitenChange, saveArbeitszeiten, type Arbeitszeiten } from "./arbeitszeit";
 import { subtract, withoutHomeoffice, workMinutes } from "./overlap";
@@ -279,19 +282,23 @@ function StatusIcon({ entry }: { entry: CalendarEntry }) {
 function EntryCard({
   entry,
   from,
-  lane,
-  lanes,
+  left,
+  width,
+  depth = 0,
   selected,
   onSelect,
 }: {
   entry: CalendarEntry;
   from: number;
-  lane: number;
-  lanes: number;
+  left: string;
+  width: string;
+  /** Day view: nested inside an earlier Termin (drawn on top, a little darker). */
+  depth?: number;
   selected: boolean;
   onSelect: () => void;
 }) {
-  const height = Math.max(18, topOf(entry.end, from) - topOf(entry.start, from));
+  // Every entry starts 1px below its line, so two entries that touch (10:00–11:00, 11:00–12:00) keep a 1px gap.
+  const height = Math.max(18, topOf(entry.end, from) - topOf(entry.start, from) - 1);
   const compact = height < 40;
   const shared = calendarsOf(useOwner()).find((k) => k.id === entry.calendar)?.owner === "geteilt";
   const tooltip = [`${hhmm(entry.start)}–${hhmm(entry.end)} ${entry.title}`, entry.ort, entry.teams ? "MS Teams" : ""].filter(Boolean).join(" · ");
@@ -318,13 +325,8 @@ function EntryCard({
     <button
       ref={cardRef}
       type="button"
-      className={`kal-entry ${entry.kind}${entry.kind === "weiterbildung" && entry.status === "offen" ? " entwurf" : ""}${compact ? " compact" : ""}${selected ? " selected" : ""}${shared ? " shared" : ""}`}
-      style={{
-        top: topOf(entry.start, from),
-        height,
-        left: `calc(${(lane / lanes) * 100}% + ${lane === 0 ? 8 : 2}px)`,
-        width: `calc(${100 / lanes}% - ${lane === 0 ? 10 : 4}px)`,
-      }}
+      className={`kal-entry ${entry.kind}${entry.kind === "weiterbildung" && entry.status === "offen" ? " entwurf" : ""}${compact ? " compact" : ""}${selected ? " selected" : ""}${shared ? " shared" : ""}${depth ? " nested" : ""}`}
+      style={{ top: topOf(entry.start, from) + 1, height, left, width, zIndex: depth ? 1 + depth : undefined }}
       title={tooltip}
       onClick={(event) => {
         event.stopPropagation();
@@ -440,6 +442,7 @@ const WORK_FROM = 8 * 60;
 const WORK_TO = 17 * 60;
 
 function WeekGrid({
+  single = false,
   day,
   today,
   visible,
@@ -463,6 +466,8 @@ function WeekGrid({
     onEdit: (w: Weiterbildung, termin: WbTermin) => void;
     onDelete: (w: Weiterbildung, termin: WbTermin) => void;
   };
+  /** Tagesansicht: only `day`, one wide column (Figma Wino 16702:185567). */
+  single?: boolean;
   day: string;
   today: string;
   visible: Set<string>;
@@ -479,7 +484,7 @@ function WeekGrid({
   arbeitszeiten: Arbeitszeiten;
   onOpenArbeitszeit: (day: string) => void;
 }) {
-  const days = weekDays(day);
+  const days = single ? [day] : weekDays(day);
   const owner = useOwner();
   const me = ownId(owner);
   const monday = weekStart(day);
@@ -535,10 +540,10 @@ function WeekGrid({
   ];
 
   return (
-    <div className="kal-week" onClick={() => setSelected(null)}>
+    <div className={single ? "kal-week day" : "kal-week"} onClick={() => setSelected(null)}>
       <div className="kal-week-head">
         <span />
-        {days.map((d, i) => (
+        {days.map((d) => (
           <button
             type="button"
             key={d}
@@ -546,7 +551,7 @@ function WeekGrid({
             title="Tagesansicht öffnen"
             onClick={() => onOpenDay(d)}
           >
-            {WEEKDAYS_SHORT[i]} {parseIso(d).getDate()}
+            {WEEKDAYS_SHORT[(parseIso(d).getDay() + 6) % 7]} {parseIso(d).getDate()}
           </button>
         ))}
       </div>
@@ -554,7 +559,7 @@ function WeekGrid({
         <span />
         {days.map((d) => {
           const items = allDay.filter((x) => x.day === d);
-          const shown = items.slice(0, 2);
+          const shown = single ? items : items.slice(0, 2);
           return (
             <div key={d} className={`kal-allday-cell${d === today ? " today" : ""}`}>
               {shown.map((x) => (
@@ -586,11 +591,13 @@ function WeekGrid({
             ) : null}
           </div>
           {days.map((d, i) => {
-            const weekend = i >= 5;
+            const weekend = [0, 6].includes(parseIso(d).getDay());
+            // Popovers open towards the room: left in the last columns of the week; in the day view by the card's side.
+            const sideOf = (e: { lane: number; lanes: number }) => (single ? ((e.lane + 1) / e.lanes > 0.6 ? "left" : "right") : i >= 4 ? "left" : "right");
             const holiday = seed.holidays.has(d);
             const dayEntries = entries.filter((e) => e.day === d);
             const trips = dayEntries.filter((e) => e.kind === "reise");
-            const placed = placeInLanes(dayEntries.filter((e) => e.kind !== "reise"));
+            const placed = (single ? placeDay : placeBoxes)(dayEntries.filter((e) => e.kind !== "reise"));
             return (
               <div key={d} className={`kal-col${d === today ? " today" : ""}${holiday ? " holiday" : ""}`}>
                 {hours.map((m) => (
@@ -655,8 +662,9 @@ function WeekGrid({
                     key={e.id}
                     entry={e}
                     from={from}
-                    lane={e.lane}
-                    lanes={e.lanes}
+                    left={e.left}
+                    width={e.width}
+                    depth={e.depth}
                     selected={selected === e.id}
                     onSelect={() => setSelected(e.id)}
                   />
@@ -669,11 +677,11 @@ function WeekGrid({
                   const t = terminForEntry(e, trip, owner ? owner.name : undefined);
                   const own = !owner && e.calendar === me;
                   return (
-                    <div className="kal-wb-slot" style={{ top: topOf(e.start, from), left: i >= 4 ? `calc(${(e.lane / e.lanes) * 100}% + 4px)` : `calc(${((e.lane + 1) / e.lanes) * 100}% - 4px)` }}>
+                    <div className="kal-wb-slot" style={{ top: topOf(e.start, from), left: sideOf(e) === "left" ? `calc(${e.left} + 2px)` : `calc(${e.left} + ${e.width} - 2px)` }}>
                       <TerminPopover
                         t={t}
                         today={today}
-                        side={i >= 4 ? "left" : "right"}
+                        side={sideOf(e)}
                         up={e.start >= 12 * 60}
                         readOnly={!own}
                         onClose={() => setSelected(null)}
@@ -701,12 +709,12 @@ function WeekGrid({
                   const t = w?.termine.find((x) => x.id === e?.terminId);
                   if (!e || !w || !t || !wb) return null;
                   return (
-                    <div className="kal-wb-slot" style={{ top: topOf(e.start, from), left: i >= 4 ? `calc(${(e.lane / e.lanes) * 100}% + 4px)` : `calc(${((e.lane + 1) / e.lanes) * 100}% - 4px)` }}>
+                    <div className="kal-wb-slot" style={{ top: topOf(e.start, from), left: sideOf(e) === "left" ? `calc(${e.left} + 2px)` : `calc(${e.left} + ${e.width} - 2px)` }}>
                       {/* Same popover as every Termin; IDD Stunden eintragen as an extra link. */}
                       <TerminPopover
                         t={terminOfWb(w, t)}
                         today={today}
-                        side={i >= 4 ? "left" : "right"}
+                        side={sideOf(e)}
                         up={e.start >= 12 * 60}
                         onClose={() => setSelected(null)}
                         extra={
@@ -745,7 +753,7 @@ function WeekGrid({
           })}
           {showNow ? (
             <div className="kal-now" style={{ top: topOf(nowMin, from) }}>
-              <i style={{ left: `calc(100% / 7 * ${days.indexOf(today)})` }} />
+              <i style={{ left: `calc(100% / ${days.length} * ${days.indexOf(today)})` }} />
             </div>
           ) : null}
         </div>
@@ -916,18 +924,6 @@ function ZeiterfassungMenu({ onHomeoffice, onArbeitszeit }: { onHomeoffice: () =
   );
 }
 
-function Placeholder({ view, onBack }: { view: View; onBack: () => void }) {
-  return (
-    <div className="kal-placeholder">
-      <Icon src={a.calendar} size={40} />
-      <h2>{view === "Tag" ? "Tagesansicht" : `${view}sansicht`} folgt</h2>
-      <p>Diese Ansicht ist noch nicht gestaltet. Die Wochenansicht ist die Standard-Ansicht.</p>
-      <button type="button" className="btn-secondary" onClick={onBack}>
-        Zur Wochenansicht
-      </button>
-    </div>
-  );
-}
 
 export function KalenderPage({ owner = null }: { owner?: KalenderOwner | null } = {}) {
   return (
@@ -1069,7 +1065,22 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
       else next.add(id);
       return next;
     });
-  const step = (n: number) => setDay((d) => addDays(d, view === "Tag" ? n : 7 * n));
+  const step = (n: number) =>
+    setDay((d) => {
+      if (view === "Tag") return addDays(d, n);
+      if (view === "Woche") return addDays(d, 7 * n);
+      const x = parseIso(d);
+      return view === "Monat" ? iso(new Date(x.getFullYear(), x.getMonth() + n, 1)) : iso(new Date(x.getFullYear() + n, x.getMonth(), 1));
+    });
+  // Monat / Jahr: the seeded weeks of the shown range.
+  const seedOf = useCallback((monday: string) => weekSeed(monday, today, owner), [today, owner]);
+  const range = useMemo(() => {
+    const x = parseIso(day);
+    if (view === "Jahr") return { from: `${x.getFullYear()}-01-01`, to: `${x.getFullYear()}-12-31` };
+    if (view === "Monat") return { from: iso(new Date(x.getFullYear(), x.getMonth(), 1)), to: iso(new Date(x.getFullYear(), x.getMonth() + 1, 7)) };
+    return { from: day, to: day };
+  }, [view, day]);
+  const rangeDays = useDays(range.from, range.to, seedOf, visible, ownId(owner));
 
   const sideNav = (
     <SideNav
@@ -1129,7 +1140,15 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
                 setSideDrop(!sideDrop);
               }}
             >
-              {headerDate(day)} <small>(KW {isoWeek(day)})</small>
+              {view === "Jahr" ? (
+                parseIso(day).getFullYear()
+              ) : view === "Monat" ? (
+                `${MONTHS[parseIso(day).getMonth()]} ${parseIso(day).getFullYear()}`
+              ) : (
+                <>
+                  {headerDate(day)} <small>(KW {isoWeek(day)})</small>
+                </>
+              )}
               <Icon src={a.chevronDown} size={14} />
             </button>
             {shelved && sideDrop ? (
@@ -1228,8 +1247,10 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
             ) : null}
           </div>
         </header>
-        {view === "Woche" ? (
+        {view === "Woche" || view === "Tag" ? (
           <WeekGrid
+            key={view}
+            single={view === "Tag"}
             day={day}
             today={today}
             visible={visible}
@@ -1256,8 +1277,30 @@ function KalenderBody({ owner }: { owner: KalenderOwner | null }) {
             onOpenArbeitszeit={setAzModal}
             wb={owner ? undefined : wbActions}
           />
+        ) : view === "Monat" ? (
+          <MonthGrid
+            day={day}
+            today={today}
+            days={rangeDays}
+            arbeitszeiten={owner ? {} : arbeitszeiten}
+            homeoffice={owner ? [] : antraege}
+            onOpenDay={(d) => {
+              setDay(d);
+              setView("Tag");
+            }}
+          />
         ) : (
-          <Placeholder view={view} onBack={() => setView("Woche")} />
+          <YearGrid
+            day={day}
+            today={today}
+            days={rangeDays}
+            arbeitszeiten={owner ? {} : arbeitszeiten}
+            homeoffice={owner ? [] : antraege}
+            onOpenDay={(d) => {
+              setDay(d);
+              setView("Tag");
+            }}
+          />
         )}
       </section>
       {azModal ? (

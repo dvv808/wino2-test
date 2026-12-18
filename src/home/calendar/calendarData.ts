@@ -141,6 +141,68 @@ export function placeInLanes<T extends { start: number; end: number }>(items: T[
   return out;
 }
 
+/** A placed entry with its box in the day column (CSS lengths) and how deep it is nested. */
+export type Boxed<T> = Placed<T> & { left: string; width: string; depth: number };
+
+/** Box of lane `lane` of `lanes` across the full column (the week view and the first level of the day view). */
+const laneBox = (lane: number, lanes: number) => ({
+  left: `calc(${(lane / lanes) * 100}% + ${lane === 0 ? 8 : 2}px)`,
+  width: `calc(${100 / lanes}% - ${lane === 0 ? 10 : 4}px)`,
+});
+
+/** Week view: the lanes of `placeInLanes` as boxes. */
+export function placeBoxes<T extends { start: number; end: number }>(items: T[]): Boxed<T>[] {
+  return placeInLanes(items).map((p) => ({ ...p, ...laneBox(p.lane, p.lanes), depth: 0 }));
+}
+
+/** An entry that starts this much later than one it overlaps nests inside it instead of taking a new lane. */
+const NEST_AFTER = 30;
+
+/**
+ * Day view (Figma Wino 16702:192465 / 16702:192660): Termine that start together share the width in equal lanes; a
+ * Termin that starts later during another one nests inside that one's lane, indented and narrower, drawn on top.
+ * Nested ones that overlap each other split their room again.
+ */
+export function placeDay<T extends { id: string; start: number; end: number }>(items: T[]): Boxed<T>[] {
+  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
+  const parentOf = new Map<string, string>();
+  const depth = new Map<string, number>();
+  const seen: T[] = [];
+  for (const item of sorted) {
+    const hosts = seen.filter((p) => p.start < item.end && item.start < p.end && p.start <= item.start - NEST_AFTER);
+    if (hosts.length) {
+      // The deepest, latest-starting host (a Termin inside a nested Termin nests one level further); among equal
+      // hosts the one with the fewest nested Termine, so several of them spread over the lanes (Figma 16702:192660).
+      const kids = (id: string) => [...parentOf.values()].filter((p) => p === id).length;
+      const host = hosts.sort((x, y) => (depth.get(y.id) ?? 0) - (depth.get(x.id) ?? 0) || y.start - x.start || kids(x.id) - kids(y.id))[0];
+      parentOf.set(item.id, host.id);
+      depth.set(item.id, (depth.get(host.id) ?? 0) + 1);
+    } else depth.set(item.id, 0);
+    seen.push(item);
+  }
+  const out = new Map<string, Boxed<T>>();
+  for (const p of placeInLanes(sorted.filter((x) => !parentOf.has(x.id)))) out.set(p.id, { ...p, ...laneBox(p.lane, p.lanes), depth: 0 });
+  // Children in order of depth, so a parent's box is known before its children are placed.
+  const maxDepth = Math.max(0, ...depth.values());
+  for (let d = 1; d <= maxDepth; d++) {
+    const byParent = new Map<string, T[]>();
+    for (const x of sorted) if (depth.get(x.id) === d) byParent.set(parentOf.get(x.id)!, [...(byParent.get(parentOf.get(x.id)!) ?? []), x]);
+    for (const [pid, kids] of byParent) {
+      const parent = out.get(pid)!;
+      for (const k of placeInLanes(kids)) {
+        const room = `(${parent.width} - 14px) * 0.72`;
+        out.set(k.id, {
+          ...k,
+          left: `calc(${parent.left} + 14px + ${room} * ${k.lane / k.lanes})`,
+          width: `calc(${room} / ${k.lanes} - ${k.lanes > 1 ? 2 : 0}px)`,
+          depth: d,
+        });
+      }
+    }
+  }
+  return sorted.map((x) => out.get(x.id)!);
+}
+
 /** Pixels from the top of the visible range. */
 export const topOf = (min: number, from: number) => ((min - from) / 60) * HOUR_PX;
 
