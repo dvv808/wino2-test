@@ -11,7 +11,7 @@ export const RELEASES: Release[] = [
     datum: "18.12.2026",
     titel: "Kommentar-Modus und Fehlerbehebungen",
     punkte: [
-      "Neu: Login-Seite. Der Prototyp ist jetzt mit Benutzername und Passwort geschützt; „Angemeldet bleiben“ hält die Anmeldung 30 Tage. Nach der Anmeldung erscheint kurz der Wino-Ladebildschirm, und oben laufen kleine Lichtpunkte über das Raster.",
+      "Neu: Login-Seite. Der Prototyp ist jetzt mit Benutzername und Passwort geschützt; „Angemeldet bleiben“ hält die Anmeldung 30 Tage. Die Login-Karte baut sich beim Öffnen auf (das Wino-Zeichen dreht sich ein und setzt sich zusammen), nach der Anmeldung erscheint kurz der Wino-Ladebildschirm, und oben laufen kleine Lichtpunkte über das Raster.",
       "Neu: Befehle in der Suche oben rechts. Zum Beispiel „chat philip winter“, „nachricht an philip bin gleich da“, „mail an gertrud betreff Termin“, „kalender morgen“, „arbeitszeit montag“, „homeoffice freitag“, „mitarbeiter anlegen“ oder einfach „organigramm“. Pfeiltasten und Enter wählen; Nachrichten und Mails werden nur vorbereitet, gesendet wird erst mit deinem Klick.",
       ["Konzern-Verknüpfung: Neu angelegte Partner lassen sich jetzt als Konzernmitglied verknüpfen.", "#/person/lunixo-ag/stammdaten-workflow/verknuepfung"],
       ["Finanzen: Offene Beträge rechnen Gutschriften richtig ab.", "#/management/finanzen/sammelfaktura"],
